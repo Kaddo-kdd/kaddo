@@ -1,7 +1,7 @@
 // WI-103 (INI-002, AUD-ADMIN-C2) — pure presentation helpers for the Audit Explorer and detail. Kept
 // separate from the route components so they are unit-testable without a DOM.
 
-import type { AuditScopeView, AuditFindingView, AuditRunView, AuditFindingFilters } from './api'
+import type { AuditScopeView, AuditFindingView, AuditRunView, AuditFindingFilters, AuditComparisonEntry, AuditComparisonClassification } from './api'
 
 export type AuditStatus = AuditRunView['status']
 
@@ -56,6 +56,29 @@ export function isValidWorkItemId(id: string): boolean {
 export function isRevisionConflict(error: unknown): boolean {
   const code = (error as { code?: string })?.code
   return code === 'WORK_ITEM_CONFLICT'
+}
+
+// WI-106 (AUD-ADMIN-C5) — audit comparison presentation.
+
+/** The fixed order comparison classifications are shown in. `unverifiable` is kept distinct from `resolved`. */
+export const COMPARISON_CLASSIFICATIONS: AuditComparisonClassification[] = ['new', 'persistent', 'resolved', 'unverifiable']
+
+export const COMPARISON_LABELS: Record<AuditComparisonClassification, string> = {
+  new: 'New', persistent: 'Persistent', resolved: 'Resolved', unverifiable: 'Not verifiable',
+}
+
+/** Group comparison entries by classification in a fixed order, omitting empty groups. */
+export function groupComparisonEntries(entries: AuditComparisonEntry[]): { classification: AuditComparisonClassification; entries: AuditComparisonEntry[] }[] {
+  return COMPARISON_CLASSIFICATIONS
+    .map((classification) => ({ classification, entries: entries.filter((e) => e.classification === classification) }))
+    .filter((g) => g.entries.length > 0)
+}
+
+/** Counts per classification (zero-filled), for the summary row. */
+export function comparisonCounts(entries: AuditComparisonEntry[]): Record<AuditComparisonClassification, number> {
+  const base = { new: 0, persistent: 0, resolved: 0, unverifiable: 0 }
+  for (const e of entries) base[e.classification] += 1
+  return base
 }
 
 /** Human-readable scope for the detail header. */

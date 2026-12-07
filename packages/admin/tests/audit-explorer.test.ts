@@ -3,8 +3,9 @@ import {
   describeAuditScope, auditStatusLabel, auditStatusTone, countConfirmed, summarizeBySeverity,
   confidenceIsFirm, findingLocationLabel, cleanAuditFilters, hasActiveFilters,
   buildAuditLinkInput, isValidWorkItemId, isRevisionConflict,
+  groupComparisonEntries, comparisonCounts,
 } from '../src/lib/audit-presentation'
-import type { AuditFindingView } from '../src/lib/api'
+import type { AuditFindingView, AuditComparisonEntry } from '../src/lib/api'
 
 // WI-103 (INI-002, AUD-ADMIN-C2) — Audit Explorer presentation logic: honest status, scope description and
 // finding summaries. The route components (Audits, AuditDetail) consume these.
@@ -111,5 +112,30 @@ describe('remediation linking (WI-105)', () => {
     expect(typeof comp.AuditRemediation).toBe('function')
     expect(typeof apiMod.api.getAuditPlan).toBe('function')
     expect(typeof apiMod.api.linkAuditFinding).toBe('function')
+  })
+})
+
+// WI-106 (AUD-ADMIN-C5) — audit comparison presentation.
+describe('audit comparison (WI-106)', () => {
+  const entry = (id: string, classification: AuditComparisonEntry['classification']): AuditComparisonEntry => ({ id, classification })
+
+  it('groups entries by classification in a fixed order, omitting empty groups', () => {
+    const entries = [entry('a', 'resolved'), entry('b', 'new'), entry('c', 'new'), entry('d', 'unverifiable')]
+    expect(groupComparisonEntries(entries).map((g) => [g.classification, g.entries.length])).toEqual([
+      ['new', 2], ['resolved', 1], ['unverifiable', 1],
+    ])
+  })
+
+  it('counts every classification, zero-filled, keeping unverifiable distinct from resolved', () => {
+    expect(comparisonCounts([entry('a', 'new'), entry('b', 'unverifiable'), entry('c', 'new')])).toEqual({
+      new: 2, persistent: 0, resolved: 0, unverifiable: 1,
+    })
+  })
+
+  it('exposes the compare route and api method', async () => {
+    const route = await import('../src/routes/AuditCompare')
+    const apiMod = await import('../src/lib/api')
+    expect(typeof route.AuditCompare).toBe('function')
+    expect(typeof apiMod.api.getAuditComparison).toBe('function')
   })
 })

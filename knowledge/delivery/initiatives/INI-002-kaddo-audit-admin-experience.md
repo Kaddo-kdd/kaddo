@@ -183,6 +183,7 @@ candidates:
       - AUD-ADMIN-C1
       - AUD-ADMIN-C2
       - WI-101
+    materialized_as: WI-106
   - id: AUD-ADMIN-C6
     title: Remediation Planning & Work Item Linking
     type: feature

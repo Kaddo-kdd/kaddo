@@ -565,6 +565,12 @@ export type AuditPlanPreview = {
 }
 export type AuditLinkInput = { runId: string; findingId: string; workItemId: string; expectedRevision: string; confirmed: true }
 export type AuditLinkResult = { revision: string; path: string; changed: boolean }
+export type AuditComparisonClassification = 'new' | 'persistent' | 'resolved' | 'unverifiable'
+export type AuditComparisonEntry = {
+  id: string; classification: AuditComparisonClassification
+  before?: AuditFindingView; after?: AuditFindingView; changes?: string[]; reason?: string
+}
+export type AuditComparison = { beforeId: string; afterId: string; warnings: string[]; entries: AuditComparisonEntry[] }
 export type AuditFindingView = {
   id: string; category: string; title: string; severity: string; confidence: string
   location?: { file?: string; line?: number }; evidence: string; provenance: string; recommendation: string; status: string
@@ -592,6 +598,8 @@ export const api = {
     return fetchApi<AuditDetail>(`/audits/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`)
   },
   getAuditPlan: (id: string) => fetchApi<AuditPlanPreview>(`/audits/${encodeURIComponent(id)}/plan`),
+  getAuditComparison: (before: string, after: string) =>
+    fetchApi<AuditComparison>(`/audit-comparison?before=${encodeURIComponent(before)}&after=${encodeURIComponent(after)}`),
   linkAuditFinding: (input: AuditLinkInput) => mutateApi<AuditLinkResult>('/audit-links', 'POST', input),
   getOverview: () => fetchApi<ProjectOverview>('/overview'),
   getProject: () => fetchApi<ProjectOverview['project']>('/project'),

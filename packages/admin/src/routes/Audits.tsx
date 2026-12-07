@@ -49,6 +49,7 @@ function Row({ item }: { item: AuditRunSummary }) {
 }
 
 export function Audits() {
+  const router = useRouter()
   const { data, isLoading, error } = useQuery({
     queryKey: ['audits'],
     queryFn: () => api.listAudits(),
@@ -57,11 +58,19 @@ export function Audits() {
 
   return (
     <div style={{ maxWidth: 960, margin: '0 auto', padding: '24px 16px' }}>
-      <header style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px' }}>Audit</h1>
-        <p style={{ fontSize: 14, color: 'var(--foreground-muted)', margin: 0 }}>
-          Evidence-based audits of this project, newest last. Read-only.
-        </p>
+      <header style={{ marginBottom: 20, display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <h1 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px' }}>Audit</h1>
+          <p style={{ fontSize: 14, color: 'var(--foreground-muted)', margin: 0 }}>
+            Evidence-based audits of this project, newest last. Read-only.
+          </p>
+        </div>
+        {data && data.length >= 2 && (
+          <button
+            onClick={() => router.navigate({ to: '/audits/compare' })}
+            style={{ marginLeft: 'auto', padding: '6px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', color: 'var(--foreground)', cursor: 'pointer', fontSize: 13, fontFamily: 'inherit' }}
+          >Compare…</button>
+        )}
       </header>
 
       {isLoading && <p style={{ color: 'var(--foreground-muted)', fontSize: 14 }}>Loading audits…</p>}
