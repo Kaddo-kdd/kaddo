@@ -3,7 +3,8 @@ type: feature
 id: WI-106
 title: Audit Comparison Experience
 knowledge_level: K2
-status: in-progress
+status: completed
+completed_at: 2026-12-07
 phase: now
 priority: medium
 initiative: INI-002
@@ -49,6 +50,80 @@ surfaces:
   documentation: reviewed-not-affected
   operations-release: not-applicable
 ready_at: '2026-12-07'
+implementation_status: completed
+validation_status: passed
+implementation_evidence:
+  repositories:
+    admin:
+      role: primary
+      status: completed
+      changed_paths:
+        - packages/admin/src/lib/api.ts
+        - packages/admin/src/lib/audit-presentation.ts
+        - packages/admin/src/routes/AuditCompare.tsx
+        - packages/admin/src/routes/Audits.tsx
+        - packages/admin/src/App.tsx
+        - packages/admin/tests/audit-explorer.test.ts
+      validations:
+        - command: npx vitest run packages/admin/tests/audit-explorer.test.ts
+          status: passed
+        - command: pnpm --filter @kaddo/admin build
+          status: passed
+        - command: pnpm test
+          status: passed
+        - command: GitHub Actions — CI + Audit analyzer isolation + Telemetry (commit 433cbd3)
+          status: passed
+  ac_verifications:
+    - criterion: '**AC-01:** `api.ts` expone `getAuditComparison(before, after)` (GET /api/v1/admin/audit-comparison) tipado con `AuditComparison`/`AuditComparisonEntry`.'
+      status: passed
+      evidence: 'api.getAuditComparison(before, after) → GET /api/v1/admin/audit-comparison, tipado con AuditComparison/AuditComparisonEntry (new/persistent/resolved/unverifiable + before/after/changes/reason).'
+      reference: 'packages/admin/src/lib/api.ts'
+      method: manual
+    - criterion: '**AC-02:** Una ruta `/audits/compare` permite seleccionar dos auditorías (antes/después) desde la lista; no compara hasta que ambas estén elegidas y sean distintas.'
+      status: passed
+      evidence: 'Ruta /audits/compare con dos selectores poblados por listAudits; la comparación solo se dispara (enabled) cuando before y after están elegidos y son distintos (se avisa si coinciden). Verificado en el navegador con AUD-001/AUD-002.'
+      reference: 'packages/admin/src/routes/AuditCompare.tsx'
+      method: manual
+    - criterion: '**AC-03:** El resultado muestra las entradas agrupadas por clasificación (new / persistent / resolved / unverifiable) con sus conteos.'
+      status: passed
+      evidence: 'groupComparisonEntries agrupa por clasificación en orden fijo y comparisonCounts da los conteos; la vista muestra las secciones con sus totales. Tests de agrupación y conteo.'
+      reference: 'packages/admin/src/routes/AuditCompare.tsx'
+      method: manual
+    - criterion: '**AC-04:** Las advertencias de comparabilidad (`warnings`) se muestran de forma visible junto al resultado.'
+      status: passed
+      evidence: 'comparison.data.warnings se muestra en un banner visible sobre el resultado.'
+      reference: 'packages/admin/src/routes/AuditCompare.tsx'
+      method: manual
+    - criterion: '**AC-05:** Para un hallazgo persistente se muestran sus `changes`; para uno no verificable se muestra su `reason`.'
+      status: passed
+      evidence: 'EntryRow muestra entry.changes para persistentes y entry.reason para no verificables.'
+      reference: 'packages/admin/src/routes/AuditCompare.tsx'
+      method: manual
+    - criterion: '**AC-06:** `unverifiable` se diferencia claramente y nunca se presenta como `resolved`; se conservan los límites de comparabilidad del motor.'
+      status: passed
+      evidence: 'unverifiable se mantiene distinto de resolved (color y etiqueta ''Not verifiable''); comparisonCounts los separa. Test de conteo con unverifiable distinto de resolved.'
+      reference: 'packages/admin/src/lib/audit-presentation.ts'
+      method: manual
+    - criterion: '**AC-07:** La vista maneja estados de carga, error y vacío (sin diferencias o sin auditorías suficientes).'
+      status: passed
+      evidence: 'La vista maneja carga (Comparing…), error (Could not compare, verificado en el navegador) y vacío (No differences / At least two audits are needed).'
+      reference: 'packages/admin/src/routes/AuditCompare.tsx'
+      method: manual
+    - criterion: '**AC-08:** La UI es de solo lectura: no ejecuta auditorías ni modifica artefactos; la comparación es accesible desde el explorador.'
+      status: passed
+      evidence: 'Solo lectura: únicamente GET; accesible desde el explorador vía el botón ''Compare…'' (Audits.tsx) y la ruta /audits/compare registrada antes de /audits/:id.'
+      reference: 'packages/admin/src/routes/Audits.tsx'
+      method: manual
+    - criterion: '**AC-09:** Validación visual local (desktop + mobile) de los selectores y estados sin errores de consola de UI, y pruebas unitarias de la lógica de agrupación/etiquetas; el happy path se cubre en el E2E de CI.'
+      status: passed
+      evidence: 'Validación visual local de selectores (prerrelleno de los dos runs más recientes) y estado de error sin errores de UI (solo el 500 del backend Docker, documentado); pruebas unitarias de agrupación/conteo/exports (16 en verde). El happy path del resultado se cubre en el E2E de aislamiento de CI.'
+      reference: 'packages/admin/tests/audit-explorer.test.ts'
+      method: manual
+    - criterion: '**AC-10:** `pnpm --filter @kaddo/admin build` sin errores y el gate raíz sin regresiones.'
+      status: passed
+      evidence: 'pnpm --filter @kaddo/admin build sin errores; gate raíz 2345 pruebas en verde; CI de la rama en verde (CI, Audit analyzer isolation, Telemetry) en el commit 433cbd3.'
+      reference: 'packages/admin/tests/audit-explorer.test.ts'
+      method: manual
 ---
 
 # Audit Comparison Experience
@@ -157,4 +232,28 @@ muestran con su motivo. El happy path con datos se valida en el E2E de CI.
 
 ## 9. Learning
 
-_What did we learn? Update after completion._
+Última pieza read-only de INI-002: la comparación de dos auditorías, sobre el motor `compareAuditRuns` ya
+existente (WI-101).
+
+### UI delgada sobre un contrato que ya clasifica
+El motor devuelve `{ warnings, entries }` con cada entrada ya clasificada (new / persistent / resolved /
+unverifiable). La UI no reclasifica nada: agrupa, cuenta y etiqueta. `unverifiable` se mantiene **distinto** de
+`resolved` (color y etiqueta "Not verifiable"), respetando que el motor no puede afirmar una resolución sin
+cobertura equivalente — la misma honestidad del contrato, trasladada a pantalla. Las `warnings` de
+comparabilidad se muestran arriba, no se ocultan.
+
+### Mejor validación local que las piezas anteriores
+A diferencia de C4/C6, los **selectores** de esta vista se pueblan con `listAudits`, que no depende de Docker.
+Por eso se validó localmente el flujo real de selección (prerrelleno de las dos auditorías más recientes,
+cambio de selección, exclusión de comparar una consigo misma) además del estado de error. Solo el **resultado**
+de la comparación depende del descubrimiento aislado con Docker (como el resto del detalle), y se cubre en el
+E2E de CI.
+
+### Ruteo estático antes que dinámico
+`/audits/compare` se registró **antes** de `/audits/$auditId` para que TanStack lo resuelva como ruta estática
+y "compare" no caiga en el parámetro de detalle.
+
+### Cierre de fase de INI-002
+Con C5 quedan completas las piezas de bajo acoplamiento (C1, C2, C4, C5, C6). C3 (ejecución) y C7 (E2E/finale)
+se aparcan a favor del motor consultivo (INI-003 · AUD-AI-C5 handoff y AUD-AI-C9 validación end-to-end), según
+la re-secuenciación registrada. El siguiente paso del plan es mergear el PR y arrancar INI-003 (C1→C2→C3).
