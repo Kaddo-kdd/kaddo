@@ -276,6 +276,18 @@ epic: EP-001
 **Dependencies:** INI-001 — Kaddo Audit MVP (completed), WI-101 — Audit Compare (completed)  
 **ID:** Asignar mediante Kaddo.
 
+> **Re-secuenciación (2026-12-07, por aparición de INI-003 — AI-Assisted Technical Assessment).**
+> INI-002 es la capa de UI sobre el motor actual; INI-003 amplía el motor. Para no construir trabajo que se
+> rehará cuando llegue el motor consultivo, los candidatos restantes se re-secuencian:
+> - **AUD-ADMIN-C5 (Comparación, read-only):** acoplamiento bajo con INI-003 → **siguiente a terminar** en
+>   INI-002.
+> - **AUD-ADMIN-C3 (Ejecución, write):** **aparcado** — depende del handoff del agente (INI-003 · AUD-AI-C5);
+>   se retoma cuando ese contrato esté definido (o se acota explícitamente al run determinístico actual).
+> - **AUD-ADMIN-C7 (E2E/UX/docs):** **aparcado** — se solapa con INI-003 · AUD-AI-C9 (validación consultiva
+>   end-to-end); se absorbe allí en lugar de hacerse como finale de INI-002.
+> Completados: C1 (WI-102), C2 (WI-103), C4 (WI-104), C6 (WI-105). Plan: terminar C5, mergear PR #15, y
+> arrancar INI-003 en paralelo (C1→C2→C3), sin materializar los 9 candidatos de golpe.
+
 ## 1. Context & Problem
 
 Kaddo Audit ya dispone de un motor de auditoría técnica construido sobre contratos compartidos en Core, con capacidades para ejecutar análisis, consultar hallazgos, generar reportes, comparar auditorías y previsualizar remediaciones.
