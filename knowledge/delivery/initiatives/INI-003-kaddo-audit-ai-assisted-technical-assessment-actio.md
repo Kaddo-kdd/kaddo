@@ -20,27 +20,34 @@ candidates:
     title: Audit Agent & Specialized Assessment Skills
     type: feature
     suggested_knowledge_level: K3
-    expected_value: Evaluaciones interpretativas y fundamentadas en el contexto real del proyecto.
+    expected_value: >-
+      Evaluaciones interpretativas y fundamentadas en el contexto real del
+      proyecto.
     notes: >-
-      Crear un `audit-agent` especializado en evaluaciones técnicas consultivas y
-      skills reutilizables para arquitectura, calidad, seguridad, confiabilidad y
-      legacy. Debe aprovechar el conocimiento y las capacidades existentes sin
-      duplicar otros agentes de Kaddo. Agent-native y provider-agnostic.
+      Crear un `audit-agent` especializado en evaluaciones técnicas consultivas
+      y skills reutilizables para arquitectura, calidad, seguridad,
+      confiabilidad y legacy. Debe aprovechar el conocimiento y las capacidades
+      existentes sin duplicar otros agentes de Kaddo. Agent-native y
+      provider-agnostic.
     source_signals:
       - EP-001 AC-1
       - EP-001 AC-4
     dependencies:
       - INI-001
+    materialized_as: WI-107
   - id: AUD-AI-C2
     title: AI Findings & Evidence Integration
     type: feature
     suggested_knowledge_level: K3
-    expected_value: Integrar resultados de IA y herramientas especializadas dentro de un modelo compartido.
+    expected_value: >-
+      Integrar resultados de IA y herramientas especializadas dentro de un
+      modelo compartido.
     notes: >-
-      Extender los contratos de Audit (de forma compatible) para recibir, validar
-      y persistir hallazgos estructurados producidos por agentes, preservando
-      procedencia, evidencia, confianza, cobertura y deduplicación. Un hallazgo de
-      IA no adquiere automáticamente el estado de vulnerabilidad confirmada.
+      Extender los contratos de Audit (de forma compatible) para recibir,
+      validar y persistir hallazgos estructurados producidos por agentes,
+      preservando procedencia, evidencia, confianza, cobertura y deduplicación.
+      Un hallazgo de IA no adquiere automáticamente el estado de vulnerabilidad
+      confirmada.
     source_signals:
       - EP-001 AC-4
       - EP-001 AC-5
@@ -50,12 +57,14 @@ candidates:
     title: Baseline Audit for Pre-AI & Legacy Projects
     type: feature
     suggested_knowledge_level: K3
-    expected_value: Convertir Audit en una capacidad de diagnóstico inicial y adopción de Kaddo.
+    expected_value: >-
+      Convertir Audit en una capacidad de diagnóstico inicial y adopción de
+      Kaddo.
     notes: >-
-      Permitir una primera auditoría en proyectos recién configurados, incluso sin
-      documentación suficiente. Adaptar la evaluación a los estados new / pre-AI /
-      legacy, registrando desconocidos y riesgos. La ausencia de ADRs/Initiatives/
-      Work Items no debe impedir iniciar.
+      Permitir una primera auditoría en proyectos recién configurados, incluso
+      sin documentación suficiente. Adaptar la evaluación a los estados new /
+      pre-AI / legacy, registrando desconocidos y riesgos. La ausencia de
+      ADRs/Initiatives/ Work Items no debe impedir iniciar.
     source_signals:
       - EP-001 AC-1
       - EP-001 AC-2
@@ -66,13 +75,15 @@ candidates:
     title: Multi-Language Analyzer Architecture
     type: feature
     suggested_knowledge_level: K3
-    expected_value: Eliminar la dependencia conceptual de TypeScript sin construir un nuevo motor de análisis.
+    expected_value: >-
+      Eliminar la dependencia conceptual de TypeScript sin construir un nuevo
+      motor de análisis.
     notes: >-
       Revisar y extender los adaptadores existentes para analizadores
       independientes del lenguaje, seleccionando herramientas según el stack
-      (ESLint, Ruff, Bandit, Semgrep, Clippy, go vet, SpotBugs… como adaptadores).
-      Al menos una validación real fuera de TypeScript. No ejecutar ni instalar
-      herramientas ausentes; registrar áreas no evaluadas.
+      (ESLint, Ruff, Bandit, Semgrep, Clippy, go vet, SpotBugs… como
+      adaptadores). Al menos una validación real fuera de TypeScript. No
+      ejecutar ni instalar herramientas ausentes; registrar áreas no evaluadas.
     source_signals:
       - EP-001 AC-1
       - EP-001 AC-2
@@ -85,10 +96,10 @@ candidates:
     expected_value: Utilizar capacidades de IA sin incorporar un proveedor obligatorio.
     notes: >-
       Exponer un flujo guiado para iniciar la evaluación asistida desde entornos
-      LLM: ensamblaje de contexto, instrucciones, alcance, criterios, importación/
-      recepción de resultados y revisión de evidencias. No requiere ejecutar un LLM
-      dentro del CLI o Admin. (Relación con AUD-ADMIN-C3 de INI-002: la ejecución
-      desde Admin consumirá este handoff.)
+      LLM: ensamblaje de contexto, instrucciones, alcance, criterios,
+      importación/ recepción de resultados y revisión de evidencias. No requiere
+      ejecutar un LLM dentro del CLI o Admin. (Relación con AUD-ADMIN-C3 de
+      INI-002: la ejecución desde Admin consumirá este handoff.)
     source_signals:
       - EP-001 AC-9
     dependencies:
@@ -98,13 +109,16 @@ candidates:
     title: Consultative Technical Assessment Report
     type: feature
     suggested_knowledge_level: K3
-    expected_value: Entregar un informe útil para arquitectos, líderes técnicos y responsables de decisiones.
+    expected_value: >-
+      Entregar un informe útil para arquitectos, líderes técnicos y responsables
+      de decisiones.
     notes: >-
       Extender el reporte actual (de forma compatible) para incorporar resumen
-      ejecutivo, evaluación por dimensiones (Architecture, Code Quality, Security,
-      Dependencies, Reliability & Testing, Maintainability, Legacy & Modernization,
-      Knowledge & Documentation), riesgos, fortalezas, oportunidades, cobertura y
-      recomendaciones. Sin calificación global arbitraria ni certificación.
+      ejecutivo, evaluación por dimensiones (Architecture, Code Quality,
+      Security, Dependencies, Reliability & Testing, Maintainability, Legacy &
+      Modernization, Knowledge & Documentation), riesgos, fortalezas,
+      oportunidades, cobertura y recomendaciones. Sin calificación global
+      arbitraria ni certificación.
     source_signals:
       - EP-001 AC-4
       - EP-001 AC-5
@@ -117,8 +131,8 @@ candidates:
     suggested_knowledge_level: K3
     expected_value: Pasar del diagnóstico a un plan de mejora fundamentado.
     notes: >-
-      Convertir hallazgos validados en recomendaciones priorizadas, conservando la
-      evidencia y justificando impacto, riesgo y esfuerzo. Diferenciar
+      Convertir hallazgos validados en recomendaciones priorizadas, conservando
+      la evidencia y justificando impacto, riesgo y esfuerzo. Diferenciar
       recomendaciones de implementación de acciones de investigación cuando la
       evidencia sea insuficiente.
     source_signals:
@@ -133,10 +147,11 @@ candidates:
     suggested_knowledge_level: K3
     expected_value: Conectar los resultados de la auditoría con trabajo ejecutable.
     notes: >-
-      Proponer asociaciones con Planning y generar Work Item Candidates revisables,
-      reutilizando la jerarquía recomendada (Epic/Initiative → Candidates → Work
-      Items) y las operaciones canónicas. No crear ni modificar automáticamente
-      artefactos canónicos de Planning. Priority: Medium–High.
+      Proponer asociaciones con Planning y generar Work Item Candidates
+      revisables, reutilizando la jerarquía recomendada (Epic/Initiative →
+      Candidates → Work Items) y las operaciones canónicas. No crear ni
+      modificar automáticamente artefactos canónicos de Planning. Priority:
+      Medium–High.
     source_signals:
       - EP-001 AC-7
       - EP-001 AC-10
@@ -146,13 +161,13 @@ candidates:
     title: Unified Audit Experience & End-to-End Validation
     type: feature
     suggested_knowledge_level: K3
-    expected_value: Una evaluación consultiva verificable, integrada y reutilizable.
+    expected_value: 'Una evaluación consultiva verificable, integrada y reutilizable.'
     notes: >-
       Validar el flujo consultivo completo y su integración con las interfaces
       existentes (CLI, MCP, Admin), con escenarios TypeScript, otro lenguaje,
-      pre-AI y legacy. Actualizar documentación, pruebas y UX según lo entregado.
-      Absorbe la validación end-to-end consultiva (se solapa con AUD-ADMIN-C7 de
-      INI-002, que queda aparcado en favor de este candidato).
+      pre-AI y legacy. Actualizar documentación, pruebas y UX según lo
+      entregado. Absorbe la validación end-to-end consultiva (se solapa con
+      AUD-ADMIN-C7 de INI-002, que queda aparcado en favor de este candidato).
     source_signals:
       - EP-001 AC-1
       - EP-001 AC-9

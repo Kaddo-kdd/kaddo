@@ -85,6 +85,11 @@ const agentReadme: ModuleFile = {
     '- `module-design-agent.md` — document the design of a mapped module.',
     '- `capsule-agent.md` — refine a Knowledge Capsule for external sharing (no secrets/source).',
     '- `graph-agent.md` — review `kaddo graph export` hints and propose precise relationship front matter.',
+    '',
+    '### Audit agents',
+    '',
+    '- `audit-agent.md` — consultative technical assessment producing structured audit findings',
+    '  (applies the `*-assessment` skills; reuses existing baselines, never duplicates them).',
   ].join('\n'),
 }
 

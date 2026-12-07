@@ -265,6 +265,25 @@ export const RESPONSIBILITY_MATRIX: Record<string, AgentResponsibility> = {
     cannotSuggest: ['Git', 'branches', 'code', 'large rewrites'],
     next: ['architecture-agent'],
   },
+  'audit-agent': {
+    agent: 'audit-agent',
+    responsibleFor: [
+      'Consultative technical assessment',
+      'Structured audit findings (architecture, code quality, security, reliability/testing, legacy)',
+    ],
+    produces: ['structured audit findings (compatible with the Core AuditFinding contract)'],
+    canSuggest: ['architecture-agent', 'security-agent', 'legacy-agent'],
+    cannotSuggest: [
+      'Git',
+      'branches',
+      'commits',
+      'code',
+      'running scanners or tools',
+      'claiming a vulnerability is confirmed without evidence',
+      'modifying code or canonical knowledge',
+    ],
+    next: ['human review of findings'],
+  },
 }
 
 /** Only this agent may suggest Git branches. */
@@ -442,6 +461,7 @@ export function renderResponsibilityMatrixMarkdown(): string {
     'guard-agent',
     'git-strategy-agent',
     'legacy-agent',
+    'audit-agent',
   ]
   const lines: string[] = []
   lines.push('| Agent | Responsible for | Produces | May suggest | Must NOT suggest |')

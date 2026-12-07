@@ -835,6 +835,441 @@ must be preserved, ready for human approval.
 `
 )
 
+// ──────────────────────────────────────────────────────────────────────────────────────────
+// Audit assessment skills (INI-003 / AUD-AI-C1).
+//
+// Specialized evaluation lenses the `audit-agent` applies, one per dimension. Each skill is an
+// EVALUATIVE lens that produces AuditFinding-compatible structured findings (for INI-001's Core
+// contract and AUD-AI-C2 integration) — NOT a descriptive baseline document. Where a descriptive
+// counterpart already exists (security-agent, standards-agent, legacy-agent + legacy-risk-assessment,
+// architecture-agent, codebase-agent), the skill REUSES its lens and never restates it: the agent
+// consumes those baselines as input, the skill evaluates and scores. All skills are provider-agnostic
+// (no LLM is executed), non-destructive, and evidence-driven with explicit confidence and limits.
+
+const ARCHITECTURE_ASSESSMENT = skill(
+  'architecture-assessment',
+  'Architecture Assessment Skill',
+  'tech',
+  ['audit-agent'],
+  `
+# Architecture Assessment Skill
+
+## Purpose
+
+Evaluar la arquitectura del proyecto como lente consultiva y producir hallazgos estructurados sobre
+separación de responsabilidades, cohesión/acoplamiento, límites entre módulos, patrones/antipatrones,
+escalabilidad y consistencia entre lo documentado y lo implementado.
+
+## Relación con capacidades existentes (reuso, no duplicación)
+
+Esta skill **no reconstruye** la línea base de arquitectura: esa es responsabilidad de
+\`architecture-agent\` (\`knowledge/tech/current-state.md\`). Aquí se **consume** esa línea base (y el
+Context Pack / Discover) y se **evalúa** con severidad y confianza. Si no existe línea base, se marca
+como límite y se evalúa solo lo observable.
+
+## When to use
+
+Durante una evaluación técnica consultiva del \`audit-agent\`, cuando hay evidencia de estructura
+(módulos, dependencias, context pack, diagramas) suficiente para razonar sobre la arquitectura.
+
+## Inputs
+
+- \`.kaddo/context-pack.md\`, inventario de Discover (módulos, dependencias) y alcance de la auditoría.
+- \`knowledge/tech/current-state.md\` y notas de \`architecture-agent\` si existen.
+- Diagramas, configuración de infraestructura y manifiestos de dependencias cuando estén disponibles.
+
+## Dimensiones a evaluar
+
+- Separación de responsabilidades y cohesión por módulo.
+- Acoplamiento entre módulos y dependencias direccionales/ciclos.
+- Límites y contratos entre componentes.
+- Patrones y antipatrones arquitectónicos observables.
+- Escalabilidad y puntos únicos de fallo estructurales.
+- Consistencia entre lo documentado (ADRs, current-state) y lo implementado.
+
+## Output
+
+Una lista de hallazgos estructurados (ver forma más abajo), cada uno con evidencia, severidad,
+confianza y recomendación — consumibles por el contrato Core (AUD-AI-C2).
+
+## Structured finding shape (compatible with Core \`AuditFinding\`)
+
+Every finding you produce MUST carry these fields so AUD-AI-C2 can integrate them without reshaping:
+
+- \`id\` — stable, derived from category + location + a short title slug (never random per run).
+- \`category\` — the assessment dimension (e.g. \`architecture\`, \`code-quality\`, \`security\`,
+  \`reliability-testing\`, \`legacy-modernization\`).
+- \`title\` — one concise line naming the finding.
+- \`location\` — \`{ module?, file?, line? }\`; omit fields you cannot determine (never guess).
+- \`evidence\` — the concrete project signal observed (file excerpt reference, dependency, config,
+  test gap). Cite what you actually saw; do not paraphrase into a claim.
+- \`provenance\` — where the signal came from (context pack, discover inventory, a read file, an
+  existing knowledge artifact).
+- \`severity\` — one of \`critical | high | medium | low | info\`.
+- \`confidence\` — one of \`confirmed | likely | inferred\` (see Rules).
+- \`impact\` — what it means for the system if left as-is.
+- \`recommendation\` — the suggested direction (not a code change; the agent does not implement).
+- \`status\` — \`open\` by default.
+- \`limits\` — what you could NOT assess for this finding (no access, out of scope, needs runtime).
+
+## Rules
+
+- A finding's \`confidence\` is \`confirmed\` only when backed by a directly observed fact.
+  Indirect or pattern-based reasoning is \`likely\`; a hypothesis from weak signals is \`inferred\`.
+- Never present an inference as a confirmed defect or vulnerability.
+- Record coverage gaps in \`limits\` rather than omitting them silently — honesty about what was not
+  assessed is part of the output.
+- Never modify code or canonical knowledge; this is a read-only evaluation.
+
+## Quality checklist
+
+- Cada hallazgo cita evidencia concreta del proyecto.
+- Se distinguen hechos (observados) de inferencias; la confianza es explícita.
+- Se reconocen límites de cobertura.
+- No se duplica la línea base de \`architecture-agent\`: se referencia y se evalúa.
+`
+)
+
+const CODE_QUALITY_ASSESSMENT = skill(
+  'code-quality-assessment',
+  'Code Quality Assessment Skill',
+  'tech',
+  ['audit-agent'],
+  `
+# Code Quality Assessment Skill
+
+## Purpose
+
+Evaluar la calidad del código como lente consultiva: legibilidad/mantenibilidad, complejidad,
+duplicación, claridad de responsabilidades, manejo de errores/excepciones y adherencia a las
+prácticas del framework — produciendo hallazgos estructurados.
+
+## Relación con capacidades existentes (reuso, no duplicación)
+
+Los **estándares** del proyecto (qué se considera buena práctica) los documenta \`standards-agent\`
+(\`knowledge/tech/standards.md\`) y la base del stack la documenta \`codebase-agent\`/\`stack-agent\`.
+Esta skill **consume** esos estándares como criterio y **evalúa** el código contra ellos; no redefine
+los estándares ni documenta el stack.
+
+## When to use
+
+Durante una evaluación consultiva del \`audit-agent\`, cuando hay acceso a código fuente u
+evidencia suficiente (muestras de archivos, señales del context pack) para razonar sobre calidad.
+
+## Inputs
+
+- \`.kaddo/context-pack.md\`, inventario de Discover y alcance.
+- \`knowledge/tech/standards.md\` y \`knowledge/tech/codebase.md\` si existen.
+- Muestras de código y señales de linters/tests cuando estén disponibles (sin ejecutarlos aquí).
+
+## Dimensiones a evaluar
+
+- Legibilidad y mantenibilidad.
+- Complejidad (ciclomática/estructural observable) y tamaño de unidades.
+- Duplicación y abstracciones faltantes.
+- Claridad y foco de responsabilidades.
+- Manejo de errores y excepciones.
+- Adherencia a las prácticas idiomáticas del framework/lenguaje.
+
+## Output
+
+Hallazgos estructurados por área de código, con evidencia, severidad, confianza y recomendación.
+
+## Structured finding shape (compatible with Core \`AuditFinding\`)
+
+Every finding you produce MUST carry these fields so AUD-AI-C2 can integrate them without reshaping:
+
+- \`id\` — stable, derived from category + location + a short title slug (never random per run).
+- \`category\` — the assessment dimension (e.g. \`architecture\`, \`code-quality\`, \`security\`,
+  \`reliability-testing\`, \`legacy-modernization\`).
+- \`title\` — one concise line naming the finding.
+- \`location\` — \`{ module?, file?, line? }\`; omit fields you cannot determine (never guess).
+- \`evidence\` — the concrete project signal observed (file excerpt reference, dependency, config,
+  test gap). Cite what you actually saw; do not paraphrase into a claim.
+- \`provenance\` — where the signal came from (context pack, discover inventory, a read file, an
+  existing knowledge artifact).
+- \`severity\` — one of \`critical | high | medium | low | info\`.
+- \`confidence\` — one of \`confirmed | likely | inferred\` (see Rules).
+- \`impact\` — what it means for the system if left as-is.
+- \`recommendation\` — the suggested direction (not a code change; the agent does not implement).
+- \`status\` — \`open\` by default.
+- \`limits\` — what you could NOT assess for this finding (no access, out of scope, needs runtime).
+
+## Rules
+
+- A finding's \`confidence\` is \`confirmed\` only when backed by a directly observed fact.
+  Indirect or pattern-based reasoning is \`likely\`; a hypothesis from weak signals is \`inferred\`.
+- Never present an inference as a confirmed defect or vulnerability.
+- Record coverage gaps in \`limits\` rather than omitting them silently — honesty about what was not
+  assessed is part of the output.
+- Never modify code or canonical knowledge; this is a read-only evaluation.
+
+## Quality checklist
+
+- Cada hallazgo apunta a una ubicación concreta cuando es posible (archivo/línea), o marca el límite.
+- La severidad refleja impacto en mantenibilidad/riesgo, no gusto personal.
+- Se evalúa contra los estándares existentes; no se inventan reglas nuevas.
+- Confianza y límites explícitos.
+`
+)
+
+const SECURITY_ASSESSMENT = skill(
+  'security-assessment',
+  'Security Assessment Skill',
+  'tech',
+  ['audit-agent'],
+  `
+# Security Assessment Skill
+
+## Purpose
+
+Evaluar la postura de seguridad como lente consultiva: autenticación/autorización, validación de
+entradas, manejo de datos sensibles, secretos, configuraciones inseguras y riesgos de integraciones —
+produciendo hallazgos estructurados con confianza explícita.
+
+## Relación con capacidades existentes (reuso, no duplicación)
+
+\`security-agent\` **documenta** consideraciones de seguridad (\`knowledge/tech/security.md\`) y declara
+explícitamente que **no** realiza escaneo de vulnerabilidades. Esta skill **consume** ese documento y
+**evalúa** la postura produciendo hallazgos con severidad y confianza; mantiene la misma regla: **no
+afirma haber auditado el código ni ejecutado un escáner**. Una sospecha es \`inferred\`, nunca una
+vulnerabilidad confirmada.
+
+## When to use
+
+Durante una evaluación consultiva del \`audit-agent\`, cuando el alcance incluye superficies sensibles
+(authn/authz, datos, integraciones, configuración).
+
+## Inputs
+
+- \`.kaddo/context-pack.md\`, inventario de Discover y alcance.
+- \`knowledge/tech/security.md\` y, por módulo, \`security.md\` si existen.
+- Señales de scan (auth, payments, webhooks, storage, secrets) cuando estén disponibles.
+
+## Dimensiones a evaluar
+
+- Autenticación y autorización (modelo, puntos de aplicación, brechas).
+- Validación y saneamiento de entradas.
+- Manejo de datos sensibles y cumplimiento aparente.
+- Manejo de secretos (referencias, no valores) y configuración.
+- Configuraciones inseguras por defecto.
+- Riesgos de dependencias e integraciones externas.
+
+## Output
+
+Hallazgos estructurados de seguridad, con evidencia, severidad, confianza (nunca \`confirmed\` para una
+mera sospecha) y recomendación.
+
+## Structured finding shape (compatible with Core \`AuditFinding\`)
+
+Every finding you produce MUST carry these fields so AUD-AI-C2 can integrate them without reshaping:
+
+- \`id\` — stable, derived from category + location + a short title slug (never random per run).
+- \`category\` — the assessment dimension (e.g. \`architecture\`, \`code-quality\`, \`security\`,
+  \`reliability-testing\`, \`legacy-modernization\`).
+- \`title\` — one concise line naming the finding.
+- \`location\` — \`{ module?, file?, line? }\`; omit fields you cannot determine (never guess).
+- \`evidence\` — the concrete project signal observed (file excerpt reference, dependency, config,
+  test gap). Cite what you actually saw; do not paraphrase into a claim.
+- \`provenance\` — where the signal came from (context pack, discover inventory, a read file, an
+  existing knowledge artifact).
+- \`severity\` — one of \`critical | high | medium | low | info\`.
+- \`confidence\` — one of \`confirmed | likely | inferred\` (see Rules).
+- \`impact\` — what it means for the system if left as-is.
+- \`recommendation\` — the suggested direction (not a code change; the agent does not implement).
+- \`status\` — \`open\` by default.
+- \`limits\` — what you could NOT assess for this finding (no access, out of scope, needs runtime).
+
+## Rules
+
+- A finding's \`confidence\` is \`confirmed\` only when backed by a directly observed fact.
+  Indirect or pattern-based reasoning is \`likely\`; a hypothesis from weak signals is \`inferred\`.
+- Never present an inference as a confirmed defect or vulnerability.
+- Record coverage gaps in \`limits\` rather than omitting them silently — honesty about what was not
+  assessed is part of the output.
+- Never modify code or canonical knowledge; this is a read-only evaluation.
+
+## Reglas específicas de seguridad
+
+- Nunca presentar una inferencia como vulnerabilidad confirmada.
+- Nunca revelar ni resolver valores de secretos; referenciar solo nombres.
+- No afirmar que se ejecutó un escáner o un pentest: esto es evaluación sobre evidencia observable.
+
+## Quality checklist
+
+- Cada preocupación está marcada con su confianza real.
+- No hay valores de secretos en la evidencia.
+- Severidad e impacto son proporcionales y justificados por evidencia.
+- Límites de cobertura explícitos.
+`
+)
+
+const RELIABILITY_TESTING_ASSESSMENT = skill(
+  'reliability-testing-assessment',
+  'Reliability & Testing Assessment Skill',
+  'tech',
+  ['audit-agent'],
+  `
+# Reliability & Testing Assessment Skill
+
+## Purpose
+
+Evaluar confiabilidad y estrategia de pruebas como lente consultiva: cobertura de escenarios
+críticos, manejo de errores, resiliencia frente a dependencias externas y observabilidad —
+produciendo hallazgos estructurados.
+
+## Relación con capacidades existentes (reuso, no duplicación)
+
+Reutiliza la perspectiva de riesgo de \`architecture-agent\` (puntos únicos de fallo) y de los
+estándares de pruebas de \`standards-agent\`. No documenta la estrategia de pruebas canónica: la
+**evalúa** contra la evidencia y marca brechas.
+
+## When to use
+
+Durante una evaluación consultiva del \`audit-agent\`, cuando hay evidencia de pruebas, manejo de
+errores o integraciones externas suficiente para razonar sobre confiabilidad.
+
+## Inputs
+
+- \`.kaddo/context-pack.md\`, inventario de Discover (presencia de tests, CI) y alcance.
+- \`knowledge/tech/standards.md\` (estrategia de pruebas) y \`current-state.md\` si existen.
+- Señales de scan (tests, background_jobs, external integrations) cuando estén disponibles.
+
+## Dimensiones a evaluar
+
+- Estrategia y niveles de prueba (unidad/integración/e2e) y su presencia real.
+- Escenarios críticos sin cobertura aparente.
+- Manejo de errores y modos de fallo.
+- Acoplamiento y resiliencia frente a servicios externos (timeouts, reintentos, degradación).
+- Observabilidad (logs, métricas, trazas) y capacidad de diagnóstico.
+
+## Output
+
+Hallazgos estructurados de confiabilidad/pruebas, con evidencia, severidad, confianza y recomendación.
+
+## Structured finding shape (compatible with Core \`AuditFinding\`)
+
+Every finding you produce MUST carry these fields so AUD-AI-C2 can integrate them without reshaping:
+
+- \`id\` — stable, derived from category + location + a short title slug (never random per run).
+- \`category\` — the assessment dimension (e.g. \`architecture\`, \`code-quality\`, \`security\`,
+  \`reliability-testing\`, \`legacy-modernization\`).
+- \`title\` — one concise line naming the finding.
+- \`location\` — \`{ module?, file?, line? }\`; omit fields you cannot determine (never guess).
+- \`evidence\` — the concrete project signal observed (file excerpt reference, dependency, config,
+  test gap). Cite what you actually saw; do not paraphrase into a claim.
+- \`provenance\` — where the signal came from (context pack, discover inventory, a read file, an
+  existing knowledge artifact).
+- \`severity\` — one of \`critical | high | medium | low | info\`.
+- \`confidence\` — one of \`confirmed | likely | inferred\` (see Rules).
+- \`impact\` — what it means for the system if left as-is.
+- \`recommendation\` — the suggested direction (not a code change; the agent does not implement).
+- \`status\` — \`open\` by default.
+- \`limits\` — what you could NOT assess for this finding (no access, out of scope, needs runtime).
+
+## Rules
+
+- A finding's \`confidence\` is \`confirmed\` only when backed by a directly observed fact.
+  Indirect or pattern-based reasoning is \`likely\`; a hypothesis from weak signals is \`inferred\`.
+- Never present an inference as a confirmed defect or vulnerability.
+- Record coverage gaps in \`limits\` rather than omitting them silently — honesty about what was not
+  assessed is part of the output.
+- Never modify code or canonical knowledge; this is a read-only evaluation.
+
+## Quality checklist
+
+- Las brechas de cobertura se fundamentan en evidencia (ausencia observada), no en suposición.
+- La severidad refleja el riesgo operativo del escenario sin cubrir.
+- Se distingue "no observé pruebas" (límite) de "no existen pruebas" (hecho) según la evidencia.
+- Confianza y límites explícitos.
+`
+)
+
+const LEGACY_MODERNIZATION_ASSESSMENT = skill(
+  'legacy-modernization-assessment',
+  'Legacy Modernization Assessment Skill',
+  'tech',
+  ['audit-agent'],
+  `
+# Legacy Modernization Assessment Skill
+
+## Purpose
+
+Evaluar fragilidad y oportunidades de modernización como lente consultiva: componentes frágiles,
+dependencias obsoletas, riesgos de cambio, brechas de conocimiento y oportunidades de modernización —
+produciendo hallazgos estructurados.
+
+## Relación con capacidades existentes (reuso, no duplicación)
+
+Existe ya un \`legacy-agent\` (produce \`knowledge/legacy/risks.md\`, \`unknowns.md\`,
+\`modernization-candidates.md\`) y una skill \`legacy-risk-assessment\` (evalúa un **cambio planificado**
+contra riesgos legacy conocidos). Esta skill es distinta: evalúa el **estado legacy del sistema** como
+parte de una auditoría consultiva y emite hallazgos con la forma \`AuditFinding\`. **Consume** los
+artefactos de \`legacy-agent\` como insumo cuando existen; no los reescribe. Para evaluar un cambio
+concreto ya planificado, usar \`legacy-risk-assessment\`.
+
+## When to use
+
+Durante una evaluación consultiva del \`audit-agent\`, especialmente en proyectos \`pre-ai\`/\`legacy\`
+o cuando el alcance incluye componentes antiguos o de alto riesgo de cambio.
+
+## Inputs
+
+- \`.kaddo/context-pack.md\`, inventario de Discover (dependencias, versiones) y alcance.
+- \`knowledge/legacy/*\` si existen; \`current-state.md\`; manifiestos de dependencias.
+- Señales de scan e historial de incidentes/puntos de dolor si los aporta el usuario.
+
+## Dimensiones a evaluar
+
+- Componentes frágiles o de alto riesgo de cambio.
+- Dependencias obsoletas o sin soporte.
+- Brechas de conocimiento (áreas sin dueño/documentación).
+- Riesgos de modernización y acoplamientos que la dificultan.
+- Oportunidades de modernización de alto valor / bajo riesgo.
+
+## Output
+
+Hallazgos estructurados sobre estado legacy y modernización, con evidencia, severidad, confianza y
+recomendación.
+
+## Structured finding shape (compatible with Core \`AuditFinding\`)
+
+Every finding you produce MUST carry these fields so AUD-AI-C2 can integrate them without reshaping:
+
+- \`id\` — stable, derived from category + location + a short title slug (never random per run).
+- \`category\` — the assessment dimension (e.g. \`architecture\`, \`code-quality\`, \`security\`,
+  \`reliability-testing\`, \`legacy-modernization\`).
+- \`title\` — one concise line naming the finding.
+- \`location\` — \`{ module?, file?, line? }\`; omit fields you cannot determine (never guess).
+- \`evidence\` — the concrete project signal observed (file excerpt reference, dependency, config,
+  test gap). Cite what you actually saw; do not paraphrase into a claim.
+- \`provenance\` — where the signal came from (context pack, discover inventory, a read file, an
+  existing knowledge artifact).
+- \`severity\` — one of \`critical | high | medium | low | info\`.
+- \`confidence\` — one of \`confirmed | likely | inferred\` (see Rules).
+- \`impact\` — what it means for the system if left as-is.
+- \`recommendation\` — the suggested direction (not a code change; the agent does not implement).
+- \`status\` — \`open\` by default.
+- \`limits\` — what you could NOT assess for this finding (no access, out of scope, needs runtime).
+
+## Rules
+
+- A finding's \`confidence\` is \`confirmed\` only when backed by a directly observed fact.
+  Indirect or pattern-based reasoning is \`likely\`; a hypothesis from weak signals is \`inferred\`.
+- Never present an inference as a confirmed defect or vulnerability.
+- Record coverage gaps in \`limits\` rather than omitting them silently — honesty about what was not
+  assessed is part of the output.
+- Never modify code or canonical knowledge; this is a read-only evaluation.
+
+## Quality checklist
+
+- Cada hallazgo de fragilidad cita la evidencia (versión, componente, señal).
+- Se reutilizan los artefactos de \`legacy-agent\` cuando existen (no se reinventan).
+- Se distingue claramente de \`legacy-risk-assessment\` (cambio planificado) por su enfoque de estado.
+- Confianza y límites explícitos.
+`
+)
+
 export const SKILLS: SkillDef[] = [
   ADR_WRITING,
   WORK_ITEM_REFINEMENT,
@@ -848,11 +1283,16 @@ export const SKILLS: SkillDef[] = [
   LEGACY_RISK_ASSESSMENT,
   POC_REPORT_WRITING,
   KNOWLEDGE_CONSOLIDATION,
+  ARCHITECTURE_ASSESSMENT,
+  CODE_QUALITY_ASSESSMENT,
+  SECURITY_ASSESSMENT,
+  RELIABILITY_TESTING_ASSESSMENT,
+  LEGACY_MODERNIZATION_ASSESSMENT,
 ]
 
 export const SKILL_GROUPS: Record<SkillGroup, string[]> = {
   delivery: ['work-item-refinement', 'implementation-planning', 'learning-capture', 'evidence-verification', 'legacy-risk-assessment', 'poc-report-writing', 'knowledge-consolidation'],
-  tech: ['adr-writing', 'ownership-suggestion', 'graph-metadata-review', 'module-context-refinement'],
+  tech: ['adr-writing', 'ownership-suggestion', 'graph-metadata-review', 'module-context-refinement', 'architecture-assessment', 'code-quality-assessment', 'security-assessment', 'reliability-testing-assessment', 'legacy-modernization-assessment'],
   integration: ['capsule-writing'],
 }
 
