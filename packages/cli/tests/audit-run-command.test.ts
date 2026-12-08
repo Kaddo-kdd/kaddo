@@ -128,6 +128,10 @@ describe('kaddo audit run (WI-097)', () => {
     const res = await performAuditRun({}, deps())
     const json = JSON.parse(fs.readFileSync(res.jsonPath, 'utf8'))
     expect(json.id).toBe('AUD-001')
-    expect(json.status).toBe('completed')
+    // WI-109 (AUD-AI-C3): the state-aware baseline records this fixture's knowledge/test/CI gaps as
+    // coverage, so a bare project is honestly `partial` (never a clean `completed`) and carries its state.
+    expect(json.status).toBe('partial')
+    expect(json.projectState).toBe('pre-ai')
+    expect(json.coverage.complete).toBe(false)
   })
 })

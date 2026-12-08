@@ -72,6 +72,7 @@ candidates:
     dependencies:
       - AUD-AI-C1
       - AUD-AI-C2
+    materialized_as: WI-109
   - id: AUD-AI-C4
     title: Multi-Language Analyzer Architecture
     type: feature

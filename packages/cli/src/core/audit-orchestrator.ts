@@ -10,6 +10,7 @@
 
 import { buildAuditRun, type AuditFinding, type AuditRun, type AuditScope, type AuditToolRun } from './audit.js'
 import type { ProjectDiscovery } from './discovery.js'
+import type { ProjectState } from './config.js'
 
 /** What an analyzer receives: the project dir, the scope under audit, and (optionally) the Discover inventory. */
 export type AnalyzerContext = {
@@ -44,6 +45,10 @@ export type RunAuditInput = {
   limitations?: string[]
   reportRef?: string
   previousRunId?: string
+  /** Baseline coverage gaps (AUD-AI-C3) seeded into notEvaluated before the analyzers run. */
+  notEvaluated?: string[]
+  /** The project lifecycle state the baseline ran under (AUD-AI-C3). */
+  projectState?: ProjectState
 }
 
 function errorMessage(err: unknown): string {
@@ -60,9 +65,10 @@ export async function runAudit(input: RunAuditInput): Promise<AuditRun> {
   const tools: AuditToolRun[] = []
   const findings: AuditFinding[] = []
   const evaluated: string[] = []
-  // Explicit sub-areas an analyzer reports as not evaluated. Failed tools are added to coverage by
-  // buildAuditRun, so they are NOT pushed here (that would double-list them).
-  const notEvaluated: string[] = []
+  // Explicit sub-areas an analyzer reports as not evaluated, seeded with any baseline coverage gaps
+  // (AUD-AI-C3). Failed tools are added to coverage by buildAuditRun, so they are NOT pushed here (that
+  // would double-list them).
+  const notEvaluated: string[] = [...(input.notEvaluated ?? [])]
 
   for (const analyzer of input.analyzers) {
     try {
@@ -102,5 +108,6 @@ export async function runAudit(input: RunAuditInput): Promise<AuditRun> {
     ...(input.limitations ? { limitations: input.limitations } : {}),
     ...(input.reportRef ? { reportRef: input.reportRef } : {}),
     ...(input.previousRunId ? { previousRunId: input.previousRunId } : {}),
+    ...(input.projectState ? { projectState: input.projectState } : {}),
   })
 }

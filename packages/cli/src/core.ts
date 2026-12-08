@@ -76,6 +76,13 @@ export {
   type IngestDuplicate,
 } from './core/audit-ingest.js'
 export {
+  baselineExpectationsForState,
+  baselineUnknowns,
+  baselineCoverage,
+  type BaselineExpectation,
+  type BaselineUnknown,
+} from './core/audit-baseline.js'
+export {
   discoverProject,
   serializeDiscovery,
   parseDiscovery,

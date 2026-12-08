@@ -7,6 +7,8 @@ import { renderAuditReport, writeAuditArtifacts } from './audit-report.js'
 import { nextAuditRunId, type AuditRun } from './audit.js'
 import { discoverKnowledge, type KnowledgeArtifact } from '../services/knowledge-artifacts.js'
 import { loadOwners, type DomainOwners } from '../services/owners.js'
+import { loadConfig } from './config.js'
+import { baselineUnknowns, baselineCoverage } from './audit-baseline.js'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -38,7 +40,18 @@ export async function executeAudit(dir: string, opts: { module?: string[]; paths
     try { fs.lstatSync(path.join(auditsDir, `${id}.${ext}`)); throw new Error('Audit output already exists.') }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
   }
-  const run = await runAudit({ id, createdAt: deps.createdAt, scope, analyzers: [createDependencyAnalyzer({ run: deps.run, packageManager }), createTypescriptAnalyzer({ run: deps.run })], context: { dir, scope, discovery } })
+  // State-aware baseline (AUD-AI-C3): read the project state (default pre-ai) and record knowledge gaps
+  // as honest unknowns/risks so a first audit works even with no ADRs/Initiatives/Work Items.
+  const projectState = loadConfig(dir)?.project.state ?? 'pre-ai'
+  const baseline = baselineCoverage(baselineUnknowns({ state: projectState, discovery, knowledge: discovery.knowledge }))
+  const run = await runAudit({
+    id, createdAt: deps.createdAt, scope,
+    analyzers: [createDependencyAnalyzer({ run: deps.run, packageManager }), createTypescriptAnalyzer({ run: deps.run })],
+    context: { dir, scope, discovery },
+    notEvaluated: baseline.notEvaluated,
+    limitations: baseline.limitations,
+    projectState,
+  })
   const correlated = correlateFindings({ findings: run.findings, artifacts: deps.snapshot?.artifacts ?? discoverKnowledge(dir), owners: deps.snapshot?.owners ?? loadOwners(dir), modules })
   const report = renderAuditReport(run, correlated)
   return { run, ...writeAuditArtifacts(dir, run, { report }), report }

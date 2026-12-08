@@ -85,6 +85,7 @@ export function renderAuditReport(run: AuditRun, correlated?: CorrelatedFinding[
   out.push(`- **Date:** ${run.createdAt}`)
   if (run.commit) out.push(`- **Commit:** ${run.commit}`)
   out.push(`- **Scope:** ${describeScope(run.scope)}`)
+  if (run.projectState) out.push(`- **Project state:** ${run.projectState}`)
   out.push(`- **Status:** ${run.status}${run.status !== 'completed' ? ' — ⚠️ coverage is incomplete; this is not a clean result' : ''}`)
   out.push(`- **Findings:** ${findings.length} (confirmed: ${confirmed.length}, inferences: ${inferences.length})`)
   out.push('')
