@@ -3,7 +3,7 @@ type: skill
 id: legacy-modernization-assessment
 name: legacy-modernization-assessment
 title: Legacy Modernization Assessment Skill
-version: 3.150.0
+version: 3.151.0
 group: tech
 applies_to:
   - audit-agent

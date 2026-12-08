@@ -1,7 +1,7 @@
 ---
 type: agent
 name: audit-agent
-version: 3.150.0
+version: 3.151.0
 group: tech
 ---
 # Audit Agent

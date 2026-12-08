@@ -3,7 +3,7 @@ type: skill
 id: code-quality-assessment
 name: code-quality-assessment
 title: Code Quality Assessment Skill
-version: 3.150.0
+version: 3.151.0
 group: tech
 applies_to:
   - audit-agent
