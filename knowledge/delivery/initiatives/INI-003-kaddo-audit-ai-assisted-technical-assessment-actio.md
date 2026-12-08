@@ -107,6 +107,7 @@ candidates:
     dependencies:
       - AUD-AI-C1
       - AUD-AI-C2
+    materialized_as: WI-110
   - id: AUD-AI-C6
     title: Consultative Technical Assessment Report
     type: feature

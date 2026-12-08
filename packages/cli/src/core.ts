@@ -83,6 +83,12 @@ export {
   type BaselineUnknown,
 } from './core/audit-baseline.js'
 export {
+  buildAuditHandoff,
+  receiveAgentFindings,
+  type AuditHandoff,
+  type ReceiveAgentFindingsResult,
+} from './core/audit-handoff.js'
+export {
   discoverProject,
   serializeDiscovery,
   parseDiscovery,

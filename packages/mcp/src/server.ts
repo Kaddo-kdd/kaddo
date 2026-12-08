@@ -20,6 +20,8 @@ import {
   getSkillTool,
   importWorkItemTool,
   implementationHandoffTool,
+  auditHandoffTool,
+  auditIngestTool,
   collectEvidenceTool,
   verifyWorkItemTool,
   telemetryStatusTool,
@@ -674,6 +676,62 @@ export function createServer(root: string): McpServer {
       },
     },
     async (args) => toolText(guarded(root, () => implementationHandoffTool(root, args)))
+  )
+
+  // --- Audit Agent Handoff (INI-003, AUD-AI-C5) ---
+  server.registerTool(
+    'kaddo_audit_handoff',
+    {
+      title: 'Build AI-Assisted Audit Handoff',
+      description: 'Build a provider-agnostic handoff to start an AI-assisted technical audit from any LLM environment. '
+        + 'Assembles project context, the canonical audit-agent and its assessment skills, the resolved scope, '
+        + 'the assessment dimensions, and the expected structured-finding shape that round-trips into the shared '
+        + 'Audit contract. Read-only: it executes no LLM, binds no provider, and writes nothing. Return results '
+        + 'with kaddo_audit_ingest.',
+      inputSchema: {
+        module: z.array(z.string()).optional().describe('Scope the audit to these module(s)'),
+        paths: z.array(z.string()).optional().describe('Scope the audit to these relative path(s)'),
+      },
+    },
+    async (args) => toolText(guarded(root, () => auditHandoffTool(root, args)))
+  )
+
+  const agentFindingSchema = z.object({
+    category: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    location: z.object({ file: z.string().optional(), line: z.number().optional(), symbol: z.string().optional() }).optional(),
+    evidence: z.string(),
+    provenance: z.string().optional(),
+    severity: z.enum(['critical', 'high', 'medium', 'low', 'info']),
+    confidence: z.enum(['confirmed', 'likely', 'inferred']),
+    technicalImpact: z.string().optional(),
+    operationalImpact: z.string().optional(),
+    recommendation: z.string(),
+    effort: z.string().optional(),
+    references: z.object({ adrs: z.array(z.string()).optional(), capabilities: z.array(z.string()).optional(), workItems: z.array(z.string()).optional() }).optional(),
+    fingerprint: z.string().optional(),
+    limits: z.string().optional(),
+  })
+  server.registerTool(
+    'kaddo_audit_ingest',
+    {
+      title: 'Ingest Audit Agent Findings',
+      description: 'Receive the audit-agent\'s structured findings into the shared Audit contract and persist a '
+        + 'derived run under .kaddo/audits/. Findings are validated and normalized; an AI finding NEVER '
+        + 'auto-becomes confirmed (it starts open and its confidence is never promoted), and coverage gaps make '
+        + 'the run partial. Invalid findings and dedup collisions are surfaced, not silently dropped. Review the '
+        + 'result with the audit report surfaces. A derived write, never canonical knowledge.',
+      inputSchema: {
+        findings: z.array(agentFindingSchema).describe('The structured findings produced by the audit-agent'),
+        module: z.array(z.string()).optional().describe('Scope recorded for the run'),
+        paths: z.array(z.string()).optional().describe('Scope recorded for the run'),
+        agentName: z.string().optional().describe('Agent name recorded in provenance (default: audit-agent)'),
+        notEvaluated: z.array(z.string()).optional().describe('Areas/dimensions the agent explicitly did not assess'),
+        mergeWithRunId: z.string().optional().describe('Merge against a prior run\'s findings (first occurrence wins)'),
+      },
+    },
+    async (args) => toolText(guarded(root, () => auditIngestTool(root, args)))
   )
 
   // --- Evidence & Verification (VS-111) ---

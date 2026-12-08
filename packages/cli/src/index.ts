@@ -60,7 +60,7 @@ import { runStart } from './commands/start.js'
 import { runAdmin } from './commands/admin.js'
 import { runWorkItemImport } from './commands/work-item.js'
 import { runPocReport } from './commands/poc.js'
-import { runAuditRunCommand, runAuditReportCommand, runAuditLinkCommand, runAuditPlanCommand, runAuditCompareCommand } from './commands/audit.js'
+import { runAuditRunCommand, runAuditReportCommand, runAuditLinkCommand, runAuditPlanCommand, runAuditCompareCommand, runAuditHandoffCommand, runAuditIngestCommand } from './commands/audit.js'
 import { runVerify } from './commands/verify.js'
 import { runKnowledgeConsolidate } from './commands/knowledge.js'
 import {
@@ -212,6 +212,28 @@ auditCmd
   .option('--json', 'Emit JSON instead of a human summary')
   .action((id: string | undefined, opts: { list?: boolean; severity?: string; category?: string; confidence?: string; module?: string[]; json?: boolean }) => {
     runAuditReportCommand(id, opts)
+  })
+
+auditCmd
+  .command('handoff')
+  .description('Build a provider-agnostic AI-assisted audit handoff for any LLM environment (read-only)')
+  .option('--module <id...>', 'Scope the audit to these module(s)')
+  .option('--paths <glob...>', 'Scope the audit to these path(s)')
+  .option('--json', 'Emit the handoff as JSON instead of copyable text')
+  .action((opts: { module?: string[]; paths?: string[]; json?: boolean }) => {
+    runAuditHandoffCommand(opts)
+  })
+
+auditCmd
+  .command('ingest <file>')
+  .description('Receive agent findings (JSON) into the Audit contract and persist a derived run')
+  .option('--module <id...>', 'Scope recorded for the run')
+  .option('--paths <glob...>', 'Scope recorded for the run')
+  .option('--agent <name>', 'Agent name recorded in provenance (default: audit-agent)')
+  .option('--merge-with <runId>', 'Merge against a prior run\'s findings (first occurrence wins)')
+  .option('--json', 'Emit the run and diagnostics as JSON')
+  .action((file: string, opts: { module?: string[]; paths?: string[]; agent?: string; mergeWith?: string; json?: boolean }) => {
+    runAuditIngestCommand(file, opts)
   })
 
 const capsuleCmd = program

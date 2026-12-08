@@ -31,6 +31,9 @@ import {
   previewAuditPlan,
   compareAuditRuns,
   executeAudit,
+  buildAuditHandoff,
+  receiveAgentFindings,
+  type AgentFindingInput,
   type AuditRun,
   type AuditFinding,
   type AuditRunSummary,
@@ -310,4 +313,77 @@ export function runAuditCompareCommand(beforeId: string, afterId: string, opts: 
       }
     }
   } catch (error) { process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`); process.exitCode = 2 }
+}
+
+// ── kaddo audit handoff (WI-110, AUD-AI-C5) — build the AI-assisted audit handoff (read-only) ──────────────
+
+export type AuditHandoffOptions = { module?: string[]; paths?: string[]; json?: boolean }
+
+/** CLI action for `kaddo audit handoff`. Read-only: builds a provider-agnostic handoff, writes nothing. */
+export function runAuditHandoffCommand(opts: AuditHandoffOptions): void {
+  try {
+    const handoff = buildAuditHandoff(cwd(), { module: opts.module, paths: opts.paths })
+    if (opts.json) process.stdout.write(JSON.stringify(handoff, null, 2) + '\n')
+    else process.stdout.write(handoff.text + '\n')
+    process.exitCode = 0
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)
+    process.exitCode = 2
+  }
+}
+
+// ── kaddo audit ingest (WI-110, AUD-AI-C5) — receive agent findings into the Audit contract ────────────────
+
+export type AuditIngestOptions = {
+  module?: string[]
+  paths?: string[]
+  agent?: string
+  mergeWith?: string
+  json?: boolean
+}
+
+/** CLI action for `kaddo audit ingest <file>`. Receives agent findings; a derived write under .kaddo/audits. */
+export function runAuditIngestCommand(file: string, opts: AuditIngestOptions): void {
+  try {
+    const raw = fs.readFileSync(file, 'utf8')
+    let parsed: unknown
+    try { parsed = JSON.parse(raw) } catch { throw new Error(`Could not parse JSON from "${file}".`) }
+    // Accept either a bare array of findings or { findings: [...], notEvaluated?: [...] }.
+    const findings = (Array.isArray(parsed) ? parsed : (parsed as { findings?: unknown })?.findings) as AgentFindingInput[]
+    if (!Array.isArray(findings)) throw new Error('Expected a JSON array of findings, or an object with a `findings` array.')
+    const notEvaluated = Array.isArray(parsed) ? undefined : (parsed as { notEvaluated?: string[] }).notEvaluated
+
+    const result = receiveAgentFindings(cwd(), {
+      findings,
+      ...(opts.module ? { module: opts.module } : {}),
+      ...(opts.paths ? { paths: opts.paths } : {}),
+      ...(opts.agent ? { agentName: opts.agent } : {}),
+      ...(notEvaluated ? { notEvaluated } : {}),
+      ...(opts.mergeWith ? { mergeWithRunId: opts.mergeWith } : {}),
+      createdAt: new Date().toISOString(),
+    })
+
+    if (opts.json) {
+      process.stdout.write(JSON.stringify({
+        run: result.run, jsonPath: result.jsonPath, reportPath: result.reportPath,
+        invalid: result.invalid, duplicates: result.duplicates,
+      }, null, 2) + '\n')
+    } else {
+      const { run } = result
+      const confirmed = run.findings.filter((f) => f.confidence === 'confirmed').length
+      process.stdout.write([
+        `Ingested agent findings into ${run.id} — ${run.status}${run.coverage.complete ? '' : ' (coverage incomplete)'}`,
+        `Findings: ${run.findings.length} (confirmed: ${confirmed}, non-confirmed: ${run.findings.length - confirmed})`,
+        result.invalid.length ? `Invalid (skipped): ${result.invalid.length} — ${result.invalid.map((i) => `#${i.index}: ${i.reason}`).join('; ')}` : 'Invalid: none',
+        result.duplicates.length ? `Duplicates (kept first): ${result.duplicates.map((d) => `${d.id} (${d.droppedSource}→${d.keptSource})`).join(', ')}` : 'Duplicates: none',
+        run.coverage.notEvaluated.length ? `Not evaluated: ${run.coverage.notEvaluated.join(', ')}` : 'Coverage: complete',
+        `Report: ${result.reportPath}`,
+        '',
+      ].join('\n'))
+    }
+    process.exitCode = 0
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)
+    process.exitCode = 2
+  }
 }
