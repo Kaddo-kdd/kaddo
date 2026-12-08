@@ -53,6 +53,7 @@ candidates:
       - EP-001 AC-5
     dependencies:
       - AUD-AI-C1
+    materialized_as: WI-108
   - id: AUD-AI-C3
     title: Baseline Audit for Pre-AI & Legacy Projects
     type: feature

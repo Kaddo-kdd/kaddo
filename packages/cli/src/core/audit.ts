@@ -36,6 +36,12 @@ export type FindingSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info'
 /** Confidence is INDEPENDENT of severity: a high-severity finding may still be only `inferred`. */
 export type FindingConfidence = 'confirmed' | 'likely' | 'inferred'
 export type FindingStatus = 'open' | 'acknowledged' | 'accepted-risk' | 'false-positive' | 'resolved'
+/**
+ * Who produced a finding. `analyzer` = a deterministic tool (INI-001); `agent` = a consultative AI
+ * assessment (INI-003, AUD-AI-C1/C2). Optional and defaulting to `analyzer` so existing data and
+ * consumers are unaffected (AUD-AI-C2 AC-01). A finding being `agent` never implies confirmation.
+ */
+export type FindingSource = 'analyzer' | 'agent'
 
 export type FindingLocation = { file?: string; line?: number; symbol?: string }
 
@@ -58,6 +64,8 @@ export type AuditFinding = {
   provenance: string
   severity: FindingSeverity
   confidence: FindingConfidence
+  /** Who produced this finding. Optional; absent is treated as `analyzer` (backward compatible). */
+  source?: FindingSource
   technicalImpact?: string
   operationalImpact?: string
   recommendation: string

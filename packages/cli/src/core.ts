@@ -64,7 +64,17 @@ export {
   type FindingStatus,
   type FindingLocation,
   type FindingReferences,
+  type FindingSource,
 } from './core/audit.js'
+export {
+  ingestAgentFindings,
+  buildAgentAuditRun,
+  type AgentFindingInput,
+  type IngestAgentFindingsInput,
+  type IngestAgentFindingsResult,
+  type IngestInvalidFinding,
+  type IngestDuplicate,
+} from './core/audit-ingest.js'
 export {
   discoverProject,
   serializeDiscovery,
