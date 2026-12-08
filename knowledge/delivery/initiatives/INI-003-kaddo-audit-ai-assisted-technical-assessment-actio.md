@@ -91,6 +91,7 @@ candidates:
       - EP-001 AC-2
     dependencies:
       - INI-001
+    materialized_as: WI-111
   - id: AUD-AI-C5
     title: Audit Agent Handoff via CLI & MCP
     type: feature

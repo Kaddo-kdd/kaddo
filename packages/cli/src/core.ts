@@ -109,14 +109,25 @@ export {
 } from './core/audit-orchestrator.js'
 export {
   execaRunner,
+  toolOnPath,
   mapSeverity,
   mapAuditAdvisories,
   mapTscDiagnostics,
+  mapRuffFindings,
+  ruffSeverity,
   createDependencyAnalyzer,
   createTypescriptAnalyzer,
+  createCommandAnalyzer,
+  createRuffAnalyzer,
   type CommandRunner,
   type CommandResult,
+  type ToolPresence,
+  type CommandAnalyzerSpec,
 } from './core/audit-analyzers.js'
+export {
+  selectAnalyzers,
+  type SelectAnalyzersInput,
+} from './core/audit-analyzer-registry.js'
 export {
   correlateFindings,
   type CorrelatedFinding,
