@@ -15,6 +15,7 @@ import {
   createDependencyAnalyzer,
   createTypescriptAnalyzer,
   createRuffAnalyzer,
+  createCargoAuditAnalyzer,
   type CommandRunner,
   type ToolPresence,
 } from './audit-analyzers.js'
@@ -38,6 +39,7 @@ function ecosystemsOf(discovery: ProjectDiscovery): Set<string> {
     const lang = discovery.stack.language
     if (lang === 'typescript' || lang === 'javascript') set.add('node')
     if (lang === 'python') set.add('python')
+    if (lang === 'rust') set.add('rust')
   }
   return set
 }
@@ -48,8 +50,9 @@ function ecosystemsOf(discovery: ProjectDiscovery): Set<string> {
  *
  * - Node (package.json / TS / JS): the current pair — dependency audit (project scope) + tsc — unchanged.
  * - Python (pyproject.toml / requirements.txt / setup.py): the Ruff analyzer, availability-gated.
+ * - Rust (Cargo.toml): the cargo-audit dependency-security analyzer, availability-gated (WI-116).
  *
- * Analyzers are ordered deterministically (Node first, then Python). An unknown stack yields none, so no
+ * Analyzers are ordered deterministically (Node, then Python, then Rust). An unknown stack yields none, so no
  * inapplicable analyzer is ever forced.
  */
 export function selectAnalyzers(input: SelectAnalyzersInput): Analyzer[] {
@@ -61,6 +64,9 @@ export function selectAnalyzers(input: SelectAnalyzersInput): Analyzer[] {
   }
   if (ecosystems.has('python')) {
     analyzers.push(createRuffAnalyzer({ run: input.run, ...(input.isAvailable ? { isAvailable: input.isAvailable } : {}) }))
+  }
+  if (ecosystems.has('rust')) {
+    analyzers.push(createCargoAuditAnalyzer({ run: input.run, ...(input.isAvailable ? { isAvailable: input.isAvailable } : {}) }))
   }
   return analyzers
 }

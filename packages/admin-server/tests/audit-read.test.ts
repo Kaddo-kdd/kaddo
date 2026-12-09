@@ -81,6 +81,26 @@ describe('Audit read API', () => {
     expect((await app.inject({ method: 'GET', url: '/api/v1/admin/audits/AUD-001?status=resolved', headers })).json().findings).toHaveLength(0)
     expect((await app.inject({ method: 'GET', url: '/api/v1/admin/audits/AUD-001?status=open', headers })).json().findings).toHaveLength(1)
   })
+  it('returns an actionable 503 when the isolated discovery sandbox is unavailable (WI-116)', async () => {
+    // A fresh app whose discovery throws exactly as audit-isolated-discovery does when Docker is unreachable.
+    const sandboxApp = (await createAdminServer({
+      projectDir: dir, storage: storage(), staticDir: path.join(dir, 'static'),
+      auditDiscovery: async () => { throw new Error('Isolated audit discovery failed.') },
+    })).app
+    try {
+      const h = { cookie: String((await sandboxApp.inject({ method: 'GET', url: '/api/v1/admin/session' })).headers['set-cookie']).split(';')[0] }
+      // The list does not need the sandbox and still works.
+      expect((await sandboxApp.inject({ method: 'GET', url: '/api/v1/admin/audits', headers: h })).statusCode).toBe(200)
+      // The detail and consultative views need the sandbox → 503 with an actionable, distinct code/message.
+      for (const url of ['/api/v1/admin/audits/AUD-001', '/api/v1/admin/audits/AUD-001/consultative']) {
+        const res = await sandboxApp.inject({ method: 'GET', url, headers: h })
+        expect(res.statusCode).toBe(503)
+        expect(res.json().error.code).toBe('AUDIT_SANDBOX_UNAVAILABLE')
+        expect(res.json().error.message).toMatch(/Docker/)
+        expect(res.json().error.message).not.toBe('Could not read audit data.')
+      }
+    } finally { await sandboxApp.close() }
+  })
   it('requires session, same origin, confirmation and a fresh revision to link', async () => {
     const file = path.join(dir, 'knowledge', 'delivery', 'work-items', 'draft', 'WI-001.md')
     const original = fs.readFileSync(file, 'utf8')
