@@ -60,7 +60,7 @@ import { runStart } from './commands/start.js'
 import { runAdmin } from './commands/admin.js'
 import { runWorkItemImport } from './commands/work-item.js'
 import { runPocReport } from './commands/poc.js'
-import { runAuditRunCommand, runAuditReportCommand, runAuditLinkCommand, runAuditPlanCommand, runAuditRecommendCommand, runAuditCompareCommand, runAuditHandoffCommand, runAuditIngestCommand } from './commands/audit.js'
+import { runAuditRunCommand, runAuditReportCommand, runAuditLinkCommand, runAuditPlanCommand, runAuditRecommendCommand, runAuditProposeCommand, runAuditCompareCommand, runAuditHandoffCommand, runAuditIngestCommand } from './commands/audit.js'
 import { runVerify } from './commands/verify.js'
 import { runKnowledgeConsolidate } from './commands/knowledge.js'
 import {
@@ -189,6 +189,16 @@ auditCmd
   .option('--json', 'Emit the recommendations as JSON')
   .action((id: string | undefined, opts: { json?: boolean }) => {
     runAuditRecommendCommand(id, opts)
+  })
+
+auditCmd
+  .command('propose [id]')
+  .description('Propose Planning integration (reviewable candidates + canonical handoff) for a stored audit (read-only)')
+  .option('--json', 'Emit the proposal as JSON')
+  .option('--initiative <id>', 'Proposed target Initiative for new candidates (suggestion only, never written)')
+  .option('--epic <id>', 'Proposed target Epic (suggestion only, never written)')
+  .action((id: string | undefined, opts: { json?: boolean; initiative?: string; epic?: string }) => {
+    runAuditProposeCommand(id, opts)
   })
 
 auditCmd

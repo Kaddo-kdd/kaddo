@@ -29,6 +29,7 @@ import {
   buildAuditHandoff,
   buildConsultativeReport,
   buildAuditRecommendations,
+  buildAuditPlanningProposal,
   receiveAgentFindings,
   type AgentFindingInput,
 } from '@kaddo/cli/core'
@@ -440,6 +441,20 @@ export function auditRecommendTool(
     return ok(buildAuditRecommendations(root, args.id))
   } catch (err) {
     return fail(err instanceof Error ? err.message : 'Audit recommendations failed.')
+  }
+}
+
+export function auditProposeTool(
+  root: string,
+  args: { id?: string; initiative?: string; epic?: string },
+): ToolResult {
+  try {
+    return ok(buildAuditPlanningProposal(root, args.id, {
+      ...(args.initiative ? { targetInitiative: args.initiative } : {}),
+      ...(args.epic ? { targetEpic: args.epic } : {}),
+    }))
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Audit planning proposal failed.')
   }
 }
 

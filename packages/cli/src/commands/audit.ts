@@ -35,6 +35,8 @@ import {
   buildConsultativeReport,
   buildAuditRecommendations,
   renderRemediationRecommendations,
+  buildAuditPlanningProposal,
+  renderPlanningProposal,
   receiveAgentFindings,
   type AgentFindingInput,
   type AuditRun,
@@ -314,6 +316,24 @@ export function runAuditRecommendCommand(id: string | undefined, opts: { json?: 
     const result = buildAuditRecommendations(cwd(), id)
     if (opts.json) process.stdout.write(JSON.stringify(result, null, 2) + '\n')
     else process.stdout.write(renderRemediationRecommendations(result))
+    process.exitCode = 0
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)
+    process.exitCode = 2
+  }
+}
+
+export function runAuditProposeCommand(
+  id: string | undefined,
+  opts: { json?: boolean; initiative?: string; epic?: string },
+): void {
+  try {
+    const result = buildAuditPlanningProposal(cwd(), id, {
+      ...(opts.initiative ? { targetInitiative: opts.initiative } : {}),
+      ...(opts.epic ? { targetEpic: opts.epic } : {}),
+    })
+    if (opts.json) process.stdout.write(JSON.stringify(result, null, 2) + '\n')
+    else process.stdout.write(renderPlanningProposal(result))
     process.exitCode = 0
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)

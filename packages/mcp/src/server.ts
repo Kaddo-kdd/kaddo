@@ -24,6 +24,7 @@ import {
   auditIngestTool,
   auditConsultativeReportTool,
   auditRecommendTool,
+  auditProposeTool,
   collectEvidenceTool,
   verifyWorkItemTool,
   telemetryStatusTool,
@@ -769,6 +770,27 @@ export function createServer(root: string): McpServer {
       },
     },
     async (args) => toolText(guarded(root, () => auditRecommendTool(root, args)))
+  )
+
+  server.registerTool(
+    'kaddo_audit_propose',
+    {
+      title: 'Progressive Planning Integration',
+      description: 'Turn a persisted audit run\'s remediation recommendations (by id, or the latest) into a '
+        + 'reviewable Planning integration proposal. Each recommendation is classified as `already-linked` '
+        + '(approved Work Item links exist), `link-existing` (a human-gated `kaddo audit link` to suggested '
+        + 'Work Items) or `new-candidate` (a reviewable Work Item Candidate payload). Type (implementation/'
+        + 'investigation) and priority (from severity) are inherited unchanged; evidence and provenance are '
+        + 'preserved with traceability to the findingId. Read-only: it NEVER creates or modifies a canonical '
+        + 'Planning artifact and NEVER applies a link — it emits the proposal plus the exact canonical commands '
+        + 'a human runs to materialize.',
+      inputSchema: {
+        id: z.string().optional().describe('Audit run id (e.g. AUD-003); defaults to the latest run'),
+        initiative: z.string().optional().describe('Proposed target Initiative for new candidates (suggestion only, never written)'),
+        epic: z.string().optional().describe('Proposed target Epic (suggestion only, never written)'),
+      },
+    },
+    async (args) => toolText(guarded(root, () => auditProposeTool(root, args)))
   )
 
   // --- Evidence & Verification (VS-111) ---

@@ -163,6 +163,7 @@ candidates:
       - EP-001 AC-10
     dependencies:
       - AUD-AI-C7
+    materialized_as: WI-114
   - id: AUD-AI-C9
     title: Unified Audit Experience & End-to-End Validation
     type: feature

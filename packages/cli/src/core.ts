@@ -175,6 +175,16 @@ export {
   type RecommendationType,
   type RecommendationPriority,
 } from './core/audit-recommendations.js'
+export {
+  buildPlanningProposal,
+  renderPlanningProposal,
+  buildAuditPlanningProposal,
+  type PlanningProposal,
+  type PlanningProposalEntry,
+  type PlanningProposalOptions,
+  type ProposedWorkItemCandidate,
+  type Disposition,
+} from './core/audit-planning-proposal.js'
 export { executeAudit, type AuditDiscoverySnapshot } from './core/audit-execution.js'
 export { buildRegistryInventory, type RegistryInventory } from './core/audit-registry-input.js'
 export { compareAuditRuns, type AuditComparisonEntry } from './core/audit-compare.js'
