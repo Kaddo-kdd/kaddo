@@ -2,7 +2,7 @@
 type: initiative
 id: INI-003
 title: 'Kaddo Audit: AI-Assisted Technical Assessment & Actionable Remediation'
-status: planned
+status: completed
 knowledge_level: K3
 epic: EP-001
 domains:
@@ -188,6 +188,137 @@ candidates:
       - AUD-AI-C7
       - AUD-AI-C8
     materialized_as: WI-115
+outcome_verifications:
+  - criterion: >-
+      **SC-01 AI-Assisted Assessment** — proceso asistido por IA que examina
+      código y arquitectura, produce
+    status: passed
+    evidence: >-
+      Agente de auditoría y skills especializadas (AUD-AI-C1) + ingesta de
+      hallazgos estructurados con evidencia (AUD-AI-C2) + auditoría baseline
+      (AUD-AI-C3). El agente produce hallazgos estructurados; el contrato
+      conserva evidencias verificables.
+    reference: 'WI-107, WI-108, WI-109'
+    method: manual
+  - criterion: >-
+      **SC-02 Complementary Analysis** — resultados determinísticos y de IA se
+      consolidan sin perder procedencia ni
+    status: passed
+    evidence: >-
+      La ingesta (AUD-AI-C2) consolida hallazgos de analizadores deterministas y
+      de agente conservando procedencia (tool/agent) y sin promover inferencias
+      a hechos; severidad y confianza son dimensiones independientes.
+    reference: WI-108
+    method: manual
+  - criterion: >-
+      **SC-03 Project State Compatibility** — la evaluación puede iniciar en
+      proyectos new / pre-AI / legacy sin
+    status: passed
+    evidence: >-
+      La auditoría baseline (AUD-AI-C3) opera sin conocimiento completo; la
+      validación E2E (AUD-AI-C9) cubre escenarios new/pre-ai/legacy con
+      cobertura honesta por escenario.
+    reference: 'WI-109, WI-115'
+    method: manual
+  - criterion: >-
+      **SC-04 Multi-Language Extensibility** — la arquitectura de analizadores
+      no depende de TypeScript y demuestra
+    status: passed
+    evidence: >-
+      Capa de selección multi-lenguaje + analizador Python/Ruff
+      availability-gated (AUD-AI-C4); la selección por ecosistemas y el caso
+      Python se validan en la prueba E2E.
+    reference: 'WI-111, WI-115'
+    method: manual
+  - criterion: >-
+      **SC-05 Evidence Integrity** — cada hallazgo conserva origen, evidencia,
+      confianza, severidad y límites, con
+    status: passed
+    evidence: >-
+      El contrato de hallazgo (INI-001 + AUD-AI-C2) conserva
+      origen/evidencia/confianza/severidad/límites, con stableFindingId
+      (anti-duplicación) y cobertura honesta (anti-afirmaciones sin sustento).
+    reference: 'WI-108, WI-109'
+    method: manual
+  - criterion: >-
+      **SC-06 Consultative Report** — resumen ejecutivo, análisis por
+      dimensiones, hallazgos, riesgos,
+    status: passed
+    evidence: >-
+      Reporte consultivo (AUD-AI-C6): resumen ejecutivo, evaluación por 8
+      dimensiones, hechos vs inferencias, riesgos, fortalezas y limitaciones;
+      sin calificación global.
+    reference: WI-112
+    method: manual
+  - criterion: >-
+      **SC-07 Actionable Recommendations** — acciones con trazabilidad a
+      hallazgos y justificación de prioridad/
+    status: passed
+    evidence: >-
+      Recomendaciones (AUD-AI-C7): una por hallazgo con trazabilidad al
+      findingId, prioridad (severidad), tipo (confianza), impacto/riesgo y
+      esfuerzo pass-through o "no estimado".
+    reference: WI-113
+    method: manual
+  - criterion: >-
+      **SC-08 Progressive Planning** — recomendaciones convertibles en
+      propuestas de Initiatives y Work Item
+    status: passed
+    evidence: >-
+      Integración progresiva con Planning (AUD-AI-C8): propuestas de Work Item
+      Candidates revisables y enlaces humano-gated, con handoff canónico; nada
+      se materializa automáticamente.
+    reference: WI-114
+    method: manual
+  - criterion: >-
+      **SC-09 Provider Independence** — análisis asistido usable mediante
+      entornos LLM compatibles sin proveedor
+    status: passed
+    evidence: >-
+      El análisis asistido se consume vía skills/agente en entornos LLM
+      compatibles; Kaddo no incrusta proveedor ni credencial LLM propia. La
+      gobernanza (sin herramientas externas instaladas) se respetó en toda la
+      iniciativa.
+    reference: WI-107
+    method: manual
+  - criterion: >-
+      **SC-10 Non-Destructive Operation** — las evaluaciones no modifican código
+      ni conocimiento canónico sin
+    status: passed
+    evidence: >-
+      Los builders consultivos (C6/C7/C8) son de solo lectura con pruebas de
+      no-mutación; Admin expone el flujo de solo lectura (C9) y no materializa
+      ni enlaza; el enlace sigue humano-gated vía audit link.
+    reference: 'WI-113, WI-114, WI-115'
+    method: manual
+  - criterion: >-
+      **SC-11 Existing Capability Compatibility** — permanecen funcionales los
+      contratos, comandos y operaciones
+    status: passed
+    evidence: >-
+      Todos los cambios fueron aditivos; las suites de INI-001 (Audit) e INI-002
+      (Admin) permanecen en verde (pnpm test 2455 passed, pnpm build verde,
+      smoke MCP PASSED) en el cierre (AUD-AI-C9).
+    reference: WI-115
+    method: manual
+  - criterion: >-
+      **SC-12 Real-World Validation** — prueba end-to-end documentada sobre
+      proyectos representativos (incluido uno
+    status: passed
+    evidence: >-
+      Prueba E2E determinista (AUD-AI-C9) sobre TypeScript, otro lenguaje
+      (Python/Ruff), pre-AI y legacy, afirmando las invariantes de honestidad
+      extremo a extremo; documentada en apps/docs.
+    reference: WI-115
+    method: manual
+completed_at: '2026-12-09'
+completion_decision:
+  readiness: READY_TO_COMPLETE
+  decided_at: '2026-12-09'
+  reasons:
+    - >-
+      All success criteria are verified and committed scope is delivered. Human
+      approval is still required to close.
 ---
 
 # Kaddo Audit: AI-Assisted Technical Assessment & Actionable Remediation
