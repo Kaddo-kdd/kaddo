@@ -23,6 +23,7 @@ export const AGENT_GROUPS: Record<AgentGroup, string[]> = {
     'adr-agent.md',
     'capsule-agent.md',
     'graph-agent.md',
+    'audit-agent.md',
   ],
   delivery: [
     'backlog-agent.md',

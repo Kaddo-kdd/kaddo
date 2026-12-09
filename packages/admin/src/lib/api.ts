@@ -563,6 +563,38 @@ export type AuditPlanPreview = {
   coverage: { complete: boolean; evaluated: string[]; notEvaluated: string[] }
   actions: AuditPlanAction[]
 }
+// WI-115 (AUD-AI-C9) — read-only consultative surfaces (C6/C7/C8) mirrored from CLI/MCP.
+export type AuditConsultativeReport = { auditId: string; status: 'completed' | 'partial' | 'failed'; report: string }
+export type RemediationRecommendation = {
+  findingId: string; title: string; type: 'implementation' | 'investigation'
+  priority: 'P1' | 'P2' | 'P3' | 'P4' | 'P5'; priorityRationale: string
+  severity: string; confidence: string; category: string
+  impact: string; riskOfNotActing: string; effort: string; effortEstimated: boolean
+  recommendation: string; evidence: string; provenance: string
+  confirmedWorkItems: string[]; suggestedWorkItems: string[]
+}
+export type RemediationRecommendations = {
+  auditId: string; status: 'completed' | 'partial' | 'failed'
+  coverage: { complete: boolean; evaluated: string[]; notEvaluated: string[] }
+  recommendations: RemediationRecommendation[]
+}
+export type ProposedWorkItemCandidate = {
+  title: string; type: string; suggestedKnowledgeLevel: string; expectedValue: string
+  notes: string; sourceSignals: string[]; dependencies: string[]
+}
+export type PlanningProposalEntry = {
+  findingId: string; disposition: 'already-linked' | 'link-existing' | 'new-candidate'
+  title: string; type: 'implementation' | 'investigation'; priority: string
+  severity: string; confidence: string; category: string; evidence: string; provenance: string
+  confirmedWorkItems: string[]; suggestedWorkItems: string[]
+  candidate?: ProposedWorkItemCandidate
+  targetInitiative: string | null; targetEpic: string | null; handoff: string[]
+}
+export type PlanningProposal = {
+  auditId: string; status: 'completed' | 'partial' | 'failed'
+  coverage: { complete: boolean; evaluated: string[]; notEvaluated: string[] }
+  targetInitiative: string | null; targetEpic: string | null; entries: PlanningProposalEntry[]
+}
 export type AuditLinkInput = { runId: string; findingId: string; workItemId: string; expectedRevision: string; confirmed: true }
 export type AuditLinkResult = { revision: string; path: string; changed: boolean }
 export type AuditComparisonClassification = 'new' | 'persistent' | 'resolved' | 'unverifiable'
@@ -598,6 +630,15 @@ export const api = {
     return fetchApi<AuditDetail>(`/audits/${encodeURIComponent(id)}${qs ? `?${qs}` : ''}`)
   },
   getAuditPlan: (id: string) => fetchApi<AuditPlanPreview>(`/audits/${encodeURIComponent(id)}/plan`),
+  getAuditConsultative: (id: string) => fetchApi<AuditConsultativeReport>(`/audits/${encodeURIComponent(id)}/consultative`),
+  getAuditRecommendations: (id: string) => fetchApi<RemediationRecommendations>(`/audits/${encodeURIComponent(id)}/recommendations`),
+  getAuditProposal: (id: string, target?: { initiative?: string; epic?: string }) => {
+    const params = new URLSearchParams()
+    if (target?.initiative) params.set('initiative', target.initiative)
+    if (target?.epic) params.set('epic', target.epic)
+    const qs = params.toString()
+    return fetchApi<PlanningProposal>(`/audits/${encodeURIComponent(id)}/proposal${qs ? `?${qs}` : ''}`)
+  },
   getAuditComparison: (before: string, after: string) =>
     fetchApi<AuditComparison>(`/audit-comparison?before=${encodeURIComponent(before)}&after=${encodeURIComponent(after)}`),
   linkAuditFinding: (input: AuditLinkInput) => mutateApi<AuditLinkResult>('/audit-links', 'POST', input),

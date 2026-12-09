@@ -64,7 +64,30 @@ export {
   type FindingStatus,
   type FindingLocation,
   type FindingReferences,
+  type FindingSource,
 } from './core/audit.js'
+export {
+  ingestAgentFindings,
+  buildAgentAuditRun,
+  type AgentFindingInput,
+  type IngestAgentFindingsInput,
+  type IngestAgentFindingsResult,
+  type IngestInvalidFinding,
+  type IngestDuplicate,
+} from './core/audit-ingest.js'
+export {
+  baselineExpectationsForState,
+  baselineUnknowns,
+  baselineCoverage,
+  type BaselineExpectation,
+  type BaselineUnknown,
+} from './core/audit-baseline.js'
+export {
+  buildAuditHandoff,
+  receiveAgentFindings,
+  type AuditHandoff,
+  type ReceiveAgentFindingsResult,
+} from './core/audit-handoff.js'
 export {
   discoverProject,
   serializeDiscovery,
@@ -86,14 +109,25 @@ export {
 } from './core/audit-orchestrator.js'
 export {
   execaRunner,
+  toolOnPath,
   mapSeverity,
   mapAuditAdvisories,
   mapTscDiagnostics,
+  mapRuffFindings,
+  ruffSeverity,
   createDependencyAnalyzer,
   createTypescriptAnalyzer,
+  createCommandAnalyzer,
+  createRuffAnalyzer,
   type CommandRunner,
   type CommandResult,
+  type ToolPresence,
+  type CommandAnalyzerSpec,
 } from './core/audit-analyzers.js'
+export {
+  selectAnalyzers,
+  type SelectAnalyzersInput,
+} from './core/audit-analyzer-registry.js'
 export {
   correlateFindings,
   type CorrelatedFinding,
@@ -105,8 +139,19 @@ export {
 export {
   renderAuditReport,
   writeAuditArtifacts,
+  sortFindings,
+  renderFinding,
+  describeScope,
   type AuditArtifacts,
 } from './core/audit-report.js'
+export {
+  renderConsultativeReport,
+  buildConsultativeReport,
+  dimensionForCategory,
+  ASSESSMENT_REPORT_DIMENSIONS,
+  type AssessmentDimension,
+  type ConsultativeReportResult,
+} from './core/audit-report-consultative.js'
 export {
   resolveAuditScope,
   type ScopeSelection,
@@ -119,6 +164,27 @@ export {
   type AuditFindingFilters,
 } from './core/audit-query.js'
 export { previewAuditPlan } from './core/audit-plan.js'
+export {
+  buildRemediationRecommendations,
+  renderRemediationRecommendations,
+  buildAuditRecommendations,
+  priorityForSeverity,
+  typeForConfidence,
+  type RemediationRecommendation,
+  type RemediationRecommendations,
+  type RecommendationType,
+  type RecommendationPriority,
+} from './core/audit-recommendations.js'
+export {
+  buildPlanningProposal,
+  renderPlanningProposal,
+  buildAuditPlanningProposal,
+  type PlanningProposal,
+  type PlanningProposalEntry,
+  type PlanningProposalOptions,
+  type ProposedWorkItemCandidate,
+  type Disposition,
+} from './core/audit-planning-proposal.js'
 export { executeAudit, type AuditDiscoverySnapshot } from './core/audit-execution.js'
 export { buildRegistryInventory, type RegistryInventory } from './core/audit-registry-input.js'
 export { compareAuditRuns, type AuditComparisonEntry } from './core/audit-compare.js'

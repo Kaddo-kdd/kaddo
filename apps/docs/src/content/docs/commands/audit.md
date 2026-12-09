@@ -101,3 +101,30 @@ kaddo audit report AUD-001 --category dependency --json
 
 Audits are read from `.kaddo/audits/`, written by `kaddo audit run`. A missing id is a clear error and writes
 nothing.
+
+## End-to-end consultative flow
+
+Over a single stored run, Kaddo Audit chains a complete, deterministic, **read-only** consultative assessment.
+Each stage reuses the same contract and correlation; none re-analyzes, runs an LLM, or mutates Planning.
+
+| Stage | What it does | Candidate |
+|---|---|---|
+| Multi-language selection | Picks analyzers from detected ecosystems (Node → `audit` + `tsc`; Python → Ruff, when available). A missing tool is skipped (partial coverage), never installed. | AUD-AI-C4 |
+| Consultative report | Executive summary + per-dimension assessment, risks, strengths and limitations. No global grade. | AUD-AI-C6 |
+| Recommendations | One per finding, with **priority** (P1–P5 from severity) and **type** (`implementation` for `confirmed`, `investigation` for `likely`/`inferred`). Effort pass-through or "not estimated". | AUD-AI-C7 |
+| Planning proposal | Classifies each recommendation as `already-linked`, `link-existing` (human-gated `audit link`) or `new-candidate` (a reviewable Work Item Candidate), and emits the exact canonical handoff. Creates/modifies no canonical artifact. | AUD-AI-C8 |
+
+```bash
+kaddo audit report --consultative [id]
+kaddo audit recommend [id] [--json]
+kaddo audit propose [id] [--json] [--initiative INI-003] [--epic EP-001]
+```
+
+The same read-only views are available as MCP tools (`kaddo_audit_report_consultative`, `kaddo_audit_recommend`,
+`kaddo_audit_propose`) and in Admin as a read-only "Consultative assessment" section on the audit detail. Admin
+never materializes or links from there.
+
+Honesty holds end to end: incomplete coverage is propagated on partial/failed runs; severity and confidence
+stay independent (an inference is never promoted to a confirmed fix); evidence/provenance and `findingId`
+traceability are preserved; and nothing is materialized automatically. The flow is validated across TypeScript,
+another language (Python via Ruff), pre-AI and legacy scenarios, byte-identically.

@@ -26,6 +26,12 @@ import {
   loadConfig,
   buildPocReportContext,
   persistPocReport,
+  buildAuditHandoff,
+  buildConsultativeReport,
+  buildAuditRecommendations,
+  buildAuditPlanningProposal,
+  receiveAgentFindings,
+  type AgentFindingInput,
 } from '@kaddo/cli/core'
 import { listWorkItems, type WorkItemSummary } from './workitems.js'
 import { listCapsules, getCapsule, listAgents, getAgentPrompt } from './catalog.js'
@@ -364,6 +370,91 @@ export function implementationHandoffTool(
     if (err instanceof WorkItemNotFoundError) return fail(err.message)
     if (err instanceof WorkItemNotReadyError) return fail(err.message)
     return fail('Implementation handoff failed.')
+  }
+}
+
+// --- Audit Agent Handoff (INI-003, AUD-AI-C5) ----------------------------
+
+/** Build the provider-agnostic AI-assisted audit handoff. Read-only; executes no LLM, writes nothing. */
+export function auditHandoffTool(
+  root: string,
+  args: { module?: string[]; paths?: string[] },
+): ToolResult {
+  try {
+    return ok(buildAuditHandoff(root, { ...(args.module ? { module: args.module } : {}), ...(args.paths ? { paths: args.paths } : {}) }))
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Audit handoff failed.')
+  }
+}
+
+/**
+ * Receive agent findings into the Audit contract and persist a derived run under .kaddo/audits/. An AI
+ * finding never auto-becomes confirmed; coverage gaps make the run partial. A derived write, not canonical.
+ */
+export function auditIngestTool(
+  root: string,
+  args: { findings: AgentFindingInput[]; module?: string[]; paths?: string[]; agentName?: string; notEvaluated?: string[]; mergeWithRunId?: string },
+): ToolResult {
+  try {
+    if (!Array.isArray(args.findings)) return fail('`findings` must be an array of agent findings.')
+    const result = receiveAgentFindings(root, {
+      findings: args.findings,
+      ...(args.module ? { module: args.module } : {}),
+      ...(args.paths ? { paths: args.paths } : {}),
+      ...(args.agentName ? { agentName: args.agentName } : {}),
+      ...(args.notEvaluated ? { notEvaluated: args.notEvaluated } : {}),
+      ...(args.mergeWithRunId ? { mergeWithRunId: args.mergeWithRunId } : {}),
+      createdAt: new Date().toISOString(),
+    })
+    return ok({ run: result.run, jsonPath: result.jsonPath, reportPath: result.reportPath, invalid: result.invalid, duplicates: result.duplicates })
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Audit ingest failed.')
+  }
+}
+
+/**
+ * Render the consultative technical assessment report for a persisted run (by id, or the latest). Read-only:
+ * consumes a built run, never re-analyzes, executes no LLM and writes nothing. No global grade (AUD-AI-C6).
+ */
+export function auditConsultativeReportTool(
+  root: string,
+  args: { id?: string },
+): ToolResult {
+  try {
+    const { run, report } = buildConsultativeReport(root, args.id)
+    return ok({ id: run.id, status: run.status, report })
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Consultative audit report failed.')
+  }
+}
+
+/**
+ * Build prioritized, evidence-based remediation recommendations for a persisted run (by id, or the latest).
+ * Read-only: consumes a built run, never re-analyzes, executes no LLM, and NEVER materializes or mutates
+ * Planning. Type `implementation`/`investigation` from confidence; priority from severity; no global grade.
+ */
+export function auditRecommendTool(
+  root: string,
+  args: { id?: string },
+): ToolResult {
+  try {
+    return ok(buildAuditRecommendations(root, args.id))
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Audit recommendations failed.')
+  }
+}
+
+export function auditProposeTool(
+  root: string,
+  args: { id?: string; initiative?: string; epic?: string },
+): ToolResult {
+  try {
+    return ok(buildAuditPlanningProposal(root, args.id, {
+      ...(args.initiative ? { targetInitiative: args.initiative } : {}),
+      ...(args.epic ? { targetEpic: args.epic } : {}),
+    }))
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Audit planning proposal failed.')
   }
 }
 

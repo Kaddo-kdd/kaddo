@@ -4,7 +4,7 @@ import fastifyCors from '@fastify/cors'
 import fastifyStatic from '@fastify/static'
 import path from 'node:path'
 import { z } from 'zod'
-import { listAuditsAdmin, getAuditAdmin, previewAuditAdmin, compareAuditsAdmin, linkAuditAdmin, runAuditAdmin, AuditExecutionError } from './audit-adapter.js'
+import { listAuditsAdmin, getAuditAdmin, previewAuditAdmin, consultativeAuditAdmin, recommendAuditAdmin, proposeAuditAdmin, compareAuditsAdmin, linkAuditAdmin, runAuditAdmin, AuditExecutionError } from './audit-adapter.js'
 import type { CommandRunner } from '@kaddo/cli/core'
 import type { IsolatedDiscovery } from './audit-isolated-discovery.js'
 import { SessionManager } from './session.js'
@@ -282,6 +282,22 @@ export async function createAdminServer(opts: AdminServerOptions) {
   app.get<{ Params: { id: string } }>('/api/v1/admin/audits/:id/plan', async (request, reply) => {
     if (!auditId.safeParse(request.params.id).success) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid audit ID.' } })
     return auditRead(reply, () => previewAuditAdmin(projectDir, request.params.id, opts.auditDiscovery))
+  })
+  // WI-115 (AUD-AI-C9) — read-only consultative surfaces for Admin: consultative report (C6),
+  // recommendations (C7) and the Planning integration proposal (C8). GET-only; never mutate or link.
+  app.get<{ Params: { id: string } }>('/api/v1/admin/audits/:id/consultative', async (request, reply) => {
+    if (!auditId.safeParse(request.params.id).success) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid audit ID.' } })
+    return auditRead(reply, () => consultativeAuditAdmin(projectDir, request.params.id, opts.auditDiscovery))
+  })
+  app.get<{ Params: { id: string } }>('/api/v1/admin/audits/:id/recommendations', async (request, reply) => {
+    if (!auditId.safeParse(request.params.id).success) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid audit ID.' } })
+    return auditRead(reply, () => recommendAuditAdmin(projectDir, request.params.id, opts.auditDiscovery))
+  })
+  app.get<{ Params: { id: string }; Querystring: { initiative?: string; epic?: string } }>('/api/v1/admin/audits/:id/proposal', async (request, reply) => {
+    if (!auditId.safeParse(request.params.id).success) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid audit ID.' } })
+    const parsed = z.object({ initiative: z.string().regex(/^(INI|EP)-\d+$/).optional(), epic: z.string().regex(/^(INI|EP)-\d+$/).optional() }).strict().safeParse(request.query)
+    if (!parsed.success) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid initiative or epic id.' } })
+    return auditRead(reply, () => proposeAuditAdmin(projectDir, request.params.id, parsed.data, opts.auditDiscovery))
   })
   app.get<{ Querystring: { before?: string; after?: string } }>('/api/v1/admin/audit-comparison', async (request, reply) => {
     const parsed = z.object({ before: auditId, after: auditId }).strict().safeParse(request.query)

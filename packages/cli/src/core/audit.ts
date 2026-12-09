@@ -9,6 +9,7 @@
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import type { ProjectState } from './config.js'
 
 export type AuditScope =
   | { kind: 'project' }
@@ -36,6 +37,12 @@ export type FindingSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info'
 /** Confidence is INDEPENDENT of severity: a high-severity finding may still be only `inferred`. */
 export type FindingConfidence = 'confirmed' | 'likely' | 'inferred'
 export type FindingStatus = 'open' | 'acknowledged' | 'accepted-risk' | 'false-positive' | 'resolved'
+/**
+ * Who produced a finding. `analyzer` = a deterministic tool (INI-001); `agent` = a consultative AI
+ * assessment (INI-003, AUD-AI-C1/C2). Optional and defaulting to `analyzer` so existing data and
+ * consumers are unaffected (AUD-AI-C2 AC-01). A finding being `agent` never implies confirmation.
+ */
+export type FindingSource = 'analyzer' | 'agent'
 
 export type FindingLocation = { file?: string; line?: number; symbol?: string }
 
@@ -58,6 +65,8 @@ export type AuditFinding = {
   provenance: string
   severity: FindingSeverity
   confidence: FindingConfidence
+  /** Who produced this finding. Optional; absent is treated as `analyzer` (backward compatible). */
+  source?: FindingSource
   technicalImpact?: string
   operationalImpact?: string
   recommendation: string
@@ -83,6 +92,11 @@ export type AuditRun = {
   reportRef?: string
   /** The previous AuditRun id this one is compared against, when any. */
   previousRunId?: string
+  /**
+   * The project lifecycle state (`new` / `pre-ai` / `legacy` / `ai-assisted`) the baseline audit ran
+   * under (INI-003, AUD-AI-C3). Optional and absent on pre-baseline runs — backward compatible.
+   */
+  projectState?: ProjectState
 }
 
 export const AUDITS_DIR = path.join('.kaddo', 'audits')
@@ -137,6 +151,7 @@ export function buildAuditRun(input: {
   limitations?: string[]
   reportRef?: string
   previousRunId?: string
+  projectState?: ProjectState
 }): AuditRun {
   const failed = input.tools.filter((t) => t.status !== 'ok')
   const allFailed = input.tools.length > 0 && input.tools.every((t) => t.status === 'failed')
@@ -158,6 +173,7 @@ export function buildAuditRun(input: {
     limitations: input.limitations ?? [],
     ...(input.reportRef ? { reportRef: input.reportRef } : {}),
     ...(input.previousRunId ? { previousRunId: input.previousRunId } : {}),
+    ...(input.projectState ? { projectState: input.projectState } : {}),
   }
 }
 

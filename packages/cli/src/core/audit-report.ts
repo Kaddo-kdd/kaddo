@@ -16,11 +16,11 @@ import type { CorrelatedFinding } from './audit-correlation.js'
 
 const SEVERITY_RANK: Record<FindingSeverity, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 }
 
-function sortFindings<T extends AuditFinding>(findings: T[]): T[] {
+export function sortFindings<T extends AuditFinding>(findings: T[]): T[] {
   return [...findings].sort((a, b) => (SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]) || a.id.localeCompare(b.id))
 }
 
-function describeScope(scope: AuditScope): string {
+export function describeScope(scope: AuditScope): string {
   switch (scope.kind) {
     case 'project': return 'project'
     case 'module': return `modules: ${[...scope.modules].sort().join(', ')}`
@@ -33,7 +33,7 @@ function hasCorrelation(f: AuditFinding | CorrelatedFinding): f is CorrelatedFin
 }
 
 /** Render a single finding as a Markdown block. Deterministic; includes correlation when present. */
-function renderFinding(f: AuditFinding | CorrelatedFinding): string {
+export function renderFinding(f: AuditFinding | CorrelatedFinding): string {
   const lines: string[] = []
   const loc = f.location?.file ? ` — \`${f.location.file}${typeof f.location.line === 'number' ? `:${f.location.line}` : ''}\`` : ''
   lines.push(`#### [${f.severity.toUpperCase()}] ${f.title}${loc}`)
@@ -85,6 +85,7 @@ export function renderAuditReport(run: AuditRun, correlated?: CorrelatedFinding[
   out.push(`- **Date:** ${run.createdAt}`)
   if (run.commit) out.push(`- **Commit:** ${run.commit}`)
   out.push(`- **Scope:** ${describeScope(run.scope)}`)
+  if (run.projectState) out.push(`- **Project state:** ${run.projectState}`)
   out.push(`- **Status:** ${run.status}${run.status !== 'completed' ? ' — ⚠️ coverage is incomplete; this is not a clean result' : ''}`)
   out.push(`- **Findings:** ${findings.length} (confirmed: ${confirmed.length}, inferences: ${inferences.length})`)
   out.push('')

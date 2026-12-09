@@ -31,16 +31,21 @@ describe('Skills layer (VS-059)', () => {
     expect(ids).toEqual(
       [
         'adr-writing',
+        'architecture-assessment',
         'capsule-writing',
+        'code-quality-assessment',
         'evidence-verification',
         'graph-metadata-review',
         'implementation-planning',
         'knowledge-consolidation',
         'learning-capture',
+        'legacy-modernization-assessment',
         'legacy-risk-assessment',
         'module-context-refinement',
         'ownership-suggestion',
         'poc-report-writing',
+        'reliability-testing-assessment',
+        'security-assessment',
         'work-item-refinement',
       ].sort()
     )

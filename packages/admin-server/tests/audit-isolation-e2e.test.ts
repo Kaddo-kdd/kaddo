@@ -35,7 +35,11 @@ describe('Admin isolated audit E2E', () => {
       expect(response.statusCode, response.body).toBe(200)
       expect(response.json().run.findings.some((f: any) => f.category === 'types' && f.title.includes('TS2322'))).toBe(true)
       expect(response.json().run.findings.some((f: any) => f.category === 'dependency' && f.location?.symbol === 'lodash')).toBe(true)
-      expect(response.json().run.coverage.complete).toBe(true)
+      // WI-109 (AUD-AI-C3): the state-aware baseline records this bare fixture's knowledge/test/CI gaps,
+      // so coverage is honestly incomplete and the run carries its project state. The analyzers still ran
+      // (the findings above prove the real isolated pipeline worked).
+      expect(response.json().run.coverage.complete).toBe(false)
+      expect(response.json().run.projectState).toBe('new')
       const id = response.json().run.id
       expect((await app.inject({ method: 'GET', url: `/api/v1/admin/audits/${id}`, headers: { cookie } })).statusCode).toBe(200)
       expect((await app.inject({ method: 'GET', url: `/api/v1/admin/audits/${id}/plan`, headers: { cookie } })).statusCode).toBe(200)

@@ -43,6 +43,34 @@ describe('Audit read API', () => {
     expect((await app.inject({ method: 'GET', url: '/api/v1/admin/audits/AUD-001/plan', headers })).json().coverage.complete).toBe(false)
     expect((await app.inject({ method: 'GET', url: '/api/v1/admin/audit-comparison?before=AUD-001&after=AUD-001', headers })).statusCode).toBe(200)
   })
+  it('exposes the read-only consultative flow (C6/C7/C8) through shared Core (WI-115)', async () => {
+    const headers = { cookie }
+    const consultative = await app.inject({ method: 'GET', url: '/api/v1/admin/audits/AUD-001/consultative', headers })
+    expect(consultative.statusCode).toBe(200)
+    expect(consultative.json().status).toBe('partial')
+    expect(typeof consultative.json().report).toBe('string')
+
+    const recs = await app.inject({ method: 'GET', url: '/api/v1/admin/audits/AUD-001/recommendations', headers })
+    expect(recs.statusCode).toBe(200)
+    expect(recs.json().recommendations).toHaveLength(1)
+    expect(recs.json().recommendations[0]).toMatchObject({ findingId: 'AF-0000000000000001', priority: 'P2', type: 'implementation' })
+
+    const proposal = await app.inject({ method: 'GET', url: '/api/v1/admin/audits/AUD-001/proposal?initiative=INI-003', headers })
+    expect(proposal.statusCode).toBe(200)
+    expect(proposal.json().targetInitiative).toBe('INI-003')
+    expect(proposal.json().entries).toHaveLength(1)
+    expect(proposal.json().entries[0].disposition).toBe('new-candidate')
+    expect(proposal.json().entries[0].handoff.some((h: string) => h.includes('kaddo initiative materialize INI-003'))).toBe(true)
+  })
+  it('validates ids and query on the consultative routes, and never mutates (WI-115)', async () => {
+    const headers = { cookie }
+    const before = fs.readdirSync(path.join(dir, '.kaddo', 'audits'))
+    expect((await app.inject({ method: 'GET', url: '/api/v1/admin/audits/not-an-id/consultative', headers })).statusCode).toBe(400)
+    expect((await app.inject({ method: 'GET', url: '/api/v1/admin/audits/AUD-999/recommendations', headers })).statusCode).toBe(404)
+    expect((await app.inject({ method: 'GET', url: '/api/v1/admin/audits/AUD-001/proposal?initiative=not-valid', headers })).statusCode).toBe(400)
+    expect((await app.inject({ method: 'GET', url: '/api/v1/admin/audits/AUD-001/consultative' })).statusCode).toBe(401)
+    expect(fs.readdirSync(path.join(dir, '.kaddo', 'audits'))).toEqual(before)
+  })
   it('rejects malformed IDs and filters', async () => {
     const headers = { cookie }
     expect((await app.inject({ method: 'GET', url: '/api/v1/admin/audits/not-an-id', headers })).statusCode).toBe(400)

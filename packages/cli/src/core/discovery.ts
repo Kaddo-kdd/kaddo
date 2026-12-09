@@ -21,6 +21,13 @@ export type DiscoveredStack = {
   packageManager: string
   /** True when a workspace/monorepo layout was detected (pnpm-workspace.yaml or package.json workspaces). */
   workspace: boolean
+  /**
+   * Package ecosystems detected from committed manifests at the root and in each module directory
+   * (`node`, `python`, `go`, `rust`), sorted and de-duplicated. Purely manifest-based — it NEVER runs a
+   * tool. This is the minimal stack signal the audit analyzer-selection layer (INI-003, AUD-AI-C4) reads to
+   * decide which analyzers apply. Optional and absent on pre-AUD-AI-C4 discovery JSON (backward compatible).
+   */
+  ecosystems?: string[]
 }
 
 export type DiscoveredModule = {
@@ -157,6 +164,28 @@ function depNames(pkg: Record<string, unknown> | null, key: string): string[] {
   return Object.keys(d as Record<string, unknown>).sort()
 }
 
+/**
+ * Detect the package ecosystems present from committed manifests at the root and in each discovered module
+ * directory. Read-only and manifest-based — it NEVER runs or resolves any tool. Returns a sorted, de-duplicated
+ * list (e.g. ['node', 'python']); the minimal stack signal the audit analyzer-selection layer reads.
+ */
+function detectEcosystems(dir: string, modules: DiscoveredModule[]): string[] {
+  const found = new Set<string>()
+  const inspect = (base: string) => {
+    if (fs.existsSync(path.join(base, 'package.json'))) found.add('node')
+    if (
+      fs.existsSync(path.join(base, 'pyproject.toml')) ||
+      fs.existsSync(path.join(base, 'requirements.txt')) ||
+      fs.existsSync(path.join(base, 'setup.py'))
+    ) found.add('python')
+    if (fs.existsSync(path.join(base, 'go.mod'))) found.add('go')
+    if (fs.existsSync(path.join(base, 'Cargo.toml'))) found.add('rust')
+  }
+  inspect(dir)
+  for (const m of modules) inspect(path.join(dir, m.path))
+  return [...found].sort()
+}
+
 function detectConfigs(dir: string): DiscoveredConfigs {
   const any = (names: string[]) => names.some((n) => fs.existsSync(path.join(dir, n)))
   return {
@@ -207,6 +236,7 @@ export function discoverProject(dir: string, opts: { createdAt?: string } = {}):
       language: scanResult.language,
       packageManager: scanResult.packageManager,
       workspace: modules.length > 0 || globs.length > 0,
+      ecosystems: detectEcosystems(dir, modules),
     },
     modules,
     dependencies,

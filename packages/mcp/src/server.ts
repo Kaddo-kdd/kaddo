@@ -20,6 +20,11 @@ import {
   getSkillTool,
   importWorkItemTool,
   implementationHandoffTool,
+  auditHandoffTool,
+  auditIngestTool,
+  auditConsultativeReportTool,
+  auditRecommendTool,
+  auditProposeTool,
   collectEvidenceTool,
   verifyWorkItemTool,
   telemetryStatusTool,
@@ -674,6 +679,118 @@ export function createServer(root: string): McpServer {
       },
     },
     async (args) => toolText(guarded(root, () => implementationHandoffTool(root, args)))
+  )
+
+  // --- Audit Agent Handoff (INI-003, AUD-AI-C5) ---
+  server.registerTool(
+    'kaddo_audit_handoff',
+    {
+      title: 'Build AI-Assisted Audit Handoff',
+      description: 'Build a provider-agnostic handoff to start an AI-assisted technical audit from any LLM environment. '
+        + 'Assembles project context, the canonical audit-agent and its assessment skills, the resolved scope, '
+        + 'the assessment dimensions, and the expected structured-finding shape that round-trips into the shared '
+        + 'Audit contract. Read-only: it executes no LLM, binds no provider, and writes nothing. Return results '
+        + 'with kaddo_audit_ingest.',
+      inputSchema: {
+        module: z.array(z.string()).optional().describe('Scope the audit to these module(s)'),
+        paths: z.array(z.string()).optional().describe('Scope the audit to these relative path(s)'),
+      },
+    },
+    async (args) => toolText(guarded(root, () => auditHandoffTool(root, args)))
+  )
+
+  const agentFindingSchema = z.object({
+    category: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    location: z.object({ file: z.string().optional(), line: z.number().optional(), symbol: z.string().optional() }).optional(),
+    evidence: z.string(),
+    provenance: z.string().optional(),
+    severity: z.enum(['critical', 'high', 'medium', 'low', 'info']),
+    confidence: z.enum(['confirmed', 'likely', 'inferred']),
+    technicalImpact: z.string().optional(),
+    operationalImpact: z.string().optional(),
+    recommendation: z.string(),
+    effort: z.string().optional(),
+    references: z.object({ adrs: z.array(z.string()).optional(), capabilities: z.array(z.string()).optional(), workItems: z.array(z.string()).optional() }).optional(),
+    fingerprint: z.string().optional(),
+    limits: z.string().optional(),
+  })
+  server.registerTool(
+    'kaddo_audit_ingest',
+    {
+      title: 'Ingest Audit Agent Findings',
+      description: 'Receive the audit-agent\'s structured findings into the shared Audit contract and persist a '
+        + 'derived run under .kaddo/audits/. Findings are validated and normalized; an AI finding NEVER '
+        + 'auto-becomes confirmed (it starts open and its confidence is never promoted), and coverage gaps make '
+        + 'the run partial. Invalid findings and dedup collisions are surfaced, not silently dropped. Review the '
+        + 'result with the audit report surfaces. A derived write, never canonical knowledge.',
+      inputSchema: {
+        findings: z.array(agentFindingSchema).describe('The structured findings produced by the audit-agent'),
+        module: z.array(z.string()).optional().describe('Scope recorded for the run'),
+        paths: z.array(z.string()).optional().describe('Scope recorded for the run'),
+        agentName: z.string().optional().describe('Agent name recorded in provenance (default: audit-agent)'),
+        notEvaluated: z.array(z.string()).optional().describe('Areas/dimensions the agent explicitly did not assess'),
+        mergeWithRunId: z.string().optional().describe('Merge against a prior run\'s findings (first occurrence wins)'),
+      },
+    },
+    async (args) => toolText(guarded(root, () => auditIngestTool(root, args)))
+  )
+
+  // --- Consultative Technical Assessment Report (INI-003, AUD-AI-C6) ---
+  server.registerTool(
+    'kaddo_audit_report_consultative',
+    {
+      title: 'Consultative Technical Assessment Report',
+      description: 'Render the consultative technical assessment report for a persisted audit run (by id, or the '
+        + 'latest): Executive Summary, a per-dimension Technical Assessment, facts vs inferences, Risks, '
+        + 'coverage-backed Strengths, and Assessment Limitations. Read-only: it consumes a built run, never '
+        + 're-analyzes, executes no LLM, writes nothing, and emits NO single global grade. Agent findings keep '
+        + 'their confidence (never promoted); a partial run is marked as incomplete coverage.',
+      inputSchema: {
+        id: z.string().optional().describe('Audit run id (e.g. AUD-003); defaults to the latest run'),
+      },
+    },
+    async (args) => toolText(guarded(root, () => auditConsultativeReportTool(root, args)))
+  )
+
+  // --- Evidence-Based Remediation Recommendations (INI-003, AUD-AI-C7) ---
+  server.registerTool(
+    'kaddo_audit_recommend',
+    {
+      title: 'Evidence-Based Remediation Recommendations',
+      description: 'Turn a persisted audit run\'s validated findings (by id, or the latest) into prioritized, '
+        + 'evidence-based remediation recommendations. Each keeps the finding\'s evidence and provenance and '
+        + 'traces back to its findingId; type is `implementation` (confirmed) or `investigation` (likely/'
+        + 'inferred — verify before acting); priority (P1–P5) derives from severity; effort is passed through '
+        + 'or "not estimated". Read-only: no re-analysis, no LLM, no single global grade, and it NEVER '
+        + 'materializes or mutates Planning (that is a separate, human-approved step).',
+      inputSchema: {
+        id: z.string().optional().describe('Audit run id (e.g. AUD-003); defaults to the latest run'),
+      },
+    },
+    async (args) => toolText(guarded(root, () => auditRecommendTool(root, args)))
+  )
+
+  server.registerTool(
+    'kaddo_audit_propose',
+    {
+      title: 'Progressive Planning Integration',
+      description: 'Turn a persisted audit run\'s remediation recommendations (by id, or the latest) into a '
+        + 'reviewable Planning integration proposal. Each recommendation is classified as `already-linked` '
+        + '(approved Work Item links exist), `link-existing` (a human-gated `kaddo audit link` to suggested '
+        + 'Work Items) or `new-candidate` (a reviewable Work Item Candidate payload). Type (implementation/'
+        + 'investigation) and priority (from severity) are inherited unchanged; evidence and provenance are '
+        + 'preserved with traceability to the findingId. Read-only: it NEVER creates or modifies a canonical '
+        + 'Planning artifact and NEVER applies a link — it emits the proposal plus the exact canonical commands '
+        + 'a human runs to materialize.',
+      inputSchema: {
+        id: z.string().optional().describe('Audit run id (e.g. AUD-003); defaults to the latest run'),
+        initiative: z.string().optional().describe('Proposed target Initiative for new candidates (suggestion only, never written)'),
+        epic: z.string().optional().describe('Proposed target Epic (suggestion only, never written)'),
+      },
+    },
+    async (args) => toolText(guarded(root, () => auditProposeTool(root, args)))
   )
 
   // --- Evidence & Verification (VS-111) ---
