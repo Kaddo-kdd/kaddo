@@ -258,11 +258,21 @@ export async function createAdminServer(opts: AdminServerOptions) {
   app.get('/api/v1/admin/knowledge', coreRoute(getKnowledgeSummary))
   // Audit queries are read-only and use the same Core projections as the CLI.
   const auditId = z.string().regex(/^AUD-\d+$/)
-  const auditRead = async (reply: import('fastify').FastifyReply, fn: () => unknown) => {
-    try { return await fn() } catch (error) {
-      const missing = error instanceof Error && /^Audit "AUD-\d+" not found or unreadable\.$/.test(error.message)
-      return reply.code(missing ? 404 : 500).send({ error: { code: missing ? 'NOT_FOUND' : 'AUDIT_READ_FAILED', message: missing ? 'Audit not found or unreadable.' : 'Could not read audit data.' } })
+  // Map an audit read error to an HTTP response. A failure of the isolated discovery sandbox (used only by the
+  // detail/consultative views, never the list) gets an actionable message distinct from the generic read error,
+  // so the operator knows the sandbox (Docker) is the cause and that the list works without it.
+  const auditReadError = (reply: import('fastify').FastifyReply, error: unknown) => {
+    const message = error instanceof Error ? error.message : ''
+    if (/^Audit "AUD-\d+" not found or unreadable\.$/.test(message)) {
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Audit not found or unreadable.' } })
     }
+    if (/isolated (audit )?discovery/i.test(message) || /audit sandbox/i.test(message)) {
+      return reply.code(503).send({ error: { code: 'AUDIT_SANDBOX_UNAVAILABLE', message: 'Audit detail requires the isolated discovery sandbox, which is unavailable. Is Docker running? The audit list works without it; only the detail and consultative views need the sandbox.' } })
+    }
+    return reply.code(500).send({ error: { code: 'AUDIT_READ_FAILED', message: 'Could not read audit data.' } })
+  }
+  const auditRead = async (reply: import('fastify').FastifyReply, fn: () => unknown) => {
+    try { return await fn() } catch (error) { return auditReadError(reply, error) }
   }
   app.get('/api/v1/admin/audits', async () => listAuditsAdmin(projectDir))
   app.get<{ Params: { id: string }; Querystring: { severity?: string; confidence?: string; category?: string; pathPrefix?: string; module?: string; status?: string } }>('/api/v1/admin/audits/:id', async (request, reply) => {
@@ -275,8 +285,7 @@ export async function createAdminServer(opts: AdminServerOptions) {
     try { return await getAuditAdmin(projectDir, request.params.id, { severity: f.severity ? [f.severity] : undefined, confidence: f.confidence ? [f.confidence] : undefined, category: f.category ? [f.category] : undefined, pathPrefix: f.pathPrefix ? [f.pathPrefix] : undefined }, { module: f.module, status: f.status }, opts.auditDiscovery) } catch (error) {
       const badModule = error instanceof Error && error.message === 'Invalid or ambiguous module.'
       if (badModule) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid or ambiguous module.' } })
-      const missing = error instanceof Error && /^Audit "AUD-\d+" not found or unreadable\.$/.test(error.message)
-      return reply.code(missing ? 404 : 500).send({ error: { code: missing ? 'NOT_FOUND' : 'AUDIT_READ_FAILED', message: missing ? 'Audit not found or unreadable.' : 'Could not read audit data.' } })
+      return auditReadError(reply, error)
     }
   })
   app.get<{ Params: { id: string } }>('/api/v1/admin/audits/:id/plan', async (request, reply) => {
