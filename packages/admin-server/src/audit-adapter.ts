@@ -1,4 +1,4 @@
-import { listAuditRuns, getAuditView, queryAuditFindings, previewAuditPlan, compareAuditRuns, linkAuditFinding, getWorkItemForEdit, discoverProject, resolveAuditScope, executeAudit, loadConfig, type AuditFindingFilters, type CommandRunner } from '@kaddo/cli/core'
+import { listAuditRuns, getAuditView, queryAuditFindings, previewAuditPlan, compareAuditRuns, linkAuditFinding, getWorkItemForEdit, discoverProject, resolveAuditScope, executeAudit, loadConfig, renderConsultativeReport, buildRemediationRecommendations, buildPlanningProposal, type AuditFindingFilters, type CommandRunner } from '@kaddo/cli/core'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
@@ -90,6 +90,34 @@ export async function compareAuditsAdmin(dir: string, beforeId: string, afterId:
   assertNoNestedMounts(fs.realpathSync(dir))
   const snapshot = await discover(dir)
   return compareAuditRuns(readAuditViewGuarded(dir, beforeId, snapshot).run, readAuditViewGuarded(dir, afterId, snapshot).run)
+}
+// WI-115 (INI-003, AUD-AI-C9) — Admin's READ-ONLY view of the consultative flow. Each adapter mirrors
+// previewAuditAdmin: it reads the isolated audit view and reuses a pure Core builder (AUD-AI-C6/C7/C8) over
+// (run, correlated findings). No new engine, no mutation; Admin never materializes or links from here.
+export async function consultativeAuditAdmin(dir: string, id: string, discover: (dir: string) => Promise<IsolatedDiscovery> = discoverAuditIsolated) {
+  assertAuditStorage(dir)
+  assertNoNestedMounts(fs.realpathSync(dir))
+  const snapshot = await discover(dir)
+  const { run, findings } = readAuditViewGuarded(dir, id, snapshot)
+  return { auditId: run.id, status: run.status, report: renderConsultativeReport(run, findings) }
+}
+export async function recommendAuditAdmin(dir: string, id: string, discover: (dir: string) => Promise<IsolatedDiscovery> = discoverAuditIsolated) {
+  assertAuditStorage(dir)
+  assertNoNestedMounts(fs.realpathSync(dir))
+  const snapshot = await discover(dir)
+  const { run, findings } = readAuditViewGuarded(dir, id, snapshot)
+  return buildRemediationRecommendations(run, findings)
+}
+export async function proposeAuditAdmin(dir: string, id: string, opts: { initiative?: string; epic?: string } = {}, discover: (dir: string) => Promise<IsolatedDiscovery> = discoverAuditIsolated) {
+  assertAuditStorage(dir)
+  assertNoNestedMounts(fs.realpathSync(dir))
+  const snapshot = await discover(dir)
+  const { run, findings } = readAuditViewGuarded(dir, id, snapshot)
+  const recs = buildRemediationRecommendations(run, findings)
+  return buildPlanningProposal(recs, {
+    ...(opts.initiative ? { targetInitiative: opts.initiative } : {}),
+    ...(opts.epic ? { targetEpic: opts.epic } : {}),
+  })
 }
 export function linkAuditAdmin(dir: string, input: { runId: string; findingId: string; workItemId: string; expectedRevision: string; confirmed: boolean }) {
   assertAuditStorage(dir)

@@ -187,6 +187,7 @@ candidates:
       - AUD-AI-C6
       - AUD-AI-C7
       - AUD-AI-C8
+    materialized_as: WI-115
 ---
 
 # Kaddo Audit: AI-Assisted Technical Assessment & Actionable Remediation

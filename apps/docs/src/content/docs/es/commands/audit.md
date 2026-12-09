@@ -103,3 +103,58 @@ kaddo audit report AUD-001 --category dependency --json
 
 Las auditorías se leen de `.kaddo/audits/`, escritas por `kaddo audit run`. Un id inexistente da un error claro
 y no escribe nada.
+
+## Flujo consultivo de principio a fin
+
+Kaddo Audit no se queda en el diagnóstico: sobre una misma corrida almacenada encadena, de forma determinista
+y **de solo lectura**, una evaluación consultiva completa. Cada etapa reutiliza el mismo contrato y la misma
+correlación; ninguna re-analiza, ejecuta un LLM ni muta Planning.
+
+| Etapa | Qué hace | Candidato |
+|---|---|---|
+| Selección multi-lenguaje | Elige los analizadores según los ecosistemas detectados (Node → `audit` + `tsc`; Python → Ruff, si está disponible). Una herramienta ausente se omite (cobertura parcial), nunca se instala. | AUD-AI-C4 |
+| Reporte consultivo | Resumen ejecutivo + evaluación por dimensiones (Architecture, Code Quality, Security, Dependencies, Reliability & Testing, Maintainability, Legacy & Modernization, Knowledge & Documentation), riesgos, fortalezas y limitaciones. Sin calificación global. | AUD-AI-C6 |
+| Recomendaciones | Una recomendación por hallazgo, con **prioridad** (P1–P5 derivada de la severidad) y **tipo** (`implementation` si la evidencia es `confirmed`, `investigation` si es `likely`/`inferred`). Esfuerzo pass-through o "no estimado". | AUD-AI-C7 |
+| Propuesta de Planning | Clasifica cada recomendación en `already-linked`, `link-existing` (enlace humano-gated vía `audit link`) o `new-candidate` (Work Item Candidate revisable), y entrega el **handoff** con los comandos canónicos exactos. No crea ni modifica artefactos canónicos. | AUD-AI-C8 |
+
+### Superficies CLI
+
+```bash
+# Reporte consultivo por dimensiones (de solo lectura)
+kaddo audit report --consultative [id]
+
+# Recomendaciones priorizadas y fundamentadas
+kaddo audit recommend [id] [--json]
+
+# Propuesta de integración con Planning (candidatos revisables + handoff)
+kaddo audit propose [id] [--json] [--initiative INI-003] [--epic EP-001]
+```
+
+### Superficies MCP
+
+Las mismas vistas de solo lectura están disponibles como herramientas MCP, consumiendo los mismos builders de
+Core: `kaddo_audit_report_consultative`, `kaddo_audit_recommend` y `kaddo_audit_propose` (cada una acepta un
+`id` opcional; `propose` acepta además `initiative`/`epic`).
+
+### Superficie Admin
+
+El detalle de una auditoría en Admin muestra una sección **"Consultative assessment"** de solo lectura con el
+reporte consultivo, las recomendaciones y la propuesta de Planning (con su handoff). Admin **no materializa ni
+enlaza** desde esa sección: el enlace de hallazgos sigue por el flujo humano-gated de `audit link` y la
+materialización de candidatos es el paso humano del handoff.
+
+### Principios de honestidad (transversales)
+
+- **Cobertura honesta:** una corrida `partial`/`failed` se reporta como cobertura incompleta en todas las
+  etapas; nunca como resultado limpio.
+- **Severidad y confianza independientes:** la prioridad deriva de la severidad; el tipo, de la confianza. Una
+  inferencia nunca se promueve a corrección confirmada (permanece `investigation` / candidato de investigación).
+- **Trazabilidad:** cada recomendación y cada entrada de la propuesta conservan la evidencia y la procedencia
+  del hallazgo y referencian su `findingId`.
+- **Sin mutación:** todo el flujo consultivo es de solo lectura; nada se materializa automáticamente.
+
+### Escenarios soportados
+
+El flujo se valida de extremo a extremo sobre escenarios representativos: **TypeScript/Node**, **otro lenguaje**
+(Python vía Ruff, por el registro multi-lenguaje), **pre-AI** y **legacy**, cada uno con su cobertura y hallazgos
+propios y salida determinista byte-idéntica.

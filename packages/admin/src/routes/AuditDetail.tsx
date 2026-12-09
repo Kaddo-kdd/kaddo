@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import type { AuditRunView, AuditFindingView, AuditFindingFilters } from '../lib/api'
 import { AuditRemediation } from '../components/AuditRemediation'
+import { AuditConsultative } from '../components/AuditConsultative'
 import {
   describeAuditScope, auditStatusLabel, auditStatusTone, countConfirmed,
   confidenceIsFirm, findingLocationLabel, cleanAuditFilters, hasActiveFilters,
@@ -184,6 +185,7 @@ export function AuditDetail() {
           </section>
 
           <AuditRemediation auditId={run.id} />
+          <AuditConsultative auditId={run.id} />
         </>
       )}
     </div>
