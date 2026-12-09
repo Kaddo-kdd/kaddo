@@ -22,6 +22,7 @@ import {
   implementationHandoffTool,
   auditHandoffTool,
   auditIngestTool,
+  auditConsultativeReportTool,
   collectEvidenceTool,
   verifyWorkItemTool,
   telemetryStatusTool,
@@ -732,6 +733,23 @@ export function createServer(root: string): McpServer {
       },
     },
     async (args) => toolText(guarded(root, () => auditIngestTool(root, args)))
+  )
+
+  // --- Consultative Technical Assessment Report (INI-003, AUD-AI-C6) ---
+  server.registerTool(
+    'kaddo_audit_report_consultative',
+    {
+      title: 'Consultative Technical Assessment Report',
+      description: 'Render the consultative technical assessment report for a persisted audit run (by id, or the '
+        + 'latest): Executive Summary, a per-dimension Technical Assessment, facts vs inferences, Risks, '
+        + 'coverage-backed Strengths, and Assessment Limitations. Read-only: it consumes a built run, never '
+        + 're-analyzes, executes no LLM, writes nothing, and emits NO single global grade. Agent findings keep '
+        + 'their confidence (never promoted); a partial run is marked as incomplete coverage.',
+      inputSchema: {
+        id: z.string().optional().describe('Audit run id (e.g. AUD-003); defaults to the latest run'),
+      },
+    },
+    async (args) => toolText(guarded(root, () => auditConsultativeReportTool(root, args)))
   )
 
   // --- Evidence & Verification (VS-111) ---

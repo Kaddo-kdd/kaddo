@@ -27,6 +27,7 @@ import {
   buildPocReportContext,
   persistPocReport,
   buildAuditHandoff,
+  buildConsultativeReport,
   receiveAgentFindings,
   type AgentFindingInput,
 } from '@kaddo/cli/core'
@@ -406,6 +407,22 @@ export function auditIngestTool(
     return ok({ run: result.run, jsonPath: result.jsonPath, reportPath: result.reportPath, invalid: result.invalid, duplicates: result.duplicates })
   } catch (err) {
     return fail(err instanceof Error ? err.message : 'Audit ingest failed.')
+  }
+}
+
+/**
+ * Render the consultative technical assessment report for a persisted run (by id, or the latest). Read-only:
+ * consumes a built run, never re-analyzes, executes no LLM and writes nothing. No global grade (AUD-AI-C6).
+ */
+export function auditConsultativeReportTool(
+  root: string,
+  args: { id?: string },
+): ToolResult {
+  try {
+    const { run, report } = buildConsultativeReport(root, args.id)
+    return ok({ id: run.id, status: run.status, report })
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Consultative audit report failed.')
   }
 }
 

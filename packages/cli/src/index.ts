@@ -205,12 +205,13 @@ auditCmd
   .command('report [id]')
   .description('List past audits or show one (read-only); filter its findings')
   .option('--list', 'List the persisted audits instead of showing one')
+  .option('--consultative', 'Render the consultative technical assessment report for the run (read-only)')
   .option('--severity <list>', 'Filter findings by severity (comma-separated: critical,high,medium,low,info)')
   .option('--category <list>', 'Filter findings by category (comma-separated)')
   .option('--confidence <list>', 'Filter findings by confidence (comma-separated: confirmed,likely,inferred)')
   .option('--module <id...>', 'Filter findings by module')
   .option('--json', 'Emit JSON instead of a human summary')
-  .action((id: string | undefined, opts: { list?: boolean; severity?: string; category?: string; confidence?: string; module?: string[]; json?: boolean }) => {
+  .action((id: string | undefined, opts: { list?: boolean; consultative?: boolean; severity?: string; category?: string; confidence?: string; module?: string[]; json?: boolean }) => {
     runAuditReportCommand(id, opts)
   })
 

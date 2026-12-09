@@ -32,6 +32,7 @@ import {
   compareAuditRuns,
   executeAudit,
   buildAuditHandoff,
+  buildConsultativeReport,
   receiveAgentFindings,
   type AgentFindingInput,
   type AuditRun,
@@ -178,6 +179,7 @@ export type AuditReportOptions = {
   confidence?: string
   module?: string[]
   json?: boolean
+  consultative?: boolean
 }
 
 export type AuditReportDeps = { dir: string }
@@ -264,6 +266,14 @@ function printFindings(run: AuditRun, findings: AuditFinding[]): void {
 /** CLI action for `kaddo audit report`. Read-only; a usage error (bad id/filter) sets a non-zero exit. */
 export function runAuditReportCommand(idArg: string | undefined, opts: Omit<AuditReportOptions, 'id'>): void {
   try {
+    // Consultative report (WI-112, AUD-AI-C6): render the full consultative assessment for one run. Read-only;
+    // renders the whole run (finding filters do not apply) and never writes canonical knowledge.
+    if (opts.consultative) {
+      const { run, report } = buildConsultativeReport(cwd(), idArg)
+      process.stdout.write(opts.json ? JSON.stringify({ id: run.id, status: run.status, report }, null, 2) + '\n' : report)
+      process.exitCode = 0
+      return
+    }
     const result = performAuditReport({ ...opts, id: idArg }, { dir: cwd() })
     if (opts.json) {
       if (result.kind === 'list') process.stdout.write(JSON.stringify(result.runs, null, 2) + '\n')

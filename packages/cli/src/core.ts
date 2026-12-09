@@ -139,8 +139,19 @@ export {
 export {
   renderAuditReport,
   writeAuditArtifacts,
+  sortFindings,
+  renderFinding,
+  describeScope,
   type AuditArtifacts,
 } from './core/audit-report.js'
+export {
+  renderConsultativeReport,
+  buildConsultativeReport,
+  dimensionForCategory,
+  ASSESSMENT_REPORT_DIMENSIONS,
+  type AssessmentDimension,
+  type ConsultativeReportResult,
+} from './core/audit-report-consultative.js'
 export {
   resolveAuditScope,
   type ScopeSelection,

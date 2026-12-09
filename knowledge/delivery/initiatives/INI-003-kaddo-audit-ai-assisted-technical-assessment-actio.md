@@ -129,6 +129,7 @@ candidates:
     dependencies:
       - AUD-AI-C2
       - AUD-AI-C3
+    materialized_as: WI-112
   - id: AUD-AI-C7
     title: Evidence-Based Remediation Recommendations
     type: feature
