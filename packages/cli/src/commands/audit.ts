@@ -33,6 +33,8 @@ import {
   executeAudit,
   buildAuditHandoff,
   buildConsultativeReport,
+  buildAuditRecommendations,
+  renderRemediationRecommendations,
   receiveAgentFindings,
   type AgentFindingInput,
   type AuditRun,
@@ -302,6 +304,21 @@ export function runAuditPlanCommand(id: string | undefined, opts: { json?: boole
       for (const action of plan.actions) process.stdout.write(`  ${action.findingId} [${action.severity}/${action.confidence}] ${action.title} — ${action.action}\n    Evidence: ${action.evidence}\n    Recommendation: ${action.recommendation}\n    Approved: ${action.confirmedWorkItems.join(', ') || '—'}; suggested: ${action.suggestedWorkItems.join(', ') || '—'}\n`)
     }
   } catch (error) { process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`); process.exitCode = 2 }
+}
+
+// ── kaddo audit recommend (WI-113, AUD-AI-C7) — evidence-based remediation recommendations (read-only) ──────
+
+/** CLI action for `kaddo audit recommend [id]`. Read-only: builds prioritized recommendations, mutates nothing. */
+export function runAuditRecommendCommand(id: string | undefined, opts: { json?: boolean }): void {
+  try {
+    const result = buildAuditRecommendations(cwd(), id)
+    if (opts.json) process.stdout.write(JSON.stringify(result, null, 2) + '\n')
+    else process.stdout.write(renderRemediationRecommendations(result))
+    process.exitCode = 0
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)
+    process.exitCode = 2
+  }
 }
 
 export function runAuditCompareCommand(beforeId: string, afterId: string, opts: { json?: boolean }): void {

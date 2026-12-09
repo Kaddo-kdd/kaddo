@@ -28,6 +28,7 @@ import {
   persistPocReport,
   buildAuditHandoff,
   buildConsultativeReport,
+  buildAuditRecommendations,
   receiveAgentFindings,
   type AgentFindingInput,
 } from '@kaddo/cli/core'
@@ -423,6 +424,22 @@ export function auditConsultativeReportTool(
     return ok({ id: run.id, status: run.status, report })
   } catch (err) {
     return fail(err instanceof Error ? err.message : 'Consultative audit report failed.')
+  }
+}
+
+/**
+ * Build prioritized, evidence-based remediation recommendations for a persisted run (by id, or the latest).
+ * Read-only: consumes a built run, never re-analyzes, executes no LLM, and NEVER materializes or mutates
+ * Planning. Type `implementation`/`investigation` from confidence; priority from severity; no global grade.
+ */
+export function auditRecommendTool(
+  root: string,
+  args: { id?: string },
+): ToolResult {
+  try {
+    return ok(buildAuditRecommendations(root, args.id))
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Audit recommendations failed.')
   }
 }
 

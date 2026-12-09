@@ -23,6 +23,7 @@ import {
   auditHandoffTool,
   auditIngestTool,
   auditConsultativeReportTool,
+  auditRecommendTool,
   collectEvidenceTool,
   verifyWorkItemTool,
   telemetryStatusTool,
@@ -750,6 +751,24 @@ export function createServer(root: string): McpServer {
       },
     },
     async (args) => toolText(guarded(root, () => auditConsultativeReportTool(root, args)))
+  )
+
+  // --- Evidence-Based Remediation Recommendations (INI-003, AUD-AI-C7) ---
+  server.registerTool(
+    'kaddo_audit_recommend',
+    {
+      title: 'Evidence-Based Remediation Recommendations',
+      description: 'Turn a persisted audit run\'s validated findings (by id, or the latest) into prioritized, '
+        + 'evidence-based remediation recommendations. Each keeps the finding\'s evidence and provenance and '
+        + 'traces back to its findingId; type is `implementation` (confirmed) or `investigation` (likely/'
+        + 'inferred — verify before acting); priority (P1–P5) derives from severity; effort is passed through '
+        + 'or "not estimated". Read-only: no re-analysis, no LLM, no single global grade, and it NEVER '
+        + 'materializes or mutates Planning (that is a separate, human-approved step).',
+      inputSchema: {
+        id: z.string().optional().describe('Audit run id (e.g. AUD-003); defaults to the latest run'),
+      },
+    },
+    async (args) => toolText(guarded(root, () => auditRecommendTool(root, args)))
   )
 
   // --- Evidence & Verification (VS-111) ---

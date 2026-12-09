@@ -164,6 +164,17 @@ export {
   type AuditFindingFilters,
 } from './core/audit-query.js'
 export { previewAuditPlan } from './core/audit-plan.js'
+export {
+  buildRemediationRecommendations,
+  renderRemediationRecommendations,
+  buildAuditRecommendations,
+  priorityForSeverity,
+  typeForConfidence,
+  type RemediationRecommendation,
+  type RemediationRecommendations,
+  type RecommendationType,
+  type RecommendationPriority,
+} from './core/audit-recommendations.js'
 export { executeAudit, type AuditDiscoverySnapshot } from './core/audit-execution.js'
 export { buildRegistryInventory, type RegistryInventory } from './core/audit-registry-input.js'
 export { compareAuditRuns, type AuditComparisonEntry } from './core/audit-compare.js'

@@ -60,7 +60,7 @@ import { runStart } from './commands/start.js'
 import { runAdmin } from './commands/admin.js'
 import { runWorkItemImport } from './commands/work-item.js'
 import { runPocReport } from './commands/poc.js'
-import { runAuditRunCommand, runAuditReportCommand, runAuditLinkCommand, runAuditPlanCommand, runAuditCompareCommand, runAuditHandoffCommand, runAuditIngestCommand } from './commands/audit.js'
+import { runAuditRunCommand, runAuditReportCommand, runAuditLinkCommand, runAuditPlanCommand, runAuditRecommendCommand, runAuditCompareCommand, runAuditHandoffCommand, runAuditIngestCommand } from './commands/audit.js'
 import { runVerify } from './commands/verify.js'
 import { runKnowledgeConsolidate } from './commands/knowledge.js'
 import {
@@ -182,6 +182,14 @@ auditCmd
   .description('Preview remediation actions for a stored audit without modifying Planning')
   .option('--json', 'Emit the preview as JSON')
   .action(runAuditPlanCommand)
+
+auditCmd
+  .command('recommend [id]')
+  .description('Build prioritized, evidence-based remediation recommendations for a stored audit (read-only)')
+  .option('--json', 'Emit the recommendations as JSON')
+  .action((id: string | undefined, opts: { json?: boolean }) => {
+    runAuditRecommendCommand(id, opts)
+  })
 
 auditCmd
   .command('compare <beforeId> <afterId>')

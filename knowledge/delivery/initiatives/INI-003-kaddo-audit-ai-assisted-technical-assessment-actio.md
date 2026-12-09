@@ -146,6 +146,7 @@ candidates:
     dependencies:
       - AUD-AI-C2
       - AUD-AI-C6
+    materialized_as: WI-113
   - id: AUD-AI-C8
     title: Progressive Planning Integration
     type: feature
