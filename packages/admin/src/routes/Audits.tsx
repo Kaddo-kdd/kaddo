@@ -73,6 +73,16 @@ export function Audits() {
         )}
       </header>
 
+      <div style={{
+        marginBottom: 20, padding: '12px 14px', border: '1px solid var(--border)', borderRadius: 'var(--radius)',
+        background: 'var(--surface)', fontSize: 13, color: 'var(--foreground-muted)', lineHeight: 1.5,
+      }}>
+        An audit has two lanes. The <strong>deterministic</strong> lane runs analyzers via <code>kaddo audit run</code> in the
+        CLI. The <strong>AI-assisted</strong> lane runs in the LLM via <code>kaddo audit handoff</code> → <code>kaddo audit ingest</code>.
+        A run is <strong>partial</strong> when only the deterministic lane ran (coverage incomplete), and <strong>completed</strong>{' '}
+        once the agent's findings are ingested. This view is read-only; nothing is run or materialized from here.
+      </div>
+
       {isLoading && <p style={{ color: 'var(--foreground-muted)', fontSize: 14 }}>Loading audits…</p>}
 
       {error && (

@@ -369,3 +369,94 @@ export function createRuffAnalyzer(opts: { run: CommandRunner; isAvailable?: Too
     ...(opts.isAvailable ? { isAvailable: opts.isAvailable } : {}),
   })
 }
+
+type CargoAuditVulnerability = {
+  advisory?: {
+    id?: string
+    package?: string
+    title?: string
+    description?: string
+    url?: string | null
+  } | null
+  versions?: { patched?: unknown } | null
+  package?: { name?: string; version?: string } | null
+}
+
+/**
+ * Map `cargo audit --json` output to dependency findings (WI-116). Pure and deterministic. cargo-audit reports
+ * confirmed RUSTSEC advisories over `Cargo.lock`, so every finding is `confirmed` with evidence (advisory id,
+ * crate, version, patched range, url) and provenance ('cargo audit'). Severity is a conservative `medium` —
+ * RUSTSEC advisories carry no uniform numeric severity, so it is never guessed up. A payload without a
+ * `vulnerabilities` object means the tool is missing/broken and throws (→ partial coverage); `found: false`
+ * (or an empty list) is a legitimately clean result.
+ */
+export function mapCargoAuditFindings(stdout: string): AuditFinding[] {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(stdout)
+  } catch {
+    throw new Error('cargo audit produced no parseable JSON output')
+  }
+  const root = parsed as { vulnerabilities?: { list?: unknown } } | null
+  if (!root || typeof root.vulnerabilities !== 'object' || root.vulnerabilities === null) {
+    throw new Error('cargo audit JSON output has no vulnerabilities report')
+  }
+  const list = root.vulnerabilities.list
+  if (list === undefined) return []
+  if (!Array.isArray(list)) throw new Error('cargo audit vulnerabilities.list was not an array')
+  const findings: AuditFinding[] = []
+  for (const item of list) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const v = item as CargoAuditVulnerability
+    const adv = v.advisory ?? {}
+    const pkgName = (typeof v.package?.name === 'string' && v.package.name)
+      || (typeof adv.package === 'string' && adv.package)
+      || 'unknown'
+    const pkgVersion = typeof v.package?.version === 'string' ? v.package.version : ''
+    const advId = typeof adv.id === 'string' && adv.id ? adv.id : 'RUSTSEC-UNKNOWN'
+    const title = typeof adv.title === 'string' && adv.title ? adv.title : `Vulnerable crate: ${pkgName}`
+    const url = typeof adv.url === 'string' && adv.url ? adv.url : undefined
+    const patched = Array.isArray(v.versions?.patched)
+      ? (v.versions!.patched as unknown[]).filter((p): p is string => typeof p === 'string')
+      : []
+    findings.push({
+      id: stableFindingId({ category: 'dependency', location: { symbol: pkgName }, fingerprint: advId }),
+      category: 'dependency',
+      title,
+      description: (typeof adv.description === 'string' && adv.description) ? adv.description : title,
+      location: { symbol: pkgName },
+      evidence: `${advId} advisory for ${pkgName}${pkgVersion ? ` ${pkgVersion}` : ''}`
+        + (patched.length ? ` (patched: ${patched.join(', ')})` : '')
+        + (url ? ` — ${url}` : ''),
+      provenance: 'cargo audit',
+      severity: 'medium',
+      confidence: 'confirmed',
+      recommendation: patched.length
+        ? `Upgrade ${pkgName} to a patched version (${patched.join(', ')}).`
+        : 'Review and upgrade the affected crate.',
+      status: 'open',
+      references: {},
+    })
+  }
+  return findings
+}
+
+/**
+ * Rust dependency-security analyzer via `cargo audit` (WI-116) — the first analyzer for the Rust ecosystem.
+ * Runs `cargo audit --json` at project scope and maps RUSTSEC advisories purely. Delivered as the cargo-audit
+ * preset of the generic command→findings factory: a missing `cargo-audit` is skipped (not installed), a
+ * non-zero exit with valid JSON (vulnerabilities found) is a success, and broken output throws → partial
+ * coverage. cargo-audit is availability-gated on the `cargo-audit` binary (installed as `cargo audit`).
+ */
+export function createCargoAuditAnalyzer(opts: { run: CommandRunner; isAvailable?: ToolPresence }): Analyzer {
+  return createCommandAnalyzer({
+    name: 'cargo audit',
+    command: 'cargo-audit',
+    args: ['audit', '--json'],
+    area: 'rust dependencies (cargo audit)',
+    scopes: ['project'],
+    map: (res) => mapCargoAuditFindings(res.stdout),
+    run: opts.run,
+    ...(opts.isAvailable ? { isAvailable: opts.isAvailable } : {}),
+  })
+}

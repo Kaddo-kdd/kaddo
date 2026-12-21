@@ -19,6 +19,7 @@ import type {
 } from './audit-recommendations.js'
 import { buildAuditRecommendations } from './audit-recommendations.js'
 import { getLevelForType, type KLevel, type WorkItemType } from './knowledge-levels.js'
+import { getWorkItems } from './work-items.js'
 
 /** How a recommendation connects to Planning. Deterministic; never materializes anything by itself. */
 export type Disposition = 'already-linked' | 'link-existing' | 'new-candidate'
@@ -75,6 +76,13 @@ export type PlanningProposalOptions = {
   targetInitiative?: string
   /** Proposed target Epic — never written, only suggested. */
   targetEpic?: string
+  /**
+   * Work Item ids that are closed (completed/archived) and so must NOT be offered as link targets (WI-116). A
+   * suggested Work Item in this set is dropped from `suggestedWorkItems` and the handoff; if filtering empties
+   * the suggestions, the finding becomes a `new-candidate` instead of `link-existing`. The pure builder stays
+   * deterministic — the set is an input; the IO wrapper resolves it from the Work Item index.
+   */
+  closedWorkItems?: ReadonlySet<string>
 }
 
 const PRIORITY_RANK: Record<RecommendationPriority, number> = { P1: 1, P2: 2, P3: 3, P4: 4, P5: 5 }
@@ -84,9 +92,10 @@ function candidateType(type: RecommendationType): WorkItemType {
   return type === 'investigation' ? 'spike' : 'bugfix'
 }
 
-function classify(r: RemediationRecommendation): Disposition {
-  if (r.confirmedWorkItems.length > 0) return 'already-linked'
-  if (r.suggestedWorkItems.length > 0) return 'link-existing'
+/** Disposition from the confirmed links and the OPEN suggested links (closed ones already filtered out). */
+function classify(confirmedWorkItems: string[], openSuggestedWorkItems: string[]): Disposition {
+  if (confirmedWorkItems.length > 0) return 'already-linked'
+  if (openSuggestedWorkItems.length > 0) return 'link-existing'
   return 'new-candidate'
 }
 
@@ -120,12 +129,13 @@ function buildHandoff(
   disposition: Disposition,
   auditId: string,
   targetInitiative: string | null,
+  openSuggestedWorkItems: string[],
 ): string[] {
   switch (disposition) {
     case 'already-linked':
       return []
     case 'link-existing':
-      return r.suggestedWorkItems.map((wi) => `kaddo audit link ${auditId} ${r.findingId} ${wi} --yes`)
+      return openSuggestedWorkItems.map((wi) => `kaddo audit link ${auditId} ${r.findingId} ${wi} --yes`)
     case 'new-candidate':
       return targetInitiative
         ? [
@@ -140,7 +150,10 @@ function buildHandoff(
 }
 
 function toEntry(r: RemediationRecommendation, auditId: string, opts: PlanningProposalOptions): PlanningProposalEntry {
-  const disposition = classify(r)
+  const closed = opts.closedWorkItems
+  // Drop closed (completed/archived) Work Items so they are never offered as link targets (WI-116).
+  const openSuggested = closed ? r.suggestedWorkItems.filter((wi) => !closed.has(wi)) : [...r.suggestedWorkItems]
+  const disposition = classify(r.confirmedWorkItems, openSuggested)
   const targetInitiative = opts.targetInitiative ?? null
   const targetEpic = opts.targetEpic ?? null
   return {
@@ -155,11 +168,11 @@ function toEntry(r: RemediationRecommendation, auditId: string, opts: PlanningPr
     evidence: r.evidence,
     provenance: r.provenance,
     confirmedWorkItems: [...r.confirmedWorkItems],
-    suggestedWorkItems: [...r.suggestedWorkItems],
+    suggestedWorkItems: openSuggested,
     ...(disposition === 'new-candidate' ? { candidate: buildCandidate(r, auditId) } : {}),
     targetInitiative,
     targetEpic,
-    handoff: buildHandoff(r, disposition, auditId, targetInitiative),
+    handoff: buildHandoff(r, disposition, auditId, targetInitiative, openSuggested),
   }
 }
 
@@ -243,5 +256,19 @@ export function renderPlanningProposal(proposal: PlanningProposal): string {
  */
 export function buildAuditPlanningProposal(dir: string, id?: string, opts: PlanningProposalOptions = {}): PlanningProposal {
   const recs = buildAuditRecommendations(dir, id)
-  return buildPlanningProposal(recs, opts)
+  // Resolve the closed-Work-Item set from the index so closed items are never offered as link targets (WI-116).
+  // A caller-supplied set takes precedence (keeps the pure builder's determinism under test).
+  const closedWorkItems = opts.closedWorkItems ?? resolveClosedWorkItems(dir)
+  return buildPlanningProposal(recs, { ...opts, closedWorkItems })
+}
+
+/** Build the set of closed (completed/archived) Work Item ids from the index. Read-only. */
+function resolveClosedWorkItems(dir: string): ReadonlySet<string> {
+  try {
+    const { items } = getWorkItems(dir)
+    return new Set(items.filter((i) => i.status === 'completed' || i.status === 'archived').map((i) => i.id))
+  } catch {
+    // If the index cannot be read, fail open: suggest as before rather than hiding valid links.
+    return new Set()
+  }
 }

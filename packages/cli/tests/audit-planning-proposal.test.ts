@@ -78,6 +78,35 @@ describe('buildPlanningProposal — dispositions (WI-114)', () => {
   })
 })
 
+describe('buildPlanningProposal — closed Work Item filtering (WI-116)', () => {
+  it('drops a closed suggested Work Item and does not offer it as a link target', () => {
+    const f = finding({ id: 'AF-crit', category: 'dependency', severity: 'critical', confidence: 'confirmed', references: { workItems: ['WI-900', 'WI-800'] } })
+    const p = proposalFrom([f], undefined, { closedWorkItems: new Set(['WI-800']) })
+    const e = p.entries[0]
+    expect(e.disposition).toBe('link-existing')
+    expect(e.suggestedWorkItems).toEqual(['WI-900']) // WI-800 (closed) filtered out
+    expect(e.handoff).toEqual(['kaddo audit link AUD-001 AF-crit WI-900 --yes'])
+    expect(e.handoff.join(' ')).not.toMatch(/WI-800/)
+  })
+
+  it('becomes a new-candidate when every suggested Work Item is closed', () => {
+    const f = finding({ id: 'AF-crit', category: 'dependency', severity: 'critical', confidence: 'confirmed', references: { workItems: ['WI-800'] } })
+    const p = proposalFrom([f], undefined, { closedWorkItems: new Set(['WI-800']) })
+    const e = p.entries[0]
+    expect(e.disposition).toBe('new-candidate')
+    expect(e.suggestedWorkItems).toEqual([])
+    expect(e.candidate).toBeDefined()
+    expect(e.handoff.join(' ')).not.toMatch(/audit link/)
+  })
+
+  it('without a closedWorkItems set, suggestions are unchanged (backward compatible)', () => {
+    const f = finding({ id: 'AF-crit', category: 'dependency', severity: 'critical', confidence: 'confirmed', references: { workItems: ['WI-800'] } })
+    const e = proposalFrom([f]).entries[0]
+    expect(e.disposition).toBe('link-existing')
+    expect(e.suggestedWorkItems).toEqual(['WI-800'])
+  })
+})
+
 describe('buildPlanningProposal — honesty and inheritance (WI-114)', () => {
   it('inherits type and priority from C7; an investigation proposes a spike, never a confirmed fix (AC-05)', () => {
     const p = proposalFrom(FINDINGS)

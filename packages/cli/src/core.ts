@@ -119,6 +119,8 @@ export {
   createTypescriptAnalyzer,
   createCommandAnalyzer,
   createRuffAnalyzer,
+  mapCargoAuditFindings,
+  createCargoAuditAnalyzer,
   type CommandRunner,
   type CommandResult,
   type ToolPresence,
