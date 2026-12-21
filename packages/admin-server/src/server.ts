@@ -14,6 +14,7 @@ import {
   updateProjectMode,
   getKnowledgeSummary,
   getModules,
+  getModuleDetail,
   getProjectReadiness,
   getProjectRoute,
   getFindings,
@@ -650,6 +651,12 @@ export async function createAdminServer(opts: AdminServerOptions) {
   )
 
   app.get('/api/v1/admin/modules', coreRoute(getModules))
+  // WI-118 — module detail (context & architecture); 404 when the id is unknown.
+  app.get<{ Params: { id: string } }>('/api/v1/admin/modules/:id', async (request, reply) => {
+    const detail = getModuleDetail(projectDir, request.params.id)
+    if (!detail) return reply.code(404).send({ error: { code: 'MODULE_NOT_FOUND', message: `Module "${request.params.id}" is not mapped in .kaddo/modules.yml.` } })
+    return detail
+  })
   app.get('/api/v1/admin/readiness', coreRoute(getProjectReadiness))
   app.get('/api/v1/admin/route', coreRoute(getProjectRoute))
   app.get('/api/v1/admin/findings', coreRoute(getFindings))

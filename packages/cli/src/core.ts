@@ -293,7 +293,20 @@ export {
   type ResourceWriteResult,
   type ResourceDeletePreview,
 } from './core/resource-write.js'
-export { loadMappedModules, detectModuleStatus, type MappedModuleWithCoverage, type ModuleStatusInfo, type ModuleKaddoStatus } from './services/mapped-modules.js'
+export {
+  loadMappedModules,
+  detectModuleStatus,
+  readModuleContext,
+  readModuleCurrentState,
+  readModuleCodebase,
+  moduleContextRelPath,
+  presentArtifacts,
+  type MappedModuleWithCoverage,
+  type MappedModuleInfo,
+  type ModuleArtifactCoverage,
+  type ModuleStatusInfo,
+  type ModuleKaddoStatus,
+} from './services/mapped-modules.js'
 export { lifecycleStateOf, lifecycleCounts, isActiveState, type LifecycleState } from './core/lifecycle.js'
 export { analyzeScopeCoverage, type ScopeCoverageSummary } from './core/scope-coverage.js'
 export { analyzeCrossRepoEvidence } from './core/cross-repo-evidence.js'

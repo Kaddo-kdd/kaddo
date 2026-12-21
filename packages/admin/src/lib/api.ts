@@ -82,6 +82,23 @@ export type ProjectOverview = {
   }
 }
 
+// WI-118 — module detail (context & architecture).
+export type ModuleDoc = { path: string; content: string | null }
+export type ModuleDetailView = {
+  id: string
+  name?: string
+  repoPath: string
+  role: string
+  available: boolean
+  status: 'configured' | 'not_configured' | 'invalid'
+  mainTechnology?: string
+  capabilities: string[]
+  code: string[]
+  artifacts: string[]
+  context: { moduleContext: ModuleDoc; currentState: ModuleDoc; codebase: ModuleDoc }
+  warnings: string[]
+}
+
 export type KnowledgeArtifactSummary = {
   id: string
   title: string
@@ -647,6 +664,7 @@ export const api = {
   updateProjectMode: (mode: 'standard' | 'poc') => mutateApi<ProjectOverview['project']>('/project/mode', 'PUT', { mode }),
   getKnowledge: () => fetchApi<ProjectOverview['knowledge']>('/knowledge'),
   getModules: () => fetchApi<ProjectOverview['modules']>('/modules'),
+  getModule: (id: string) => fetchApi<ModuleDetailView>(`/modules/${encodeURIComponent(id)}`),
   getReadiness: () => fetchApi<ProjectOverview['readiness']>('/readiness'),
   getRoute: () => fetchApi<ProjectOverview['route']>('/route'),
   getFindings: () => fetchApi<ProjectOverview['findings']>('/findings'),
