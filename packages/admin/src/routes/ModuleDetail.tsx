@@ -5,6 +5,7 @@ import { api } from '../lib/api'
 import type { ModuleDoc } from '../lib/api'
 import { ModuleBadge } from '../components/ModuleBadge'
 import { MarkdownRenderer } from '../components/MarkdownRenderer'
+import { splitFrontmatter } from '../lib/markdown-frontmatter'
 
 // WI-118 — Module detail view: context & architecture. Read-only; shows the module's structured
 // fields plus its knowledge docs (module-context expanded, current-state/codebase collapsible).
@@ -29,8 +30,23 @@ function Chips({ items }: { items: string[] }) {
   )
 }
 
+function Frontmatter({ meta }: { meta: Array<[string, string]> }) {
+  if (meta.length === 0) return null
+  return (
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
+      {meta.map(([k, v]) => (
+        <span key={k} style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: 'var(--surface-muted)', border: '1px solid var(--border)' }}>
+          <span style={{ color: 'var(--foreground-muted)' }}>{k.replace(/_/g, ' ')}: </span>
+          <span className="font-mono">{v}</span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
 function DocSection({ title, doc, defaultOpen }: { title: string; doc: ModuleDoc; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(!!defaultOpen)
+  const parsed = doc.content ? splitFrontmatter(doc.content) : null
   return (
     <section style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface)', marginBottom: 12 }}>
       <button
@@ -43,8 +59,8 @@ function DocSection({ title, doc, defaultOpen }: { title: string; doc: ModuleDoc
       </button>
       {open && (
         <div style={{ padding: '0 16px 16px' }}>
-          {doc.content
-            ? <MarkdownRenderer content={doc.content} />
+          {parsed
+            ? <><Frontmatter meta={parsed.meta} /><MarkdownRenderer content={parsed.body} /></>
             : <p style={{ fontSize: 13, color: 'var(--foreground-muted)', margin: 0 }}>Not available — this document has not been generated for the module yet.</p>}
         </div>
       )}
