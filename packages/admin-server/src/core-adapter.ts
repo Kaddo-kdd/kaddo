@@ -17,6 +17,7 @@ import {
   setProjectMode,
   isModule,
   loadMappedModules,
+  detectModuleStatus,
   discoverKnowledge,
   getWorkItems as coreGetWorkItems,
   getWorkItem as coreGetWorkItem,
@@ -761,12 +762,18 @@ export function transitionWorkItemAdmin(dir: string, workItemId: string, to: 're
 export function getModules(dir: string): ModuleSummary {
   const mapped = loadMappedModules(dir)
   return {
-    modules: mapped.map((m) => ({
-      id: m.id,
-      role: m.role,
-      path: m.path,
-      available: m.available,
-    })),
+    // WI-117: core's MappedModuleWithCoverage exposes `repoPath`/`status`, not `role`/`path`/`available`.
+    // Derive the UI contract from the real on-disk inspection (`detectModuleStatus`, the same check
+    // `kaddo modules list`/`validate` use): available = the module repo is configured as `role: module`.
+    modules: mapped.map((m) => {
+      const info = detectModuleStatus(dir, m.repoPath)
+      return {
+        id: m.id,
+        role: info.role ?? 'module',
+        path: m.repoPath,
+        available: info.status === 'configured',
+      }
+    }),
   }
 }
 
