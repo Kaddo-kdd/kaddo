@@ -43,6 +43,32 @@ export const ModuleSummarySchema = z.object({
   })),
 })
 
+// WI-118 — Module detail: structured fields plus the module's context/architecture docs.
+// Only knowledge docs are exposed (never secondary-repo source code).
+const ModuleDocSchema = z.object({
+  path: z.string(),
+  content: z.string().nullable(),
+})
+
+export const ModuleDetailSchema = z.object({
+  id: z.string(),
+  name: z.string().optional(),
+  repoPath: z.string(),
+  role: z.string(),
+  available: z.boolean(),
+  status: z.enum(['configured', 'not_configured', 'invalid']),
+  mainTechnology: z.string().optional(),
+  capabilities: z.array(z.string()),
+  code: z.array(z.string()),
+  artifacts: z.array(z.string()),
+  context: z.object({
+    moduleContext: ModuleDocSchema,
+    currentState: ModuleDocSchema,
+    codebase: ModuleDocSchema,
+  }),
+  warnings: z.array(z.string()),
+})
+
 export const ProjectReadinessSchema = z.object({
   overall: z.string(),
   recommendedNextStep: z.object({
@@ -529,6 +555,7 @@ export type ProjectSummary = z.infer<typeof ProjectSummarySchema>
 export type KnowledgeSummary = z.infer<typeof KnowledgeSummarySchema>
 export type WorkItemSummary = z.infer<typeof WorkItemSummarySchema>
 export type ModuleSummary = z.infer<typeof ModuleSummarySchema>
+export type ModuleDetail = z.infer<typeof ModuleDetailSchema>
 export type ProjectReadiness = z.infer<typeof ProjectReadinessSchema>
 export type ProjectRouteResponse = z.infer<typeof ProjectRouteSchema>
 export type FindingsSummary = z.infer<typeof FindingsSummarySchema>

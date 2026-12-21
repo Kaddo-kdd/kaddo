@@ -186,7 +186,15 @@ export function Overview() {
           <SectionCard title="Modules">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {modules.modules.map((m) => (
-                <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14 }}>
+                <div
+                  key={m.id}
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => router.navigate({ to: '/modules/$id', params: { id: m.id } })}
+                  onKeyDown={(e) => { if (e.key === 'Enter') router.navigate({ to: '/modules/$id', params: { id: m.id } }) }}
+                  title={`View ${m.id} context & architecture`}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, cursor: 'pointer', padding: '4px 6px', margin: '0 -6px', borderRadius: 6 }}
+                >
                   <div>
                     <span className="font-mono" style={{ fontWeight: 600 }}>{m.id}</span>
                     {m.path && <span style={{ color: 'var(--foreground-muted)', marginLeft: 8, fontSize: 12 }}>{m.path}</span>}

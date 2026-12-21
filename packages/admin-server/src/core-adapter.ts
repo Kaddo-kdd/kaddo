@@ -18,6 +18,11 @@ import {
   isModule,
   loadMappedModules,
   detectModuleStatus,
+  readModuleContext,
+  readModuleCurrentState,
+  readModuleCodebase,
+  moduleContextRelPath,
+  presentArtifacts,
   discoverKnowledge,
   getWorkItems as coreGetWorkItems,
   getWorkItem as coreGetWorkItem,
@@ -168,6 +173,7 @@ import type {
   KnowledgeSummary,
   WorkItemSummary,
   ModuleSummary,
+  ModuleDetail,
   ProjectReadiness,
   ProjectRouteResponse,
   FindingsSummary,
@@ -774,6 +780,42 @@ export function getModules(dir: string): ModuleSummary {
         available: info.status === 'configured',
       }
     }),
+  }
+}
+
+// WI-118 — Module detail: structured fields + the module's context/architecture docs.
+// Returns null when the id is not in .kaddo/modules.yml (the route maps that to 404).
+// Only knowledge docs are read (readModule* helpers); secondary-repo source code is never exposed.
+export function getModuleDetail(dir: string, id: string): ModuleDetail | null {
+  const mod = loadMappedModules(dir).find((m) => m.id === id)
+  if (!mod) return null
+
+  const info = detectModuleStatus(dir, mod.repoPath)
+  const warnings: string[] = []
+  if (info.warning) warnings.push(info.warning)
+
+  const moduleContext = readModuleContext(dir, mod.repoPath)
+  if (moduleContext && /<!--\s*(placeholder|TODO)/i.test(moduleContext)) {
+    warnings.push('module-context.md still contains placeholder sections.')
+  }
+
+  return {
+    id: mod.id,
+    name: mod.name,
+    repoPath: mod.repoPath,
+    role: info.role ?? 'module',
+    available: info.status === 'configured',
+    status: info.status,
+    mainTechnology: mod.mainTechnology,
+    capabilities: mod.capabilities,
+    code: mod.code,
+    artifacts: presentArtifacts(mod.artifacts),
+    context: {
+      moduleContext: { path: `${mod.repoPath}/${moduleContextRelPath(dir, mod.repoPath)}`, content: moduleContext },
+      currentState: { path: `${mod.repoPath}/knowledge/tech/current-state.md`, content: readModuleCurrentState(dir, mod.repoPath) },
+      codebase: { path: `${mod.repoPath}/knowledge/tech/codebase.md`, content: readModuleCodebase(dir, mod.repoPath) },
+    },
+    warnings,
   }
 }
 

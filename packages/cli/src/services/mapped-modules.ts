@@ -169,6 +169,41 @@ export function readModuleContext(coreDir: string, repoPath: string): string | n
   }
 }
 
+function readDocIfExists(p: string): string | null {
+  if (!exists(p)) return null
+  try {
+    return readFile(p)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Read `knowledge/tech/current-state.md` for a mapped module (WI-118).
+ * Returns null if the file doesn't exist. Only reads knowledge docs, never source code.
+ */
+export function readModuleCurrentState(coreDir: string, repoPath: string): string | null {
+  return readDocIfExists(join(coreDir, repoPath, 'knowledge', 'tech', 'current-state.md'))
+}
+
+/**
+ * Read `knowledge/tech/codebase.md` for a mapped module (WI-118).
+ * Returns null if the file doesn't exist. Only reads knowledge docs, never source code.
+ */
+export function readModuleCodebase(coreDir: string, repoPath: string): string | null {
+  return readDocIfExists(join(coreDir, repoPath, 'knowledge', 'tech', 'codebase.md'))
+}
+
+/**
+ * Relative path (for display, forward-slash) of the module-context doc that readModuleContext
+ * resolves — the new `knowledge/tech/module/` location, or the legacy `knowledge/module/` one.
+ */
+export function moduleContextRelPath(coreDir: string, repoPath: string): string {
+  const newRel = 'knowledge/tech/module/module-context.md'
+  const legacyRel = 'knowledge/module/module-context.md'
+  return exists(join(coreDir, repoPath, 'knowledge', 'tech', 'module', 'module-context.md')) ? newRel : legacyRel
+}
+
 /** Human-readable list of the present artifacts for a module's coverage. */
 export function presentArtifacts(coverage: ModuleArtifactCoverage): string[] {
   const present: string[] = []
