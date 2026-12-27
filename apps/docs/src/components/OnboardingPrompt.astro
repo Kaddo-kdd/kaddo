@@ -8,10 +8,11 @@
 // Analytics: the copy buttons carry data-analytics-event; Analytics.astro's delegated listener
 // fires the GA4 event in production (never sending the prompt text or any project data). The copy
 // behaviour itself works in every environment because it lives in this component's inline script.
-import { ONBOARDING_PROMPT } from '../data/onboarding-prompt'
+import { getOnboardingPrompt } from '../data/onboarding-prompt'
 
 const isEs = Astro.url.pathname.startsWith('/es/')
 const gettingStarted = isEs ? '/es/getting-started/' : '/getting-started/'
+const prompt = getOnboardingPrompt(isEs)
 
 const t = isEs
   ? {
@@ -56,7 +57,7 @@ const cliCommand = 'npx @kaddo/cli init'
       </header>
       <p class="kaddo-onboard-card__lede">{t.aiLede}</p>
       <div class="kaddo-onboard-prompt">
-        <pre><code id="kaddo-ai-prompt">{ONBOARDING_PROMPT}</code></pre>
+        <pre><code id="kaddo-ai-prompt">{prompt}</code></pre>
         <button
           type="button"
           class="kaddo-copy-btn"

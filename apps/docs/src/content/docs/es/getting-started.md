@@ -23,7 +23,7 @@ El prompt es agnóstico del proveedor y **de solo lectura hacia tu código**: nu
 fuente, ejecuta comandos destructivos ni crea commits.
 
 ```text
-Set up Kaddo in this project and configure its MCP server in your current AI client.
+Configura Kaddo en este proyecto y su servidor MCP en tu cliente de IA actual.
 ```
 
 Tu agente lee la propia documentación y herramientas de Kaddo para hacer lo correcto: detecta si el
