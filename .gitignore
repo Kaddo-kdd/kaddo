@@ -16,3 +16,6 @@ playwright-report/
 !.kaddo/git.yml
 !.kaddo/external.yml
 # --- end kaddo ---
+
+# Local MCP client config (contains an absolute, machine-specific cwd)
+.mcp.json
