@@ -11,6 +11,74 @@ resultado esperado por momento).
 ¿Nuevo en Kaddo? [Explora Kaddo](/es/visual-guide/) es una galería visual que presenta los conceptos
 principales con imágenes, explicaciones sencillas y ejemplos.
 
+## Setup asistido por IA
+
+Si ya trabajas dentro de un IDE o agente con IA (VS Code + Copilot, Cursor, Claude Code,
+OpenCode…), la forma más rápida de empezar es dejar que tu agente haga el setup. Copia el prompt de
+abajo y pégalo en tu agente. Inicializará Kaddo, preparará el contexto, instalará agents y skills,
+configurará el servidor [`@kaddo/mcp`](/es/mcp-server/) contra **este mismo proyecto**, verificará la
+conexión y te dirá el siguiente paso.
+
+El prompt es agnóstico del proveedor y **de solo lectura hacia tu código**: nunca edita archivos
+fuente, ejecuta comandos destructivos ni crea commits.
+
+```text
+You are helping me set up Kaddo (Knowledge Driven Development) in THIS project and connect it to your MCP client. Work only in the current project directory. Do not modify, refactor or delete any source code, do not run destructive commands, and do not create commits or push changes. If you cannot complete a step, stop and report it — never assume success.
+
+Follow these steps in order:
+
+1. Inspect the project: detect the OS, the package manager, and whether a .kaddo/ directory with config.yml already exists. Report the project root (absolute path).
+2. Check prerequisites: Node.js >= 22.5.0 must be available. If it is older or missing, stop and tell me how to upgrade.
+3. Initialize Kaddo only if it is NOT already initialized: run `npx @kaddo/cli init`. If .kaddo/config.yml already exists, skip init and keep the existing configuration.
+4. Prepare context: run `kaddo scan` and `kaddo context` to produce the technical inventory and the LLM context pack.
+5. Install the recommended assets: run `kaddo add agents` and `kaddo add skills`.
+6. Configure the Kaddo MCP server in YOUR active client, using the client's own MCP configuration format. Register a server named "kaddo" that runs `npx -y @kaddo/mcp`, with the working directory (cwd) or KADDO_PROJECT_DIR set to the SAME project root detected in step 1. If the client already has an MCP configuration, preserve every existing server and only add "kaddo" — never overwrite the file. If you do not know this client's MCP config format, say so and give me the generic command/args/cwd block to add manually.
+7. Verify the connection: if your client can list or call MCP tools, confirm that the "kaddo" server is connected and that a read-only tool such as kaddo_project_status responds. If verification is not possible in this client, report "manual verification required" — do not claim success.
+8. Report: summarize what you did, whether MCP verification succeeded, failed or needs manual steps, and the single recommended next step (usually `kaddo understand`).
+```
+
+### Requisitos
+
+- **Node.js ≥ 22.5.0** — el mismo mínimo que `@kaddo/cli` y `@kaddo/mcp`.
+- Un cliente compatible con MCP (VS Code/Copilot, Cursor, Claude Code, OpenCode o cualquier agente compatible).
+
+### Configuración y verificación de MCP
+
+Registra un servidor llamado `kaddo` en la configuración MCP de tu cliente, apuntando su directorio
+de trabajo al project root que inicializaste:
+
+```json
+{
+  "mcpServers": {
+    "kaddo": {
+      "command": "npx",
+      "args": ["-y", "@kaddo/mcp"],
+      "cwd": "/ruta/absoluta/a/tu/proyecto"
+    }
+  }
+}
+```
+
+Cada cliente lo guarda en un lugar distinto — el agente descubre la ubicación correcta por ti y
+preserva los servidores que ya tengas configurados. Consulta la página del [Servidor
+MCP](/es/mcp-server/) para los detalles por cliente. Para verificar, reinicia el cliente si hace
+falta y confirma que el servidor `kaddo` está conectado y que una herramienta de solo lectura como
+`kaddo_project_status` responde. Si tu cliente no puede listar herramientas MCP, trata el setup como
+**verificación manual requerida** en vez de confirmado.
+
+### Troubleshooting
+
+| Síntoma | Qué hacer |
+|---|---|
+| `Unsupported Node version` | Actualiza a Node.js ≥ 22.5.0 y reintenta. |
+| Falla la instalación del CLI | Reejecuta `npx @kaddo/cli init`; revisa el acceso a red/registro. |
+| Kaddo ya está inicializado | Esperado — el prompt omite `init` y conserva tu configuración. |
+| No se ven las herramientas MCP | Reinicia el cliente; los servidores MCP se leen al arrancar. |
+| `Connection closed` / sin herramientas | `cwd` no es un proyecto Kaddo — apúntalo a la carpeta con `.kaddo/`. |
+| Config MCP existente | El agente solo añade `kaddo` y preserva tus otros servidores. |
+
+¿Prefieres los comandos manuales? Continúa con el setup por CLI abajo.
+
 ## Instalación
 
 ```bash

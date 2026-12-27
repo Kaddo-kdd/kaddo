@@ -1,0 +1,154 @@
+---
+// AI-assisted onboarding section for the landing page (WI-122).
+//
+// Renders two first-class paths — "Start with AI" (copyable provider-agnostic prompt) and
+// "Start with CLI" (the existing install command). The prompt text comes from the single source
+// in src/data/onboarding-prompt.ts, so the copy button always copies exactly what is shown.
+//
+// Analytics: the copy buttons carry data-analytics-event; Analytics.astro's delegated listener
+// fires the GA4 event in production (never sending the prompt text or any project data). The copy
+// behaviour itself works in every environment because it lives in this component's inline script.
+import { ONBOARDING_PROMPT } from '../data/onboarding-prompt'
+
+const isEs = Astro.url.pathname.startsWith('/es/')
+const gettingStarted = isEs ? '/es/getting-started/' : '/getting-started/'
+
+const t = isEs
+  ? {
+      heading: 'Empieza en segundos',
+      aiTitle: 'Empieza con IA',
+      aiBadge: 'Recomendado',
+      aiLede:
+        'Copia este prompt y pégalo en tu agente (VS Code/Copilot, Cursor, Claude Code, OpenCode…). Inicializa Kaddo, prepara el contexto, instala agents y skills, configura @kaddo/mcp contra este mismo proyecto y verifica la conexión.',
+      copy: 'Copiar prompt',
+      copied: '¡Copiado!',
+      aiLink: 'Guía completa de setup con IA',
+      cliTitle: 'Empieza con CLI',
+      cliLede: 'Prefieres los comandos manuales. Inicializa Kaddo desde la terminal.',
+      copyCmd: 'Copiar comando',
+      cliLink: 'Guía manual (Primeros pasos)',
+    }
+  : {
+      heading: 'Get started in seconds',
+      aiTitle: 'Start with AI',
+      aiBadge: 'Recommended',
+      aiLede:
+        'Copy this prompt and paste it into your agent (VS Code/Copilot, Cursor, Claude Code, OpenCode…). It initializes Kaddo, prepares context, installs agents and skills, configures @kaddo/mcp against this same project and verifies the connection.',
+      copy: 'Copy prompt',
+      copied: 'Copied!',
+      aiLink: 'Full AI setup guide',
+      cliTitle: 'Start with CLI',
+      cliLede: 'Prefer the manual commands? Initialize Kaddo from your terminal.',
+      copyCmd: 'Copy command',
+      cliLink: 'Manual guide (Getting started)',
+    }
+
+const cliCommand = 'npx @kaddo/cli init'
+---
+
+<section class="kaddo-onboarding" aria-label={t.heading}>
+  <h2 class="kaddo-onboarding__heading">{t.heading}</h2>
+  <div class="kaddo-onboarding__grid">
+    <article class="kaddo-onboard-card kaddo-onboard-card--ai">
+      <header class="kaddo-onboard-card__head">
+        <h3>{t.aiTitle}</h3>
+        <span class="kaddo-onboard-card__badge">{t.aiBadge}</span>
+      </header>
+      <p class="kaddo-onboard-card__lede">{t.aiLede}</p>
+      <div class="kaddo-onboard-prompt">
+        <pre><code id="kaddo-ai-prompt">{ONBOARDING_PROMPT}</code></pre>
+        <button
+          type="button"
+          class="kaddo-copy-btn"
+          data-copy-target="#kaddo-ai-prompt"
+          data-copied-label={t.copied}
+          data-analytics-event="ai_prompt_copy"
+        >
+          <span class="kaddo-copy-btn__label">{t.copy}</span>
+        </button>
+      </div>
+      <a class="kaddo-onboard-card__link" href={gettingStarted + '#ai-assisted-setup'}>{t.aiLink} →</a>
+    </article>
+
+    <article class="kaddo-onboard-card kaddo-onboard-card--cli">
+      <header class="kaddo-onboard-card__head">
+        <h3>{t.cliTitle}</h3>
+      </header>
+      <p class="kaddo-onboard-card__lede">{t.cliLede}</p>
+      <div class="kaddo-onboard-prompt kaddo-onboard-prompt--cmd">
+        <pre><code id="kaddo-cli-cmd">{cliCommand}</code></pre>
+        <button
+          type="button"
+          class="kaddo-copy-btn"
+          data-copy-target="#kaddo-cli-cmd"
+          data-copied-label={t.copied}
+          data-analytics-event="cli_onboarding_copy"
+        >
+          <span class="kaddo-copy-btn__label">{t.copyCmd}</span>
+        </button>
+      </div>
+      <a class="kaddo-onboard-card__link" href={gettingStarted}>{t.cliLink} →</a>
+    </article>
+  </div>
+</section>
+
+<script is:inline>
+  // Copy-to-clipboard for onboarding blocks. Copies the exact text shown in the target element,
+  // so the AI prompt on the clipboard always equals the single-source prompt. No project data is
+  // ever added to the payload.
+  (function () {
+    function flash(btn) {
+      var labelEl = btn.querySelector('.kaddo-copy-btn__label') || btn
+      var original = labelEl.getAttribute('data-original') || labelEl.textContent
+      labelEl.setAttribute('data-original', original)
+      labelEl.textContent = btn.getAttribute('data-copied-label') || 'Copied!'
+      btn.classList.add('is-copied')
+      window.setTimeout(function () {
+        labelEl.textContent = original
+        btn.classList.remove('is-copied')
+      }, 2000)
+    }
+
+    function legacyCopy(text) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var ta = document.createElement('textarea')
+          ta.value = text
+          ta.setAttribute('readonly', '')
+          ta.style.position = 'absolute'
+          ta.style.left = '-9999px'
+          document.body.appendChild(ta)
+          ta.select()
+          var ok = document.execCommand('copy')
+          document.body.removeChild(ta)
+          ok ? resolve() : reject(new Error('execCommand copy failed'))
+        } catch (e) {
+          reject(e)
+        }
+      })
+    }
+
+    function copyText(text) {
+      // Prefer the async Clipboard API, but fall back to execCommand when it is missing OR rejects
+      // (e.g. no permission / not a trusted gesture) so the button still works and gives feedback.
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(function () {
+          return legacyCopy(text)
+        })
+      }
+      return legacyCopy(text)
+    }
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.kaddo-copy-btn') : null
+      if (!btn) return
+      var sel = btn.getAttribute('data-copy-target')
+      var src = sel ? document.querySelector(sel) : null
+      if (!src) return
+      copyText(src.textContent || '').then(
+        function () { flash(btn) },
+        function () { /* clipboard blocked — leave the text visible to select manually */ }
+      )
+    })
+  })()
+</script>

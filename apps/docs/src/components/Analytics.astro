@@ -53,13 +53,21 @@ const t = isEs
       document.addEventListener(
         'click',
         function (e) {
-          var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+          var target = e.target;
+          // Onboarding events on non-link elements (e.g. the copy buttons, WI-122). Only the
+          // static event name is sent — never the prompt text, repo name, path or any project data.
+          var ev = target && target.closest ? target.closest('[data-analytics-event]') : null;
+          if (ev) {
+            var evName = ev.getAttribute('data-analytics-event');
+            if (evName) gtag('event', evName);
+          }
+          var a = target && target.closest ? target.closest('a[href]') : null;
           if (!a) return;
           var href = a.getAttribute('href') || '';
           var name = null;
           if (/github\.com\/Kaddo-kdd/i.test(href)) name = 'github_click';
           else if (/npmjs\.com/i.test(href)) name = 'npm_click';
-          else if (/^\/(es\/)?getting-started\/?$/.test(href)) name = 'get_started_click';
+          else if (/^\/(es\/)?getting-started\/?(#|$)/.test(href)) name = 'get_started_click';
           if (name) gtag('event', name, { link_url: href });
         },
         { capture: true }
