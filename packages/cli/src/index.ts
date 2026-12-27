@@ -50,6 +50,7 @@ import {
 import { runReportImpact } from './commands/report.js'
 import { runSavings, runSavingsInit } from './commands/savings.js'
 import { runDrift } from './commands/drift.js'
+import { runDoctor } from './commands/doctor.js'
 import { runQuestions } from './commands/questions.js'
 import { runAdaptersInstall, runAdaptersList, runAdaptersStatus } from './commands/adapters.js'
 import { runAdr } from './commands/adr.js'
@@ -665,6 +666,15 @@ program
   .option('--output <path>', 'Write the report to a file')
   .action((opts: { json?: boolean; output?: string }) => {
     runDrift(opts)
+  })
+
+program
+  .command('doctor')
+  .description('Check project against Kaddo conventions; --fix applies idempotent fixes (e.g. .gitignore)')
+  .option('--fix', 'Apply idempotent fixes for checks that need them')
+  .option('--json', 'Output machine-readable JSON')
+  .action((opts: { fix?: boolean; json?: boolean }) => {
+    runDoctor(opts)
   })
 
 const questionsAction = (opts: { json?: boolean; output?: string }) => runQuestions(opts)
