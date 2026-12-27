@@ -352,7 +352,8 @@
   line-height: 1.5;
 }
 .kaddo-onboard-prompt {
-  position: relative;
+  display: flex;
+  flex-direction: column;
 }
 .kaddo-onboard-prompt pre {
   margin: 0;
@@ -360,7 +361,6 @@
   max-height: 20rem;
   overflow: auto;
   padding: 1rem;
-  padding-top: 2.6rem;
   border-radius: var(--kaddo-radius, 0.9rem);
   background: var(--kaddo-navy, #141b2d);
   border: 1px solid var(--kaddo-border);
@@ -377,9 +377,9 @@
   background: none;
 }
 .kaddo-copy-btn {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.6rem;
+  order: -1; /* render above the prompt, right-aligned, so it never overlaps the text */
+  align-self: flex-end;
+  margin-bottom: 0.5rem;
   cursor: pointer;
   font: inherit;
   font-size: 0.75rem;
