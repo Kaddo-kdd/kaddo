@@ -3,6 +3,7 @@ import { exists, writeFile, ensureDir, readFile, cwd, join } from '../utils/fs.j
 import { intro, outro, log, text, confirm, select } from '../utils/ui.js'
 import { persistConsent, isInteractive } from '../core/telemetry-consent.js'
 import { pocTemplate } from '../core/poc.js'
+import { mergeKaddoGitignore } from '../core/gitignore.js'
 
 const KADDO_DIR = '.kaddo'
 const ARCH_DIR = 'knowledge'
@@ -420,6 +421,19 @@ export async function runInit(opts: { mode?: 'standard' | 'poc' } = {}): Promise
     log.success('Created knowledge/delivery/work-items/')
     log.info(mode === 'poc' ? 'Next: define the POC hypothesis and success criteria in `knowledge/delivery/poc.md`.' : 'Next: run `kaddo scan` to detect your stack.')
   }
+
+  // WI-120: version durable config (.kaddo/config.yml, modules.yml, …), ignore derived
+  // runtime state. Idempotently manage a marked block in the project .gitignore.
+  const gitignorePath = join(dir, '.gitignore')
+  const currentGitignore = exists(gitignorePath) ? readFile(gitignorePath) : ''
+  const mergedGitignore = mergeKaddoGitignore(currentGitignore)
+  if (mergedGitignore !== currentGitignore) {
+    writeFile(gitignorePath, mergedGitignore)
+    log.success('Updated .gitignore — versioning .kaddo durable config, ignoring derived state')
+  } else {
+    log.info('.gitignore already configured for Kaddo.')
+  }
+  log.info('Versioned: .kaddo/config.yml, modules.yml, git.yml, external.yml. Everything else under .kaddo/ is ignored.')
 
   if (isInteractive()) {
     const enableTelemetry = await confirm({

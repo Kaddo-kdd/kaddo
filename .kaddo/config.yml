@@ -1,0 +1,32 @@
+version: 1
+project:
+  name: kaddo
+  state: ai-assisted
+  structure: monorepo
+  language: es
+  domains: []
+team:
+  size: small
+knowledge:
+  default_level: K2
+guard:
+  silent_without_ownership: true
+scan:
+  language: javascript
+  framework: none
+  packageManager: pnpm
+  codeDirs: []
+  infraFiles:
+    - .github/workflows/
+module_agents:
+  installed: true
+  installed_at: 2026-12-07
+modules:
+  - agents
+  - skills
+module_skills:
+  installed: true
+  installed_at: 2026-12-07
+telemetry:
+  consent: disabled
+  consentVersion: 1

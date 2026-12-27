@@ -1,0 +1,6 @@
+external:
+  - id: kaddo-telemetry
+    type: knowledge-capsule
+    path: knowledge/external/kaddo-telemetry.capsule.md
+    owner: Kaddo Core Team
+    lastImportedAt: 2026-09-30
