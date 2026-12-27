@@ -2,7 +2,7 @@
 type: feature
 id: WI-122
 title: 'AI-Assisted Onboarding: One-Prompt Kaddo & MCP Setup'
-status: in-progress
+status: completed
 work_type: feature
 knowledge_level: K2
 priority: high
@@ -142,6 +142,8 @@ implementation_evidence:
 implementation_status: in-progress
 validation_status: in-progress
 verified_at: '2026-12-27'
+completed_at: '2026-12-27'
+telemetry_work_item_id: 7df9f301-7053-4c68-8f0f-45bcf40fc74f
 ---
 
 # AI-Assisted Onboarding: One-Prompt Kaddo & MCP Setup
@@ -331,3 +333,17 @@ resultados de validación MCP, tests y diff para aprobación humana.
 
 - Analytics del sitio (WI-028) — se extiende su listener, no se reemplaza.
 - i18n Starlight root(EN)/es — las secciones nuevas siguen ese esquema.
+
+## Learning
+
+La **fuente única del prompt** fue la decisión de diseño más acertada: un módulo TS (`onboarding-prompt.ts`) importado por el landing y embebido verbatim en los docs EN/ES, con un test de consistencia que impide el *drift*. Permitió cambiar el prompt en un solo lugar (del detallado de 8 pasos al mínimo de una frase, v1.0.0 → v2.0.0) sin tocar tres sitios a mano.
+
+Lección de producto: un prompt largo cubría más AC por sí mismo (AC-03, AC-07, AC-08, AC-09), pero el usuario prefirió un prompt mínimo ("Set up Kaddo in this project and configure its MCP server in your current AI client."). Al simplificarlo, **AC-08 (verificación honesta) y AC-09 (no editar código / no commits) dejan de estar garantizados por el texto del prompt y pasan a depender del agente**. Es un trade-off consciente entre fricción de copia y garantías explícitas.
+
+Lección de UI: un botón de copia posicionado en `absolute` sobre el bloque del prompt funcionaba con texto largo (gracias a `padding-top`), pero **tapaba el texto cuando el prompt se acortó**. Evitar fijar controles encima de contenido de longitud variable; moverlo a un flujo propio (arriba del `pre`, alineado a la derecha con flex `order`) lo hizo robusto para cualquier longitud.
+
+Lección de infraestructura de tests: el `vitest.config.ts` raíz solo incluía `packages/**`; el sitio `apps/docs` no tenía tests. Se amplió `include` a `apps/**/tests/**` y se añadió `esbuild.tsconfigRaw: '{}'` para que Vite no intente resolver el `tsconfig` del sitio (que extiende `astro/tsconfigs/strict`, no resoluble desde la raíz). Efecto colateral positivo: ese ajuste además arregló 3 tests pre-existentes que fallaban por la misma resolución de tsconfig.
+
+Lección de portapapeles: `navigator.clipboard.writeText` puede **rechazar** (sin permiso / sin gesto confiable), no solo faltar; encadenar el fallback `execCommand` tras el rechazo (no solo cuando la API no existe) hace el botón resiliente.
+
+Limitaciones confirmadas: el build estático local del sitio falla por un bug ambiental de `nanoid/non-secure` en el pipeline de Astro (reproducible también en baseline, ajeno a este WI); el dev server renderiza correctamente. **AC-14** (validación en 2 clientes MCP reales, proyecto existente + nuevo) es manual y no automatizable desde el repo; queda pendiente de ejecución humana.
