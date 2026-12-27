@@ -1,0 +1,86 @@
+modules:
+  - id: cli
+    name: "@kaddo/cli"
+    path: packages/cli
+    type: cli
+    mainTechnology: TypeScript
+    owner: judlup
+    capabilities:
+      - knowledge management
+      - work item lifecycle
+      - context pack generation
+      - guard validation
+      - drift detection
+      - implementation handoff
+      - evidence verification
+    code:
+      - packages/cli/src/
+
+  - id: admin
+    name: "@kaddo/admin"
+    path: packages/admin
+    type: frontend
+    mainTechnology: TypeScript
+    owner: judlup
+    capabilities:
+      - knowledge visualization
+      - work item management
+      - integration management
+      - knowledge graph
+    code:
+      - packages/admin/src/
+
+  - id: admin-server
+    name: "@kaddo/admin-server"
+    path: packages/admin-server
+    type: api
+    mainTechnology: TypeScript
+    owner: judlup
+    capabilities:
+      - REST API
+      - work item CRUD
+      - integration management
+      - knowledge querying
+    code:
+      - packages/admin-server/src/
+
+  - id: mcp
+    name: "@kaddo/mcp"
+    path: packages/mcp
+    type: server
+    mainTechnology: TypeScript
+    owner: judlup
+    capabilities:
+      - MCP protocol
+      - AI agent tools
+      - project knowledge exposure
+      - resource discovery
+    code:
+      - packages/mcp/src/
+
+  - id: integrations
+    name: "@kaddo/integrations"
+    path: packages/integrations
+    type: library
+    mainTechnology: TypeScript
+    owner: judlup
+    capabilities:
+      - adapter foundation
+      - provider registry
+      - secret management
+      - external work item normalization
+    code:
+      - packages/integrations/src/
+
+  - id: docs
+    name: "@kaddo/docs"
+    path: apps/docs
+    type: frontend
+    mainTechnology: Astro
+    owner: judlup
+    capabilities:
+      - product documentation
+      - bilingual guides
+      - documentation site
+    code:
+      - apps/docs/src/

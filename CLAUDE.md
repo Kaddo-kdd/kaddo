@@ -59,7 +59,11 @@ Work Items physically move between directories as they progress:
 ## Architecture
 
 - pnpm workspace monorepo
-- `.kaddo/` is gitignored — `config.yml`, `modules.yml` are local-only derived files
+- `.kaddo/` holds both durable config and derived/runtime state. Durable config is
+  **versioned**: `config.yml`, `modules.yml`, `git.yml`, `external.yml`. Everything else
+  under `.kaddo/` is derived/runtime/local and **ignored** (context-pack, scan, graph,
+  consolidation-plan, audits/, exports/, admin/, telemetry/). `kaddo init` writes a managed
+  allowlist block in `.gitignore` enforcing this (WI-120).
 - MCP server is read-only except for lifecycle transitions and derived writes under `.kaddo/`
 - `knowledge/` is the source of truth for project knowledge
 - Build Contract reference: `knowledge/delivery/build-contract.md`
