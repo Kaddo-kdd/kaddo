@@ -25,27 +25,12 @@ describe('onboarding prompt — single source of truth (WI-122)', () => {
     expect(payload).not.toMatch(/\$\{|<REPO|<PATH|julian|renaware/i)
   })
 
-  it('instructs the agent through every required onboarding step (AC-03..AC-08)', () => {
+  it('names the two essentials: set up Kaddo and configure its MCP server (AC-04, AC-05)', () => {
     const p = ONBOARDING_PROMPT
-    expect(p).toMatch(/inspect the project/i) // AC-04 detect state
-    expect(p).toMatch(/already exists/i) // AC-03 avoid re-init
-    expect(p).toMatch(/Node\.js >= 22\.5\.0/) // prerequisites
-    expect(p).toMatch(/npx @kaddo\/cli init/) // init
-    expect(p).toMatch(/kaddo scan/)
-    expect(p).toMatch(/kaddo context/)
-    expect(p).toMatch(/kaddo add agents/)
-    expect(p).toMatch(/kaddo add skills/)
-    expect(p).toMatch(/@kaddo\/mcp/) // AC-05 configure MCP
-    expect(p).toMatch(/same project root/i) // AC-06 same root
-    expect(p).toMatch(/preserve every existing server/i) // AC-07 preserve config
-    expect(p).toMatch(/kaddo_project_status/) // AC-08 verify
-    expect(p).toMatch(/manual verification required/i) // AC-08 honest outcome
-  })
-
-  it('forbids source-code changes, destructive commands and commits (AC-09)', () => {
-    expect(ONBOARDING_PROMPT).toMatch(
-      /Do not modify, refactor or delete any source code[\s\S]*do not create commits/i,
-    )
+    expect(p).toMatch(/\bKaddo\b/)
+    expect(p).toMatch(/\bMCP\b/i)
+    // Deliberately minimal: a single sentence the agent expands using Kaddo's own docs/tools.
+    expect(p.split('\n').length).toBe(1)
   })
 
   it('EN and ES Getting Started embed the exact prompt — no drift (AC-10)', () => {
