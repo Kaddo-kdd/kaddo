@@ -292,3 +292,122 @@
   text-transform: uppercase;
   color: var(--kaddo-amber);
 }
+
+/* ── AI-assisted onboarding (WI-122) ──────────────────────────── */
+.kaddo-onboarding {
+  max-width: 1180px;
+  margin: var(--kaddo-space-section, 4rem) auto 1rem;
+}
+.kaddo-onboarding__heading {
+  font-family: var(--__kaddo-display, 'Poppins', sans-serif);
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+.kaddo-onboarding__grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+.kaddo-onboard-card {
+  min-width: 0; /* allow the card to shrink inside the grid track instead of overflowing */
+  border: 1px solid var(--kaddo-border);
+  border-radius: var(--kaddo-radius-lg, 1.25rem);
+  background: var(--kaddo-surface);
+  box-shadow: var(--kaddo-shadow-sm, 0 1px 2px rgba(20, 27, 45, 0.08));
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.kaddo-onboard-card--ai {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--kaddo-amber) 12%, transparent), transparent 60%),
+    var(--kaddo-surface);
+  border-color: color-mix(in srgb, var(--kaddo-amber) 45%, var(--kaddo-border));
+}
+.kaddo-onboard-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.kaddo-onboard-card__head h3 {
+  margin: 0;
+  font-family: var(--__kaddo-display, 'Poppins', sans-serif);
+}
+.kaddo-onboard-card__badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--kaddo-amber);
+  color: var(--kaddo-navy, #141b2d);
+}
+.kaddo-onboard-card__lede {
+  margin: 0;
+  color: var(--sl-color-gray-2);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.kaddo-onboard-prompt {
+  position: relative;
+}
+.kaddo-onboard-prompt pre {
+  margin: 0;
+  max-width: 100%;
+  max-height: 20rem;
+  overflow: auto;
+  padding: 1rem;
+  padding-top: 2.6rem;
+  border-radius: var(--kaddo-radius, 0.9rem);
+  background: var(--kaddo-navy, #141b2d);
+  border: 1px solid var(--kaddo-border);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.kaddo-onboard-prompt code {
+  font-family: var(--sl-font-mono, ui-monospace, monospace);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #f8f6f0;
+  white-space: inherit;
+  word-break: inherit;
+  background: none;
+}
+.kaddo-copy-btn {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--kaddo-amber) 55%, transparent);
+  background: var(--kaddo-amber);
+  color: var(--kaddo-navy, #141b2d);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.kaddo-copy-btn:hover {
+  background: color-mix(in srgb, var(--kaddo-amber) 85%, #fff);
+}
+.kaddo-copy-btn.is-copied {
+  background: #27c93f;
+  color: #0b1020;
+  border-color: transparent;
+}
+.kaddo-onboard-card__link {
+  margin-top: auto;
+  color: var(--kaddo-amber);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 52rem) {
+  .kaddo-onboarding__grid {
+    grid-template-columns: 1fr;
+  }
+}
