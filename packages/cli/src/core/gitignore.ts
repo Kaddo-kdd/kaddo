@@ -45,18 +45,25 @@ export function buildKaddoGitignoreBlock(): string {
 export function mergeKaddoGitignore(existing: string): string {
   const block = buildKaddoGitignoreBlock()
 
-  const beginIdx = existing.indexOf(KADDO_MANAGED_BEGIN)
+  // Drop any previous managed block (between markers) so we can re-add a fresh one.
+  let body = existing
+  const beginIdx = body.indexOf(KADDO_MANAGED_BEGIN)
   if (beginIdx !== -1) {
-    const endIdx = existing.indexOf(KADDO_MANAGED_END, beginIdx)
+    const endIdx = body.indexOf(KADDO_MANAGED_END, beginIdx)
     if (endIdx !== -1) {
-      const before = existing.slice(0, beginIdx)
-      const after = existing.slice(endIdx + KADDO_MANAGED_END.length)
-      return `${before}${block}${after}`
+      body = body.slice(0, beginIdx) + body.slice(endIdx + KADDO_MANAGED_END.length)
     }
-    // Begin marker without an end marker: fall through and append a fresh block.
   }
 
-  const trimmed = existing.replace(/\s*$/, '')
+  // Migration: remove a standalone wholesale `.kaddo` / `.kaddo/` ignore line. Left in place it
+  // would exclude the whole directory, so the allowlist negations (`!.kaddo/config.yml`, …) could
+  // never re-include the durable config. Does not touch `.kaddo/*` or `!.kaddo/...` lines.
+  body = body
+    .split('\n')
+    .filter((line) => !/^\s*\.kaddo\/?\s*$/.test(line))
+    .join('\n')
+
+  const trimmed = body.replace(/\s*$/, '')
   if (trimmed.length === 0) return `${block}\n`
   return `${trimmed}\n\n${block}\n`
 }
