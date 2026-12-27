@@ -9,6 +9,9 @@ test-results/
 playwright-report/
 .playwright/
 
+# Local MCP client config (contains an absolute, machine-specific cwd)
+.mcp.json
+
 # --- kaddo (managed) : ignore derived/runtime state, version durable config ---
 .kaddo/*
 !.kaddo/config.yml
@@ -16,6 +19,3 @@ playwright-report/
 !.kaddo/git.yml
 !.kaddo/external.yml
 # --- end kaddo ---
-
-# Local MCP client config (contains an absolute, machine-specific cwd)
-.mcp.json
