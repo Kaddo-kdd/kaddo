@@ -89,22 +89,31 @@ candidates:
 
       **Priority:** High  
 
-      **Dependencies:** AUD-ADMIN-C1, AUD-ADMIN-C2
+      **Status:** Desaparcado y re-acotado (2026-12-29) al **carril determinista**.
+
+      **Dependencies:** AUD-ADMIN-C1, AUD-ADMIN-C2, AUD-ADMIN-C10
 
 
       Construir el flujo visual para seleccionar el alcance, iniciar auditorías
-      y presentar su resultado.
+      y presentar su resultado. La ruta `POST /api/v1/admin/audits/run` y el
+      adaptador `runAuditAdmin` **ya existen** (server.ts, audit-adapter.ts);
+      las brechas confirmadas son (a) **no hay UI** que las consuma y (b)
+      `runAuditAdmin` **sólo admite package managers Node**
+      (`npm/pnpm/yarn/bun`), así que no ejecuta Python ni Rust pese a que Core
+      ya los soporta (`selectAnalyzers`, Ruff/cargo-audit).
 
 
-      Reutilizar la ejecución de Core bajo las restricciones existentes, con
-      manejo explícito de errores, estados y confirmaciones.
+      Reutilizar la ejecución de Core y el sandbox aislado existentes, con manejo
+      explícito de errores, estados, recuperación y confirmaciones; conservar las
+      garantías de aislamiento. El handoff AI-assisted desde Admin queda **fuera
+      de alcance** (es CLI/MCP, AUD-AI-C5).
 
 
-      **Expected value:** Ejecutar auditorías desde Admin sin utilizar
-      manualmente el CLI.
+      **Expected value:** Ejecutar auditorías deterministas (Node/Python/Rust)
+      desde Admin sin utilizar manualmente el CLI.
 
 
-      **Source signals:** EP-001 AC-1, AC-3, AC-9, AC-10.
+      **Source signals:** EP-001 AC-1, AC-3, AC-9, AC-10; validación real WI-116.
     source_signals:
       - EP-001 AC-1
       - EP-001 AC-3
@@ -113,6 +122,7 @@ candidates:
     dependencies:
       - AUD-ADMIN-C1
       - AUD-ADMIN-C2
+      - AUD-ADMIN-C10
   - id: AUD-ADMIN-C4
     title: Findings & Evidence Explorer
     type: feature
@@ -236,31 +246,237 @@ candidates:
 
       **Priority:** High  
 
-      **Dependencies:** AUD-ADMIN-C2, C3, C4, C5, C6
+      **Status:** Desaparcado y reconciliado (2026-12-29) como **validación final
+      de cierre de EP-001**.
+
+      **Dependencies:** AUD-ADMIN-C3, C8, C9, C10, C11, C12
 
 
-      Validar el recorrido completo de Audit en Admin, su coherencia con CLI y
-      las operaciones de Core.
-
-
-      Incluye pruebas de integración, E2E, estados vacíos y de error,
-      accesibilidad, responsive layout, light/dark mode y documentación EN/ES.
+      Validación end-to-end de cierre de EP-001, **sin duplicar** lo ya verificado:
+      WI-115 (E2E consultivo determinista sobre TS/Python/pre-AI/legacy) y WI-116
+      (validación real Rust/Wasma). Cubre la matriz completa: TypeScript, Python y
+      Rust; auditorías deterministas y asistidas; reportes y recomendaciones;
+      comparación de ejecuciones; experiencia consultiva de decisión en Admin;
+      integración con Planning; coherencia CLI/MCP; pruebas, build y CI;
+      documentación EN/ES. Diferencia explícitamente verificaciones ya realizadas
+      (Wasma) de pruebas pendientes (Serde JSON y las superficies nuevas C8–C12).
 
 
       **Expected value:** Entregar una experiencia integrada, verificable y
-      consistente con el producto.
+      consistente, que satisfaga los criterios de cierre de EP-001.
 
 
-      **Source signals:** EP-001 AC-9, AC-10.
+      **Source signals:** EP-001 AC-9, AC-10; cierre de EP-001.
     source_signals:
       - EP-001 AC-9
       - EP-001 AC-10
     dependencies:
-      - AUD-ADMIN-C2
       - AUD-ADMIN-C3
-      - AUD-ADMIN-C4
-      - AUD-ADMIN-C5
-      - AUD-ADMIN-C6
+      - AUD-ADMIN-C8
+      - AUD-ADMIN-C9
+      - AUD-ADMIN-C10
+      - AUD-ADMIN-C11
+      - AUD-ADMIN-C12
+  - id: AUD-ADMIN-C8
+    title: Finding Semantic Classification & Action-Needed (Core)
+    type: feature
+    suggested_knowledge_level: K3
+    expected_value: >-
+      Hallazgos clasificables por significado (issue/risk/improvement/strength/
+      observation/unknown) y por necesidad de acción, base de la experiencia de
+      decisión y de la exclusión de no-accionables de la remediación.
+    notes: >-
+      **Type:** Feature (Core)  
+
+      **Knowledge Level:** K3  
+
+      **Priority:** High  
+
+      **Dependencies:** INI-001 (contrato AuditFinding), INI-003 (hallazgos de agente)
+
+
+      Extender el contrato `AuditFinding` de forma **compatible** con (1) un `kind`
+      semántico — `issue` | `risk` | `improvement` | `strength` | `observation` |
+      `unknown` — derivado de `category`/`severity`/`confidence`/`source` cuando no
+      venga explícito, y (2) una dimensión `actionNeeded` **independiente** de
+      severidad y confianza. `strength`/`observation` sin acción quedan **excluidos**
+      de `buildRemediationRecommendations` y `buildPlanningProposal`. Hoy `category`
+      es string libre y no existe `actionNeeded`; las "fortalezas" sólo se derivan
+      por cobertura en el reporte consultivo.
+
+
+      **Expected value:** Base semántica compartida por CLI/MCP/Admin para responder
+      "¿qué necesita atención?" sin inflar la remediación con no-accionables.
+
+
+      **Source signals:** EP-001 AC-4, AC-5, AC-6; pendiente A.
+    source_signals:
+      - EP-001 AC-4
+      - EP-001 AC-5
+      - EP-001 AC-6
+    dependencies:
+      - INI-001
+      - INI-003
+  - id: AUD-ADMIN-C9
+    title: Assessment Coverage & Reporting Accuracy (Core)
+    type: feature
+    suggested_knowledge_level: K3
+    expected_value: >-
+      Ejecución exitosa y cobertura completa quedan separadas; se registran las
+      dimensiones realmente evaluadas y no se declara cobertura completa sin evidencia.
+    notes: >-
+      **Type:** Feature (Core)  
+
+      **Knowledge Level:** K3  
+
+      **Priority:** High  
+
+      **Dependencies:** INI-001, INI-003
+
+
+      Corregir inconsistencias detectadas en auditorías asistidas: (1) **separar
+      ejecución exitosa de cobertura completa**; (2) **registrar las dimensiones
+      efectivamente evaluadas** (hoy el reporte consultivo las *infiere* de
+      `coverage.evaluated` + dimensiones con hallazgos, lo que puede marcar como
+      "evaluado, sin hallazgos" una dimensión no evaluada, o viceversa); (3) **no
+      declarar cobertura completa sin evidencia suficiente**; (4) preservar
+      compatibilidad con auditorías históricas; (5) mantener consistencia CLI/MCP/
+      Admin; (6) **mejorar las advertencias de comparabilidad** cuando las corridas
+      tienen metadatos diferentes (herramientas, alcance, estado).
+
+
+      **Expected value:** Reportes honestos que no sobre-afirmen cobertura y permiten
+      confiar en la comparación de auditorías.
+
+
+      **Source signals:** EP-001 AC-4, AC-8; pendiente B.
+    source_signals:
+      - EP-001 AC-4
+      - EP-001 AC-8
+    dependencies:
+      - INI-001
+      - INI-003
+  - id: AUD-ADMIN-C10
+    title: Ecosystem-Aware Baseline (Core)
+    type: feature
+    suggested_knowledge_level: K2
+    expected_value: >-
+      El baseline no reporta ausencia de pruebas/config en proyectos cuyo ecosistema
+      usa otras convenciones (Rust/Cargo, Python).
+    notes: >-
+      **Type:** Feature (Core)  
+
+      **Knowledge Level:** K2  
+
+      **Priority:** High  
+
+      **Dependencies:** INI-001 (discovery/baseline), AUD-AI-C4 (multi-lenguaje)
+
+
+      `detectConfigs` (discovery.ts) detecta `test` **sólo** con config JS/TS
+      (vitest/jest/playwright) y `lint`/`typescript` análogamente; un proyecto
+      Rust/Cargo o Python cae como `test:false` y el baseline reporta "No test
+      configuration was detected" (falso negativo). Hacer la detección de tests y
+      config **consciente del ecosistema** (convenciones de Cargo, pytest, etc.) y
+      **distinguir** pruebas *detectadas* / *ejecutadas* / *no evaluadas*. **No**
+      ampliar el alcance con nuevos analizadores.
+
+
+      **Expected value:** Baseline honesto por ecosistema; sin falsos "sin pruebas".
+
+
+      **Source signals:** EP-001 AC-1, AC-2, AC-4; pendiente D.
+    source_signals:
+      - EP-001 AC-1
+      - EP-001 AC-2
+      - EP-001 AC-4
+    dependencies:
+      - INI-001
+  - id: AUD-ADMIN-C11
+    title: Consultative Decision Experience (Admin)
+    type: feature
+    suggested_knowledge_level: K3
+    expected_value: >-
+      Admin pasa de una interfaz centrada en ejecuciones a una experiencia de
+      diagnóstico orientada a decisiones.
+    notes: >-
+      **Type:** Feature (Admin / visual)  
+
+      **Knowledge Level:** K3  
+
+      **Priority:** High  
+
+      **Dependencies:** AUD-ADMIN-C8, AUD-ADMIN-C9, AUD-ADMIN-C12, WI-106 (compare)
+
+
+      Hoy la capa consultiva en Admin (WI-115) vive como tres secciones colapsables
+      al pie del detalle de una corrida y el reporte se muestra como **Markdown
+      volcado**. Evolucionar a una experiencia de decisión: **overview consultivo del
+      proyecto**, **resumen ejecutivo estructurado respaldado por hallazgos**,
+      riesgos/oportunidades/fortalezas/observaciones como secciones de primer nivel
+      (usando el `kind` de C8), **recomendaciones priorizadas** por evidencia e
+      impacto, **exploración de evidencias y limitaciones**, y **comparación histórica
+      comprensible**. Excluir fortalezas/observaciones sin acción de las propuestas
+      automáticas de remediación. Integración con Planning **sin crear trabajo
+      automáticamente**. Sin puntuaciones globales arbitrarias ni un segundo motor.
+      Debe responder rápido: ¿qué se encontró? ¿qué está bien? ¿qué necesita atención?
+      ¿qué hacer primero?
+
+
+      **Expected value:** Un usuario entiende el estado del proyecto y decide, no sólo
+      navega ejecuciones.
+
+
+      **Source signals:** EP-001 AC-4, AC-5, AC-7, AC-8, AC-9; pendiente A.
+    source_signals:
+      - EP-001 AC-4
+      - EP-001 AC-5
+      - EP-001 AC-7
+      - EP-001 AC-8
+      - EP-001 AC-9
+    dependencies:
+      - AUD-ADMIN-C8
+      - AUD-ADMIN-C9
+      - AUD-ADMIN-C12
+  - id: AUD-ADMIN-C12
+    title: Historical Audit Read Without Docker (Admin)
+    type: feature
+    suggested_knowledge_level: K3
+    expected_value: >-
+      Consultar auditorías históricas (detalle/consultivo/comparación) sin exigir
+      Docker cuando no hace falta descubrimiento aislado.
+    notes: >-
+      **Type:** Feature (Admin / disponibilidad)  
+
+      **Knowledge Level:** K3  
+
+      **Priority:** High  
+
+      **Dependencies:** AUD-ADMIN-C1, INI-002 (diseño de aislamiento)
+
+
+      `listAuditsAdmin` ya lee sin Docker, pero `getAuditAdmin` (detalle),
+      `previewAuditAdmin`, `compareAuditsAdmin`, `consultativeAuditAdmin`,
+      `recommendAuditAdmin` y `proposeAuditAdmin` invocan `discoverAuditIsolated`
+      (sandbox Docker) en **cada lectura**. Permitir la **consulta segura de
+      auditorías históricas sin exigir Docker** cuando no sea necesario ejecutar
+      descubrimiento aislado (p. ej. reutilizando datos persistidos/correlación ya
+      guardada, o una lectura host-side acotada), **conservando** las garantías de
+      aislamiento para la **ejecución** de analizadores y la lectura de código no
+      confiable, con estados de error y recuperación claros (se apoya en el 503
+      accionable `AUDIT_SANDBOX_UNAVAILABLE` de WI-116).
+
+
+      **Expected value:** La lectura consultiva no depende de Docker; el aislamiento
+      se reserva para lo que de verdad lo requiere.
+
+
+      **Source signals:** EP-001 AC-9, AC-10; pendiente C (lectura).
+    source_signals:
+      - EP-001 AC-9
+      - EP-001 AC-10
+    dependencies:
+      - AUD-ADMIN-C1
 priority: high
 source: manual
 epic: EP-001
@@ -288,6 +504,28 @@ epic: EP-001
 >   end-to-end); se absorbe allí en lugar de hacerse como finale de INI-002.
 > Completados: C1 (WI-102), C2 (WI-103), C4 (WI-104), C6 (WI-105). Plan: terminar C5, mergear PR #15, y
 > arrancar INI-003 en paralelo (C1→C2→C3), sin materializar los 9 candidatos de golpe.
+
+> **Actualización de Planning (2026-12-29, tras la validación real de INI-003/WI-116 sobre Wasma y Serde JSON).**
+> INI-003 (motor) quedó **completada** y WI-116 entregó cuatro seguimientos del carril determinista (Rust/Cargo
+> en `selectAnalyzers`, filtro de WIs cerrados, error accionable de sandbox, leyenda de dos carriles). Esta pasada
+> contrasta el Planning con el código real e incorpora los pendientes confirmados en **candidatos nuevos y
+> ajustes**, reutilizando EP-001 e INI-002 (sin nueva Epic/Initiative). Se **desaparca y re-acota** C3 y C7, y se
+> añaden C8–C12, separando **Core** (contrato/baseline), **disponibilidad en Admin** (ejecución y lectura) y
+> **experiencia visual** (decisión consultiva), cada uno con ACs y validaciones independientes:
+> - **AUD-ADMIN-C3 (Ejecución desde Admin):** **desaparcado y re-acotado al carril determinista**. La ruta
+>   `POST /audits/run` y `runAuditAdmin` **ya existen**; faltan (a) **UI de ejecución** en el frontend y (b)
+>   **paridad multi-lenguaje** (hoy `runAuditAdmin` sólo admite package managers Node). El handoff AI-assisted
+>   desde Admin sigue fuera de alcance (es CLI/MCP, AUD-AI-C5).
+> - **AUD-ADMIN-C7 (Validación E2E y cierre):** **desaparcado y reconciliado** con WI-115 (E2E consultivo) y
+>   WI-116 (Rust/Wasma). Se re-acota a la **validación final de cierre de EP-001**, diferenciando lo ya verificado
+>   de lo pendiente (Serde JSON, experiencia de decisión, ejecución multi-lenguaje y lectura sin Docker).
+> - **AUD-ADMIN-C8 (Core):** clasificación semántica de hallazgos + dimensión *action-needed*.
+> - **AUD-ADMIN-C9 (Core):** exactitud de cobertura y reporte (ejecución exitosa ≠ cobertura completa).
+> - **AUD-ADMIN-C10 (Core):** baseline consciente del ecosistema (tests/config Rust/Python).
+> - **AUD-ADMIN-C11 (Admin/visual):** experiencia consultiva orientada a decisiones.
+> - **AUD-ADMIN-C12 (Admin/disponibilidad):** lectura de auditorías históricas sin exigir Docker.
+> Secuencia sugerida y dependencias: ver §6 (Secuencia de implementación). No materializar los candidatos de golpe;
+> cada uno se refina y materializa de a uno con aprobación humana.
 
 ## 1. Context & Problem
 
@@ -499,20 +737,35 @@ Incorporar la sección Audit a Admin, con listado de ejecuciones, métricas, est
 
 **Source signals:** EP-001 AC-4, AC-9.
 
-### AUD-ADMIN-C3 — Audit Execution Experience
+### AUD-ADMIN-C3 — Audit Execution Experience (desaparcado, re-acotado 2026-12-29)
 
-**Type:** Feature  
-**Knowledge Level:** K3  
-**Priority:** High  
-**Dependencies:** AUD-ADMIN-C1, AUD-ADMIN-C2
+**Type:** Feature · **Knowledge Level:** K3 · **Priority:** High  
+**Dependencies:** AUD-ADMIN-C1, AUD-ADMIN-C2, AUD-ADMIN-C10
 
-Construir el flujo visual para seleccionar el alcance, iniciar auditorías y presentar su resultado.
-
-Reutilizar la ejecución de Core bajo las restricciones existentes, con manejo explícito de errores, estados y confirmaciones.
-
-**Expected value:** Ejecutar auditorías desde Admin sin utilizar manualmente el CLI.
-
-**Source signals:** EP-001 AC-1, AC-3, AC-9, AC-10.
+- **Problema.** La ejecución de auditorías deterministas desde Admin está **a medias**: la ruta
+  `POST /api/v1/admin/audits/run` y el adaptador `runAuditAdmin` existen (con sandbox aislado e idempotencia por
+  `requestId`), pero (a) **ningún componente del frontend los consume** (no hay UI de ejecución; `api.ts` no
+  expone `runAudit`) y (b) `runAuditAdmin` **rechaza todo package manager que no sea Node**
+  (`npm/pnpm/yarn/bun`), de modo que **no ejecuta Python ni Rust** aunque Core ya selecciona Ruff y cargo-audit.
+- **Resultado esperado.** Un usuario ejecuta una auditoría **determinista** (Node/Python/Rust) desde Admin,
+  elige el alcance, ve estado/resultado y errores accionables, sin usar el CLI.
+- **Alcance.** UI de ejecución (selección de alcance, inicio, progreso, resultado) sobre la ruta existente;
+  levantar la restricción Node-only de `runAuditAdmin` para cubrir los ecosistemas que Core soporta; preservar
+  sandbox/idempotencia; recuperación clara cuando el sandbox o una herramienta no está disponible. **Fuera:** el
+  handoff AI-assisted desde Admin (es CLI/MCP, AUD-AI-C5); materializar/enlazar Planning desde la ejecución.
+- **Criterios de aceptación.**
+  - [ ] El frontend ofrece iniciar una auditoría determinista con selección de alcance y consume
+    `POST /audits/run`, mostrando estado, resultado y errores; evita ejecuciones duplicadas (reusa `requestId`).
+  - [ ] `runAuditAdmin` selecciona analizadores para **Node, Python y Rust** según las capacidades de Core
+    (`selectAnalyzers`), degradando honestamente a `partial`/`failed` si falta la herramienta; sin instalar nada.
+  - [ ] Se conservan las garantías de aislamiento (sandbox Docker para ejecución) y los permisos/validaciones de
+    Admin Server; sin permisos implícitos por usar Admin.
+  - [ ] Estados de error y recuperación claros cuando el sandbox o una capacidad no está disponible.
+- **Dependencias.** AUD-ADMIN-C1 (API), AUD-ADMIN-C2 (navegación), **AUD-ADMIN-C10** (baseline/ecosistema para
+  que la selección multi-lenguaje sea honesta).
+- **Evidencia de validación requerida.** Tests de `admin-server` (selección por ecosistema, rechazo/sin-instalar
+  cuando falta la herramienta, idempotencia); test/render del frontend de ejecución; prueba manual Node/Python/
+  Rust; `pnpm test`/`pnpm build`/smoke MCP en verde.
 
 ### AUD-ADMIN-C4 — Findings & Evidence Explorer
 
@@ -559,20 +812,181 @@ Preservar asociaciones, evidencias y navegación contextual hacia Planning.
 
 **Source signals:** EP-001 AC-6, AC-7, AC-9, AC-10.
 
-### AUD-ADMIN-C7 — End-to-End Validation, UX & Documentation
+### AUD-ADMIN-C7 — End-to-End Validation & EP-001 Closure (desaparcado, reconciliado 2026-12-29)
 
-**Type:** Chore  
-**Knowledge Level:** K2  
-**Priority:** High  
-**Dependencies:** AUD-ADMIN-C2, C3, C4, C5, C6
+**Type:** Chore · **Knowledge Level:** K2 · **Priority:** High  
+**Dependencies:** AUD-ADMIN-C3, C8, C9, C10, C11, C12
 
-Validar el recorrido completo de Audit en Admin, su coherencia con CLI y las operaciones de Core.
+- **Problema.** La validación end-to-end estaba aparcada por solaparse con AUD-AI-C9 (WI-115). Hoy existe E2E
+  consultivo determinista (WI-115) y validación real Rust/Wasma (WI-116), pero **no** una validación de cierre que
+  cubra la matriz completa con las superficies nuevas (C8–C12) ni un segundo codebase real (Serde JSON).
+- **Resultado esperado.** Evidencia suficiente para cerrar EP-001 (ver §Criterio de cierre en EP-001), sin
+  **duplicar** validaciones ya realizadas.
+- **Alcance.** Validación final que cubra: TypeScript, Python y Rust; auditorías deterministas y asistidas;
+  reportes y recomendaciones; comparación de ejecuciones; experiencia consultiva de decisión en Admin (C11);
+  integración con Planning (sin materialización automática); coherencia CLI/MCP; pruebas, build y CI;
+  documentación EN/ES. **Reutiliza** las evidencias de Wasma (WI-116) y **suma** Serde JSON; **diferencia**
+  explícitamente lo ya verificado de lo pendiente.
+- **Criterios de aceptación.**
+  - [ ] Matriz de validación ejecutada y documentada (TS/Python/Rust × determinista/asistida), señalando por
+    celda: verificada previamente (con referencia a WI-115/WI-116) vs ejecutada en este WI.
+  - [ ] Recorrido de decisión en Admin probado end-to-end (overview → riesgos/atención → recomendaciones →
+    propuesta a Planning sin crear trabajo) sobre al menos un codebase real (Serde JSON).
+  - [ ] Lectura consultiva sin Docker (C12) y ejecución multi-lenguaje (C3) verificadas.
+  - [ ] CLI/MCP/Admin consistentes sobre el mismo contrato Core; docs EN/ES actualizadas; `pnpm test`/`pnpm
+    build`/smoke MCP en verde.
+- **Dependencias.** AUD-ADMIN-C3, C8, C9, C10, C11, C12.
+- **Evidencia de validación requerida.** Documento de validación (matriz + diferenciación hecho/pendiente),
+  evidencias Wasma + Serde JSON, suites/builds/smoke en verde, capturas de la experiencia de decisión.
 
-Incluye pruebas de integración, E2E, estados vacíos y de error, accesibilidad, responsive layout, light/dark mode y documentación EN/ES.
+### AUD-ADMIN-C8 — Finding Semantic Classification & Action-Needed (Core)
 
-**Expected value:** Entregar una experiencia integrada, verificable y consistente con el producto.
+**Type:** Feature (Core) · **Knowledge Level:** K3 · **Priority:** High  
+**Dependencies:** INI-001, INI-003
 
-**Source signals:** EP-001 AC-9, AC-10.
+- **Problema.** `AuditFinding.category` es **string libre** y no existe una dimensión de **necesidad de acción**;
+  las "fortalezas" sólo se derivan por cobertura dentro del reporte consultivo, y las "observaciones" sin acción
+  no se distinguen de los `issue`. Esto impide una clasificación semántica estable y que la remediación excluya
+  lo no-accionable.
+- **Resultado esperado.** Cada hallazgo es clasificable por **significado** y por **necesidad de acción**,
+  compartido por CLI/MCP/Admin.
+- **Alcance.** Extender el contrato de forma **compatible** con (1) `kind` ∈ `issue | risk | improvement |
+  strength | observation | unknown`, derivado de `category`/`severity`/`confidence`/`source` cuando no venga
+  explícito; (2) `actionNeeded` **independiente** de severidad y confianza. Excluir `strength`/`observation` sin
+  acción de `buildRemediationRecommendations` y `buildPlanningProposal`. **No** introducir puntuaciones globales.
+- **Criterios de aceptación.**
+  - [ ] El contrato acepta `kind` y `actionNeeded` opcionales; datos/consumidores históricos siguen válidos
+    (backward compatible), con mapeo determinista desde `category` cuando falten.
+  - [ ] `strength`/`observation` sin acción **no** generan recomendaciones ni entradas de propuesta de Planning.
+  - [ ] Severidad, confianza y necesidad de acción se tratan como dimensiones **independientes**.
+- **Dependencias.** INI-001 (contrato), INI-003 (hallazgos de agente).
+- **Evidencia de validación requerida.** Tests de contrato (mapeo determinista, compatibilidad), tests de
+  recomendaciones/propuesta (exclusión de no-accionables); `pnpm --filter @kaddo/cli test` en verde.
+
+### AUD-ADMIN-C9 — Assessment Coverage & Reporting Accuracy (Core)
+
+**Type:** Feature (Core) · **Knowledge Level:** K3 · **Priority:** High  
+**Dependencies:** INI-001, INI-003
+
+- **Problema.** En auditorías asistidas se detectaron inconsistencias: el reporte consultivo **infiere** las
+  dimensiones evaluadas de `coverage.evaluated` + dimensiones con hallazgos, de modo que puede marcar "evaluado,
+  sin hallazgos" (fortaleza) una dimensión realmente no evaluada, o declarar cobertura sin evidencia suficiente;
+  además, ejecución exitosa y cobertura completa no siempre se distinguen.
+- **Resultado esperado.** Reportes honestos: ejecución exitosa ≠ cobertura completa; dimensiones evaluadas
+  **registradas**, no inferidas; sin afirmar cobertura sin evidencia.
+- **Alcance.** (1) Separar explícitamente ejecución exitosa de cobertura completa; (2) registrar las dimensiones
+  efectivamente evaluadas (en el contrato/ingest, no sólo los gaps); (3) no declarar cobertura completa sin
+  evidencia; (4) compatibilidad con auditorías históricas; (5) consistencia CLI/MCP/Admin; (6) mejores
+  advertencias de comparabilidad cuando las corridas difieren en herramientas, alcance o estado.
+- **Criterios de aceptación.**
+  - [ ] El run registra las dimensiones evaluadas; el reporte consultivo deja de inferirlas cuando están
+    registradas, y una dimensión no evaluada nunca aparece como fortaleza.
+  - [ ] Un run con ejecución correcta pero cobertura parcial no se presenta como resultado limpio en CLI/MCP/Admin.
+  - [ ] `compareAuditRuns`/Admin advierten comparabilidad cuando los metadatos difieren; auditorías históricas
+    siguen legibles (backward compatible).
+- **Dependencias.** INI-001, INI-003.
+- **Evidencia de validación requerida.** Tests de contrato/ingest (dimensiones registradas, cobertura honesta),
+  tests de reporte consultivo y de comparación; verificación cruzada CLI/MCP/Admin.
+
+### AUD-ADMIN-C10 — Ecosystem-Aware Baseline (Core)
+
+**Type:** Feature (Core) · **Knowledge Level:** K2 · **Priority:** High  
+**Dependencies:** INI-001, AUD-AI-C4
+
+- **Problema.** `detectConfigs` (discovery.ts) detecta `test` **sólo** con config JS/TS (vitest/jest/playwright)
+  y `lint`/`typescript` de forma análoga; un proyecto Rust/Cargo o Python cae como `test:false` y el baseline
+  reporta "No test configuration was detected" (falso negativo en Rust, confirmado en la validación Wasma).
+- **Resultado esperado.** El baseline no reporta ausencia de pruebas/config cuando el ecosistema usa otras
+  convenciones; distingue pruebas **detectadas / ejecutadas / no evaluadas**.
+- **Alcance.** Detección de tests y config **consciente del ecosistema** (convenciones de Cargo, pytest, etc.).
+  **No** ampliar el alcance con nuevos analizadores ni ejecutar herramientas.
+- **Criterios de aceptación.**
+  - [ ] Un proyecto Rust/Cargo con convenciones de prueba (p. ej. `tests/`, `#[cfg(test)]`) **no** se reporta
+    como "sin pruebas"; ídem Python (pytest).
+  - [ ] El baseline distingue pruebas detectadas vs ejecutadas vs no evaluadas.
+  - [ ] Sin nuevos analizadores; proyectos JS/TS mantienen el comportamiento actual (backward compatible).
+- **Dependencias.** INI-001 (discovery/baseline), AUD-AI-C4 (multi-lenguaje).
+- **Evidencia de validación requerida.** Tests unitarios de `detectConfigs`/baseline por ecosistema (fixtures
+  Rust/Python/TS); validación sobre Wasma (Rust) y Serde JSON.
+
+### AUD-ADMIN-C11 — Consultative Decision Experience (Admin)
+
+**Type:** Feature (Admin / visual) · **Knowledge Level:** K3 · **Priority:** High  
+**Dependencies:** AUD-ADMIN-C8, AUD-ADMIN-C9, AUD-ADMIN-C12, WI-106
+
+- **Problema.** La capa consultiva en Admin (WI-115) vive como **tres secciones colapsables al pie del detalle de
+  una corrida** y el reporte se muestra como **Markdown volcado** (`renderConsultativeReport` → `MarkdownRenderer`).
+  No hay overview de proyecto ni secciones estructuradas de decisión; severidad/confianza/acción no se distinguen
+  a nivel de experiencia.
+- **Resultado esperado.** Admin pasa de una interfaz centrada en ejecuciones a una **experiencia de diagnóstico
+  orientada a decisiones** que responde rápido: ¿qué se encontró? ¿qué está bien? ¿qué necesita atención? ¿qué
+  hacer primero?
+- **Alcance.** Overview consultivo del proyecto; resumen ejecutivo **estructurado** respaldado por hallazgos;
+  riesgos/oportunidades/fortalezas/observaciones como secciones de primer nivel (usando `kind` de C8);
+  recomendaciones priorizadas por evidencia e impacto; exploración de evidencias y limitaciones; comparación
+  histórica comprensible (sobre WI-106). Exclusión de fortalezas/observaciones sin acción de las propuestas
+  automáticas. Integración con Planning **sin crear trabajo automáticamente**. **No** puntuaciones globales
+  arbitrarias ni un segundo motor de auditoría.
+- **Criterios de aceptación.**
+  - [ ] Existe un overview/resumen ejecutivo estructurado (no Markdown volcado) con hallazgos, riesgos,
+    oportunidades, fortalezas y observaciones diferenciados.
+  - [ ] Severidad, confianza y necesidad de acción se muestran como dimensiones distintas; las recomendaciones
+    aparecen priorizadas por evidencia e impacto.
+  - [ ] Fortalezas/observaciones sin acción quedan fuera de las propuestas automáticas de remediación.
+  - [ ] Se exploran evidencias y limitaciones; la comparación histórica es comprensible; nada se materializa ni
+    enlaza automáticamente.
+- **Dependencias.** AUD-ADMIN-C8 (clasificación/acción), AUD-ADMIN-C9 (cobertura honesta), AUD-ADMIN-C12 (lectura
+  sin Docker), WI-106 (comparación).
+- **Evidencia de validación requerida.** Tests/render de la experiencia de decisión; validación visual
+  light/dark y responsive; recorrido end-to-end sobre un codebase real (Serde JSON); sin mutaciones de Planning.
+
+### AUD-ADMIN-C12 — Historical Audit Read Without Docker (Admin)
+
+**Type:** Feature (Admin / disponibilidad) · **Knowledge Level:** K3 · **Priority:** High  
+**Dependencies:** AUD-ADMIN-C1
+
+- **Problema.** `listAuditsAdmin` ya lee sin Docker, pero `getAuditAdmin` (detalle), `previewAuditAdmin`,
+  `compareAuditsAdmin`, `consultativeAuditAdmin`, `recommendAuditAdmin` y `proposeAuditAdmin` llaman a
+  `discoverAuditIsolated` (sandbox Docker) en **cada lectura**, así que consultar una auditoría histórica exige
+  Docker aunque no se ejecute descubrimiento aislado nuevo.
+- **Resultado esperado.** Consultar auditorías históricas (detalle/consultivo/recomendación/comparación) **sin
+  exigir Docker** cuando no sea necesario descubrimiento aislado, conservando el aislamiento para la ejecución.
+- **Alcance.** Lectura segura de datos persistidos/correlación ya guardada (o lectura host-side acotada) sin
+  sandbox; conservar las garantías de aislamiento para **ejecución** de analizadores y lectura de código no
+  confiable; estados de error/recuperación claros (se apoya en el 503 accionable de WI-116). **No** eliminar el
+  descubrimiento aislado para ejecución.
+- **Criterios de aceptación.**
+  - [ ] El detalle, el reporte consultivo, las recomendaciones y la comparación de auditorías **históricas** se
+    consultan sin Docker cuando no hace falta descubrimiento aislado.
+  - [ ] Se conservan las garantías de aislamiento para la ejecución y para leer código no confiable.
+  - [ ] Si una operación sí requiere el sandbox y no está disponible, el error es accionable y la lista sigue
+    funcionando.
+- **Dependencias.** AUD-ADMIN-C1 (API), diseño de aislamiento de INI-002.
+- **Evidencia de validación requerida.** Tests de `admin-server` (lectura sin discover aislado; aislamiento
+  preservado en ejecución; 503 accionable cuando aplica); prueba manual con Docker detenido.
+
+## 6. Secuencia de implementación (dependencias explícitas)
+
+Orden recomendado; no materializar los candidatos de golpe (uno a uno, con aprobación humana). Los grupos
+marcados «en paralelo» no comparten archivos ni dependencias entre sí.
+
+1. **En paralelo (base):**
+   - **AUD-ADMIN-C8** (Core — clasificación semántica + action-needed).
+   - **AUD-ADMIN-C10** (Core — baseline por ecosistema).
+   - **AUD-ADMIN-C12** (Admin — lectura sin Docker).
+2. **AUD-ADMIN-C9** (Core — exactitud de cobertura). Independiente de C8/C10, pero C11 la necesita; puede ir en
+   paralelo con el grupo 1 si lo toma otro frente.
+3. **AUD-ADMIN-C3** (Admin — ejecución multi-lenguaje + UI). Depende de **C10** (selección honesta por ecosistema).
+4. **AUD-ADMIN-C11** (Admin — experiencia de decisión). Depende de **C8, C9, C12** (y WI-106 para comparación).
+5. **AUD-ADMIN-C7** (cierre — validación E2E). Depende de **C3, C8, C9, C10, C11, C12**; va al final, con Wasma +
+   Serde JSON.
+
+```
+C8 ─┐
+C10 ─┼─▶ C3 ──┐
+C12 ─┘        ├─▶ C7 (cierre)
+C8,C9,C12 ──▶ C11 ─┘
+```
 
 ## Success Criteria
 - SC-01: El usuario puede acceder a Audit desde la navegación principal de Kaddo Admin y consultar las auditorías persistidas.
@@ -591,12 +1005,23 @@ Incluye pruebas de integración, E2E, estados vacíos y de error, accesibilidad,
 
 - SC-08: La experiencia completa cuenta con pruebas unitarias, de integración y E2E, documentación actualizada y validación visual local.
 
+Añadidos en la pasada 2026-12-29 (pendientes A–E):
+
+- SC-09 (A/C8): Los hallazgos se clasifican por significado (`issue`/`risk`/`improvement`/`strength`/`observation`/`unknown`) y por necesidad de acción, con severidad, confianza y acción como dimensiones independientes; las fortalezas y observaciones sin acción quedan fuera de las propuestas automáticas de remediación.
+- SC-10 (B/C9): El reporte distingue ejecución exitosa de cobertura completa, registra las dimensiones efectivamente evaluadas y no declara cobertura completa sin evidencia; CLI, MCP y Admin se mantienen consistentes y las advertencias de comparabilidad mejoran.
+- SC-11 (D/C10): El baseline es consciente del ecosistema y no reporta ausencia de pruebas en proyectos Rust/Cargo o Python, distinguiendo pruebas detectadas, ejecutadas y no evaluadas.
+- SC-12 (A/C11): Admin ofrece una experiencia de diagnóstico orientada a decisiones (overview, resumen ejecutivo, riesgos/oportunidades/fortalezas/observaciones, recomendaciones priorizadas, evidencias y límites, comparación histórica comprensible) sin crear trabajo automáticamente ni puntuaciones globales.
+- SC-13 (C/C3, C12): Las auditorías deterministas (Node/Python/Rust) se ejecutan desde Admin y las históricas se consultan sin exigir Docker cuando no hace falta descubrimiento aislado, conservando el aislamiento para ejecución y lectura de código no confiable.
+- SC-14 (E/C7): La validación de cierre cubre la matriz completa (TS/Python/Rust × determinista/asistida, reportes, recomendaciones, comparación, decisión en Admin, Planning, CLI/MCP, pruebas/build/CI, docs EN/ES) reutilizando Wasma y sumando Serde JSON, sin duplicar lo ya verificado.
+
 ## 7. Out of Scope
 
-- Implementar nuevos analizadores de código, seguridad o dependencias.
-- Incorporar adaptadores Rust.
+- Implementar nuevos analizadores de código, seguridad o dependencias (C10 sólo corrige la **detección** del baseline, no añade analizadores; C3 cablea en Admin los que Core ya tiene).
+- Incorporar nuevos adaptadores de lenguaje en Core (los de Rust/Python ya existen desde INI-003/WI-116; aquí sólo se consumen).
 - Corregir los hallazgos técnicos de los analizadores existentes; estos se gestionan en trabajos de estabilización independientes.
-- Rediseñar el contrato canónico `AuditRun` o `AuditFinding` sin necesidad comprobada.
+- Rediseñar el contrato canónico `AuditRun`/`AuditFinding`. C8/C9 lo **extienden de forma compatible** (con necesidad comprobada), sin reescribirlo.
+- Ejecutar el carril AI-assisted desde Admin (el handoff es CLI/MCP, AUD-AI-C5).
+- Eliminar el descubrimiento aislado en Docker para la **ejecución** (C12 sólo evita exigirlo para la **lectura**).
 - Implementar el flujo de auditoría mediante MCP.
 - Crear automáticamente Work Items, Initiatives o Epics.
 - Aplicar remediaciones o modificar código automáticamente.
