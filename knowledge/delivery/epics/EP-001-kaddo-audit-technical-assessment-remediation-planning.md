@@ -130,6 +130,32 @@ basada en evidencia. En resumen:
 9. CLI, MCP y Admin usan resultados consistentes del **mismo contrato Core**.
 10. La auditoría **no altera** código ni documentación existente sin autorización.
 
+## Criterio de cierre de EP-001 (Definition of Done de la Épica)
+
+> Añadido en la pasada de Planning del 2026-12-29. No cambia el estado de la Epic (`planned`); define cuándo puede
+> cerrarse. El cierre requiere evidencia verificable y aprobación humana explícita; nada se marca `completed` sin
+> ambas. Estos criterios se satisfacen principalmente con INI-002 (candidatos C3, C7–C12) sobre el motor ya
+> entregado por INI-001 e INI-003.
+
+El alcance puede cerrarse cuando un usuario consigue, **sin modificar automáticamente el código auditado ni los
+artefactos canónicos de Planning**:
+
+1. **Ejecutar o completar** una auditoría sobre un proyecto real (determinista Node/Python/Rust y/o asistida). —
+   INI-001 (CLI), INI-003 (asistida), INI-002·AUD-ADMIN-C3 (ejecución desde Admin).
+2. **Consultar** sus resultados en Kaddo Admin. — INI-002·AUD-ADMIN-C2/C4; lectura sin Docker en AUD-ADMIN-C12.
+3. **Comprender** las principales conclusiones, fortalezas, riesgos y oportunidades. — INI-002·AUD-ADMIN-C11
+   (experiencia de decisión) sobre AUD-ADMIN-C8 (clasificación semántica).
+4. **Revisar evidencias y limitaciones** de cobertura. — INI-002·AUD-ADMIN-C9 (cobertura honesta) + C11.
+5. **Identificar acciones priorizadas.** — INI-003·AUD-AI-C7 (recomendaciones) expuesto en INI-002·AUD-ADMIN-C11.
+6. **Proponer trabajo a Planning** sin duplicados ni acciones injustificadas. — INI-003·AUD-AI-C8 + INI-002·
+   AUD-ADMIN-C6/C8 (exclusión de no-accionables; filtro de WIs cerrados ya en WI-116).
+7. **Comparar auditorías** y comprender la evolución de los hallazgos. — INI-002·AUD-ADMIN-C5 (WI-106) + mejoras de
+   comparabilidad de AUD-ADMIN-C9 + comparación comprensible en C11.
+
+**Validación de cierre:** INI-002·AUD-ADMIN-C7 ejecuta la matriz completa (TS/Python/Rust × determinista/asistida,
+reportes, recomendaciones, comparación, decisión en Admin, Planning, CLI/MCP, pruebas/build/CI, docs EN/ES),
+reutilizando las evidencias de Wasma (WI-116) y sumando Serde JSON, diferenciando lo ya verificado de lo pendiente.
+
 ## Fuera de alcance inicial
 
 - Pentesting activo y explotación de vulnerabilidades.
