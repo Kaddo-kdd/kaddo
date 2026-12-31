@@ -594,45 +594,53 @@ const LIFECYCLE_LABEL: Record<LifecycleState, string> = {
   archived: 'Archived',
 }
 
-export function renderExplanationHuman(exp: ProjectExplanation): string {
-  const lines: string[] = []
-  lines.push('# Project Explanation')
+// renderExplanationHuman is assembled from small, independent section renderers
+// (S3776 refactor, issue #8 MAINT-C1). Each helper returns the exact lines it
+// contributed before — including its trailing blank line — so the concatenated
+// output is byte-for-byte identical to the previous monolithic implementation.
+
+function explainProjectSection(exp: ProjectExplanation): string[] {
+  return [
+    '# Project Explanation',
+    '',
+    '## Project',
+    `- Name: ${exp.project.name}`,
+    `- State: ${stateLabel(exp.project.state)}`,
+    `- Team: ${exp.project.teamSize}`,
+    `- Structure: ${exp.project.structure}`,
+    `- Project language: ${exp.project.language}`,
+    '',
+    '## Knowledge Layers',
+    renderLayersMarkdown(exp.layers),
+    '',
+  ]
+}
+
+function explainStackSection(exp: ProjectExplanation): string[] {
+  if (!exp.stack) return []
+  const lines: string[] = ['## Detected Stack']
+  if (exp.stack.language) lines.push(`- Language: ${exp.stack.language}`)
+  if (exp.stack.framework) lines.push(`- Framework: ${exp.stack.framework}`)
+  if (exp.stack.packageManager) lines.push(`- Package manager: ${exp.stack.packageManager}`)
+  if (exp.stack.sourceDirectories.length > 0)
+    lines.push(`- Source: ${exp.stack.sourceDirectories.join(', ')}`)
+  if (exp.stack.migrationDirectories.length > 0)
+    lines.push(`- Migrations: ${exp.stack.migrationDirectories.join(', ')}`)
+  if (exp.stack.infrastructureFiles.length > 0)
+    lines.push(`- Infrastructure: ${exp.stack.infrastructureFiles.join(', ')}`)
   lines.push('')
+  return lines
+}
 
-  lines.push('## Project')
-  lines.push(`- Name: ${exp.project.name}`)
-  lines.push(`- State: ${stateLabel(exp.project.state)}`)
-  lines.push(`- Team: ${exp.project.teamSize}`)
-  lines.push(`- Structure: ${exp.project.structure}`)
-  lines.push(`- Project language: ${exp.project.language}`)
-  lines.push('')
-
-  lines.push('## Knowledge Layers')
-  lines.push(renderLayersMarkdown(exp.layers))
-  lines.push('')
-
-  if (exp.stack) {
-    lines.push('## Detected Stack')
-    if (exp.stack.language) lines.push(`- Language: ${exp.stack.language}`)
-    if (exp.stack.framework) lines.push(`- Framework: ${exp.stack.framework}`)
-    if (exp.stack.packageManager) lines.push(`- Package manager: ${exp.stack.packageManager}`)
-    if (exp.stack.sourceDirectories.length > 0)
-      lines.push(`- Source: ${exp.stack.sourceDirectories.join(', ')}`)
-    if (exp.stack.migrationDirectories.length > 0)
-      lines.push(`- Migrations: ${exp.stack.migrationDirectories.join(', ')}`)
-    if (exp.stack.infrastructureFiles.length > 0)
-      lines.push(`- Infrastructure: ${exp.stack.infrastructureFiles.join(', ')}`)
-    lines.push('')
-  }
-
+function explainScanSignalsSection(exp: ProjectExplanation): string[] {
   // Scan Signals (VS-081)
-  if (exp.scanSignals && signalCount(exp.scanSignals) > 0) {
-    lines.push('## Scan Signals')
-    lines.push(renderSignalsCompact(exp.scanSignals))
-  }
+  if (!(exp.scanSignals && signalCount(exp.scanSignals) > 0)) return []
+  return ['## Scan Signals', renderSignalsCompact(exp.scanSignals)]
+}
 
+function explainKnowledgeStatusSection(exp: ProjectExplanation): string[] {
   const ls = (name: string) => exp.layers.find((l) => l.layer === name)?.status ?? 'Missing'
-  lines.push('## Knowledge Status')
+  const lines: string[] = ['## Knowledge Status']
   lines.push(`- Inventory: ${exp.knowledge.hasInventory ? 'available' : 'missing'}`)
   lines.push(`- Context pack: ${exp.knowledge.hasContextPack ? 'available' : 'missing'}`)
   if (exp.isModuleRepo) {
@@ -661,120 +669,130 @@ export function renderExplanationHuman(exp: ProjectExplanation): string {
     `- Ownership coverage: ${exp.ownership.workItemsWithOwnership}/${exp.ownership.workItemsTotal} work items`
   )
   lines.push('')
+  return lines
+}
 
-  if (exp.workItems.total > 0) {
-    lines.push('## Work Items')
-    for (const s of LIFECYCLE_STATES) {
-      lines.push(`- ${LIFECYCLE_LABEL[s]}: ${exp.workItems.byState[s]}`)
-    }
+function explainWorkItemsSection(exp: ProjectExplanation): string[] {
+  if (!(exp.workItems.total > 0)) return []
+  const lines: string[] = ['## Work Items']
+  for (const s of LIFECYCLE_STATES) {
+    lines.push(`- ${LIFECYCLE_LABEL[s]}: ${exp.workItems.byState[s]}`)
+  }
+  lines.push('')
+
+  // Distribution by type (VS-045) — keeps chores/tooling distinct from features.
+  const typeEntries = Object.entries(exp.workItems.byType).sort((a, b) => b[1] - a[1])
+  if (typeEntries.length > 0) {
+    lines.push('## Work Items by Type')
+    for (const [t, n] of typeEntries) lines.push(`- ${typeLabel(t)}: ${n}`)
     lines.push('')
-
-    // Distribution by type (VS-045) — keeps chores/tooling distinct from features.
-    const typeEntries = Object.entries(exp.workItems.byType).sort((a, b) => b[1] - a[1])
-    if (typeEntries.length > 0) {
-      lines.push('## Work Items by Type')
-      for (const [t, n] of typeEntries) lines.push(`- ${typeLabel(t)}: ${n}`)
-      lines.push('')
-    }
-
-    // Work Item Sources (VS-082) — non-intrusive summary of where work comes from.
-    const sourceCounts: Record<string, number> = {}
-    for (const i of exp.workItems.items) {
-      const t = i.source?.type ?? 'unknown'
-      sourceCounts[t] = (sourceCounts[t] ?? 0) + 1
-    }
-    const sourceEntries = Object.entries(sourceCounts).filter(([, n]) => n > 0)
-    if (sourceEntries.length > 0) {
-      lines.push('## Work Item Sources')
-      for (const [t, n] of sourceEntries) lines.push(`- ${t.charAt(0).toUpperCase() + t.slice(1)}: ${n}`)
-      lines.push('')
-    }
-
-    // Virtual grouping by initiative (functional traceability, not folders).
-    const grouped = exp.workItems.initiatives.filter((g) =>
-      LIFECYCLE_STATES.some((s) => g.states[s] > 0)
-    )
-    if (grouped.length > 0) {
-      lines.push('## Work Items by Initiative')
-      for (const g of grouped) {
-        const parts = LIFECYCLE_STATES.filter((s) => g.states[s] > 0).map(
-          (s) => `${LIFECYCLE_LABEL[s]}: ${g.states[s]}`
-        )
-        lines.push(`- ${g.name} — ${parts.join(' · ')}`)
-      }
-      lines.push('')
-    }
   }
 
+  // Work Item Sources (VS-082) — non-intrusive summary of where work comes from.
+  const sourceCounts: Record<string, number> = {}
+  for (const i of exp.workItems.items) {
+    const t = i.source?.type ?? 'unknown'
+    sourceCounts[t] = (sourceCounts[t] ?? 0) + 1
+  }
+  const sourceEntries = Object.entries(sourceCounts).filter(([, n]) => n > 0)
+  if (sourceEntries.length > 0) {
+    lines.push('## Work Item Sources')
+    for (const [t, n] of sourceEntries) lines.push(`- ${t.charAt(0).toUpperCase() + t.slice(1)}: ${n}`)
+    lines.push('')
+  }
+
+  // Virtual grouping by initiative (functional traceability, not folders).
+  const grouped = exp.workItems.initiatives.filter((g) =>
+    LIFECYCLE_STATES.some((s) => g.states[s] > 0)
+  )
+  if (grouped.length > 0) {
+    lines.push('## Work Items by Initiative')
+    for (const g of grouped) {
+      const parts = LIFECYCLE_STATES.filter((s) => g.states[s] > 0).map(
+        (s) => `${LIFECYCLE_LABEL[s]}: ${g.states[s]}`
+      )
+      lines.push(`- ${g.name} — ${parts.join(' · ')}`)
+    }
+    lines.push('')
+  }
+  return lines
+}
+
+function explainInProgressSection(exp: ProjectExplanation): string[] {
   const active = exp.workItems.items.filter((i) => i.lifecycle === 'in-progress')
-  if (active.length > 0) {
-    lines.push('## In Progress')
-    for (const wi of active) {
-      const level = wi.knowledgeLevel ? ` [${wi.knowledgeLevel}]` : ''
-      const owned = wi.hasOwnership ? ' ●' : ' ○'
-      lines.push(`-${owned} ${wi.id}${level} — ${wi.title}`)
-    }
-    lines.push('')
+  if (active.length === 0) return []
+  const lines: string[] = ['## In Progress']
+  for (const wi of active) {
+    const level = wi.knowledgeLevel ? ` [${wi.knowledgeLevel}]` : ''
+    const owned = wi.hasOwnership ? ' ●' : ' ○'
+    lines.push(`-${owned} ${wi.id}${level} — ${wi.title}`)
   }
+  lines.push('')
+  return lines
+}
 
+function explainImplementationEvidenceSection(exp: ProjectExplanation): string[] {
   // Implementation Evidence (VS-094): cross-repo evidence for WIs with affected_modules.
-  if (exp.implementationEvidence.length > 0) {
-    lines.push('## Implementation Evidence')
-    for (const ev of exp.implementationEvidence) {
-      lines.push('')
-      lines.push(`### ${ev.id}`)
-      lines.push(`- Lifecycle: ${ev.lifecycle.charAt(0).toUpperCase() + ev.lifecycle.slice(1)}`)
-      lines.push(`- Implementation: ${ev.implementationStatus}`)
-      lines.push(`- Validation: ${ev.validationStatus}`)
-      lines.push(`- Release: ${ev.releaseStatus}`)
-      if (Object.keys(ev.repoEvidence).length > 0) {
-        lines.push('Repositories:')
-        for (const [repoId, info] of Object.entries(ev.repoEvidence)) {
-          lines.push(`- ${repoId} — ${info.status}`)
-        }
-      } else if (ev.affectedModules.length > 0) {
-        lines.push(`Affected modules: ${ev.affectedModules.join(', ')}`)
-      }
-      const pendingGates = ev.releaseGates.filter((g) => g.status === 'blocked' || g.status === 'pending')
-      if (pendingGates.length > 0) {
-        lines.push('Pending release gates:')
-        for (const g of pendingGates) lines.push(`- ${g.id}${g.reason ? ` — ${g.reason}` : ''}`)
-      }
-      const acceptedExceptions = ev.completionExceptions.filter((e) => e.status === 'accepted' || e.status === 'deferred')
-      if (acceptedExceptions.length > 0) {
-        lines.push('Completion exceptions:')
-        for (const e of acceptedExceptions) lines.push(`- ${e.id}: ${e.status}${e.reason ? ` — ${e.reason}` : ''}`)
-      }
-    }
+  if (exp.implementationEvidence.length === 0) return []
+  const lines: string[] = ['## Implementation Evidence']
+  for (const ev of exp.implementationEvidence) {
     lines.push('')
+    lines.push(`### ${ev.id}`)
+    lines.push(`- Lifecycle: ${ev.lifecycle.charAt(0).toUpperCase() + ev.lifecycle.slice(1)}`)
+    lines.push(`- Implementation: ${ev.implementationStatus}`)
+    lines.push(`- Validation: ${ev.validationStatus}`)
+    lines.push(`- Release: ${ev.releaseStatus}`)
+    if (Object.keys(ev.repoEvidence).length > 0) {
+      lines.push('Repositories:')
+      for (const [repoId, info] of Object.entries(ev.repoEvidence)) {
+        lines.push(`- ${repoId} — ${info.status}`)
+      }
+    } else if (ev.affectedModules.length > 0) {
+      lines.push(`Affected modules: ${ev.affectedModules.join(', ')}`)
+    }
+    const pendingGates = ev.releaseGates.filter((g) => g.status === 'blocked' || g.status === 'pending')
+    if (pendingGates.length > 0) {
+      lines.push('Pending release gates:')
+      for (const g of pendingGates) lines.push(`- ${g.id}${g.reason ? ` — ${g.reason}` : ''}`)
+    }
+    const acceptedExceptions = ev.completionExceptions.filter((e) => e.status === 'accepted' || e.status === 'deferred')
+    if (acceptedExceptions.length > 0) {
+      lines.push('Completion exceptions:')
+      for (const e of acceptedExceptions) lines.push(`- ${e.id}: ${e.status}${e.reason ? ` — ${e.reason}` : ''}`)
+    }
   }
+  lines.push('')
+  return lines
+}
 
+function explainScopeCoverageSection(exp: ProjectExplanation): string[] {
   // Scope Coverage (VS-095).
-  if (exp.scopeCoverage.length > 0) {
-    lines.push('## Work Item Scope Coverage')
-    for (const sc of exp.scopeCoverage) {
-      lines.push('')
-      lines.push(`### ${sc.id}`)
-      if (sc.scopeConfidence) lines.push(`- Scope confidence: ${sc.scopeConfidence.level}`)
-      if (sc.moduleCoverage) {
-        const affected = Object.entries(sc.moduleCoverage).filter(([, v]) => v.status === 'affected').map(([k]) => k)
-        const reviewed = Object.entries(sc.moduleCoverage).filter(([, v]) => v.status === 'reviewed-not-affected').map(([k]) => k)
-        const unknown = Object.entries(sc.moduleCoverage).filter(([, v]) => v.status === 'unknown').map(([k]) => k)
-        if (affected.length > 0) lines.push(`Affected: ${affected.join(', ')}`)
-        if (reviewed.length > 0) lines.push(`Reviewed, not affected: ${reviewed.join(', ')}`)
-        if (unknown.length > 0) lines.push(`Unknown: ${unknown.join(', ')}`)
-      }
+  if (exp.scopeCoverage.length === 0) return []
+  const lines: string[] = ['## Work Item Scope Coverage']
+  for (const sc of exp.scopeCoverage) {
+    lines.push('')
+    lines.push(`### ${sc.id}`)
+    if (sc.scopeConfidence) lines.push(`- Scope confidence: ${sc.scopeConfidence.level}`)
+    if (sc.moduleCoverage) {
+      const affected = Object.entries(sc.moduleCoverage).filter(([, v]) => v.status === 'affected').map(([k]) => k)
+      const reviewed = Object.entries(sc.moduleCoverage).filter(([, v]) => v.status === 'reviewed-not-affected').map(([k]) => k)
+      const unknown = Object.entries(sc.moduleCoverage).filter(([, v]) => v.status === 'unknown').map(([k]) => k)
+      if (affected.length > 0) lines.push(`Affected: ${affected.join(', ')}`)
+      if (reviewed.length > 0) lines.push(`Reviewed, not affected: ${reviewed.join(', ')}`)
+      if (unknown.length > 0) lines.push(`Unknown: ${unknown.join(', ')}`)
     }
-    lines.push('')
   }
+  lines.push('')
+  return lines
+}
 
-  if (exp.domains.length > 0) {
-    lines.push('## Domains')
-    lines.push(`- ${exp.domains.join(', ')}`)
-    lines.push('')
-  }
+function explainDomainsSection(exp: ProjectExplanation): string[] {
+  if (exp.domains.length === 0) return []
+  return ['## Domains', `- ${exp.domains.join(', ')}`, '']
+}
 
-  lines.push('## Mapped Modules')
+function explainModulesSection(exp: ProjectExplanation): string[] {
+  const lines: string[] = ['## Mapped Modules']
   if (exp.mappedModules.length > 0) {
     for (const m of exp.mappedModules) {
       const owner = m.owner ? ` — owner: ${m.owner}` : ''
@@ -791,69 +809,81 @@ export function renderExplanationHuman(exp: ProjectExplanation): string {
     lines.push('- Mapped modules: 0')
     lines.push('')
   }
+  return lines
+}
 
+function explainCapsulesSection(exp: ProjectExplanation): string[] {
   // External Knowledge Capsules (VS-054) + staleness warning.
-  if (exp.externalCapsules.length > 0) {
-    lines.push(`## External Knowledge Capsules: ${exp.externalCapsules.length}`)
-    for (const cap of exp.externalCapsules) {
-      const owner = cap.owner ? ` — owner: ${cap.owner}` : ''
-      lines.push(`- ${cap.system}${owner}`)
-      if (cap.ageDays !== null && cap.ageDays >= 90) {
-        lines.push(`  ⚠ capsule last updated ${cap.ageDays} days ago — it may be stale.`)
-      }
+  if (exp.externalCapsules.length === 0) return []
+  const lines: string[] = [`## External Knowledge Capsules: ${exp.externalCapsules.length}`]
+  for (const cap of exp.externalCapsules) {
+    const owner = cap.owner ? ` — owner: ${cap.owner}` : ''
+    lines.push(`- ${cap.system}${owner}`)
+    if (cap.ageDays !== null && cap.ageDays >= 90) {
+      lines.push(`  ⚠ capsule last updated ${cap.ageDays} days ago — it may be stale.`)
     }
-    lines.push('')
   }
+  lines.push('')
+  return lines
+}
 
+function explainGraphSection(exp: ProjectExplanation): string[] {
   // Knowledge Graph summary (VS-055) — shown only if `kaddo graph export` has been run.
-  if (exp.graph) {
-    lines.push('## Knowledge Graph')
-    lines.push(`- Scope: ${exp.graph.scope}`)
-    lines.push(`- Nodes: ${exp.graph.nodes}`)
-    lines.push(`- Edges: ${exp.graph.edges}`)
-    if (exp.graphHints) {
-      lines.push(`- Quality: ${exp.graphHints.quality}`)
-      lines.push(`- Hints: ${exp.graphHints.totalHints}`)
-    }
-    if (exp.graph.scopeReason) lines.push(`- Reason: ${exp.graph.scopeReason}`)
-    if (exp.graph.generatedAt) lines.push(`- Last exported: ${exp.graph.generatedAt}`)
-    // Tip when the active graph is empty because there are no active Work Items (VS-060).
-    if (exp.graph.scope === 'active' && exp.graphHints?.quality === 'empty') {
-      lines.push('- Tip: Run `kaddo graph export --scope all` to include completed Work Items')
-    }
-    lines.push('')
+  if (!exp.graph) return []
+  const lines: string[] = ['## Knowledge Graph']
+  lines.push(`- Scope: ${exp.graph.scope}`)
+  lines.push(`- Nodes: ${exp.graph.nodes}`)
+  lines.push(`- Edges: ${exp.graph.edges}`)
+  if (exp.graphHints) {
+    lines.push(`- Quality: ${exp.graphHints.quality}`)
+    lines.push(`- Hints: ${exp.graphHints.totalHints}`)
   }
+  if (exp.graph.scopeReason) lines.push(`- Reason: ${exp.graph.scopeReason}`)
+  if (exp.graph.generatedAt) lines.push(`- Last exported: ${exp.graph.generatedAt}`)
+  // Tip when the active graph is empty because there are no active Work Items (VS-060).
+  if (exp.graph.scope === 'active' && exp.graphHints?.quality === 'empty') {
+    lines.push('- Tip: Run `kaddo graph export --scope all` to include completed Work Items')
+  }
+  lines.push('')
+  return lines
+}
 
+function explainSkillsSection(exp: ProjectExplanation): string[] {
   // Installed reusable skills (VS-059).
-  if (exp.skills.total > 0) {
-    lines.push(`## Skills installed: ${exp.skills.total}`)
-    const groups = Object.entries(exp.skills.byGroup).sort((a, b) => a[0].localeCompare(b[0]))
-    if (groups.length > 0) {
-      lines.push('Groups:')
-      for (const [g, n] of groups) lines.push(`- ${g}: ${n}`)
-    }
-    lines.push('')
+  if (!(exp.skills.total > 0)) return []
+  const lines: string[] = [`## Skills installed: ${exp.skills.total}`]
+  const groups = Object.entries(exp.skills.byGroup).sort((a, b) => a[0].localeCompare(b[0]))
+  if (groups.length > 0) {
+    lines.push('Groups:')
+    for (const [g, n] of groups) lines.push(`- ${g}: ${n}`)
   }
+  lines.push('')
+  return lines
+}
 
-  if (exp.missingKnowledge.length > 0) {
-    lines.push('## Missing Knowledge')
-    for (const m of exp.missingKnowledge) lines.push(`- ${m}`)
-    lines.push('')
+function explainMissingKnowledgeSection(exp: ProjectExplanation): string[] {
+  if (exp.missingKnowledge.length === 0) return []
+  const lines: string[] = ['## Missing Knowledge']
+  for (const m of exp.missingKnowledge) lines.push(`- ${m}`)
+  lines.push('')
+  return lines
+}
+
+function explainDuplicatesSection(exp: ProjectExplanation): string[] {
+  if (exp.duplicateWorkItems.length === 0) return []
+  const lines: string[] = ['## Possible Duplicate Work Items']
+  for (const g of exp.duplicateWorkItems) {
+    lines.push(`- ${g.reason}:`)
+    for (const i of g.items) lines.push(`  - ${i.id} — ${i.title}`)
   }
+  lines.push('Review before continuing (non-blocking).')
+  lines.push('')
+  return lines
+}
 
-  if (exp.duplicateWorkItems.length > 0) {
-    lines.push('## Possible Duplicate Work Items')
-    for (const g of exp.duplicateWorkItems) {
-      lines.push(`- ${g.reason}:`)
-      for (const i of g.items) lines.push(`  - ${i.id} — ${i.title}`)
-    }
-    lines.push('Review before continuing (non-blocking).')
-    lines.push('')
-  }
-
+function explainPhaseSection(exp: ProjectExplanation): string[] {
   // Project Route (VS-080): visual progress within the lifecycle.
-  lines.push(renderRouteMarkdown(exp.projectRoute))
-
+  const lines: string[] = [renderRouteMarkdown(exp.projectRoute)]
   // Phase + reason (VS-047): explain why the project is where it is, from real knowledge state.
   const assessment = assessPhase(exp)
   lines.push('## Phase')
@@ -865,20 +895,25 @@ export function renderExplanationHuman(exp: ProjectExplanation): string {
   // Unified next step (VS-073.2): the Phase section and Project Readiness show the SAME step.
   lines.push(`- Next step: ${exp.readiness.recommended_next_step.label}`)
   lines.push('')
+  return lines
+}
 
+function explainDeliverySummarySection(exp: ProjectExplanation): string[] {
   // Delivery Summary (VS-094.1): show previous delivery when in maintenance.
-  if (exp.deliverySummary) {
-    const ds = exp.deliverySummary
-    lines.push('## Delivery Summary')
-    lines.push(`- Completed Work Items: ${ds.completedWorkItems}`)
-    if (ds.archivedWorkItems > 0) lines.push(`- Archived Work Items: ${ds.archivedWorkItems}`)
-    lines.push(`- Active Work Items: ${ds.activeWorkItems}`)
-    if (ds.implementationCompleted > 0) lines.push(`- Implementation completed: ${ds.implementationCompleted}`)
-    if (ds.releaseBlocked > 0) lines.push(`- Release blocked: ${ds.releaseBlocked}`)
-    if (ds.releaseReady > 0) lines.push(`- Release ready: ${ds.releaseReady}`)
-    lines.push('')
-  }
+  if (!exp.deliverySummary) return []
+  const ds = exp.deliverySummary
+  const lines: string[] = ['## Delivery Summary']
+  lines.push(`- Completed Work Items: ${ds.completedWorkItems}`)
+  if (ds.archivedWorkItems > 0) lines.push(`- Archived Work Items: ${ds.archivedWorkItems}`)
+  lines.push(`- Active Work Items: ${ds.activeWorkItems}`)
+  if (ds.implementationCompleted > 0) lines.push(`- Implementation completed: ${ds.implementationCompleted}`)
+  if (ds.releaseBlocked > 0) lines.push(`- Release blocked: ${ds.releaseBlocked}`)
+  if (ds.releaseReady > 0) lines.push(`- Release ready: ${ds.releaseReady}`)
+  lines.push('')
+  return lines
+}
 
+function explainSuggestedNextStepsSection(exp: ProjectExplanation): string[] {
   // Suggested Next Steps (VS-079): in a delivery phase, lead with the state-aware primary step and its
   // parallel (secondary) recommendations; otherwise fall back to the early-phase guidance list.
   const rec = exp.nextStepRecommendation
@@ -887,16 +922,18 @@ export function renderExplanationHuman(exp: ProjectExplanation): string {
     secondary.length > 0 || /Delivery|Active|Maintenance/.test(rec.phase)
       ? [rec.label, ...secondary.map((s) => s.label)]
       : exp.suggestedNextSteps
-  if (steps.length > 0) {
-    lines.push('## Suggested Next Steps')
-    steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`))
-    lines.push('')
-  }
+  if (steps.length === 0) return []
+  const lines: string[] = ['## Suggested Next Steps']
+  steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`))
+  lines.push('')
+  return lines
+}
 
+function explainReadinessSection(exp: ProjectExplanation): string[] {
   // Project Readiness (VS-072.1): where the project sits in the Kaddo cycle + the single next step.
   const r = exp.readiness
   const s = r.signals
-  lines.push('## Project Readiness')
+  const lines: string[] = ['## Project Readiness']
   lines.push(`- overall: ${r.overall}`)
   if (r.overall !== 'not-initialized' && r.overall !== 'not-applicable' && r.overall !== 'legacy-project') {
     lines.push(`- bootstrap baseline: ${s.bootstrap_baseline}`)
@@ -937,12 +974,15 @@ export function renderExplanationHuman(exp: ProjectExplanation): string {
   lines.push('### Recommended next step')
   lines.push(r.recommended_next_step.label)
   lines.push('')
+  return lines
+}
 
+function explainTechKnowledgeSection(exp: ProjectExplanation): string[] {
   // Tech Knowledge (VS-075.2): core artifacts vs decisions vs discovery notes.
   const td = exp.techDecisions
   const tk = exp.techKnowledge
   const mark = (b: boolean) => (b ? '✓' : '✗')
-  lines.push('## Tech Knowledge')
+  const lines: string[] = ['## Tech Knowledge']
   lines.push('Core:')
   lines.push(`- ${mark(tk.core.currentState)} current-state.md`)
   lines.push(`- ${mark(tk.core.codebase)} codebase.md`)
@@ -960,79 +1000,117 @@ export function renderExplanationHuman(exp: ProjectExplanation): string {
     lines.push('Tech discovery files are in the legacy `knowledge/tech/` root. Suggested cleanup: run `kaddo tech organize`.')
     lines.push('')
   }
+  return lines
+}
 
+function explainRoadmapStatusSection(exp: ProjectExplanation): string[] {
   // Roadmap Status (VS-077.1): separate initiatives from Work Item candidates and materialization.
-  if (exp.roadmap.present) {
-    lines.push('## Roadmap Status')
-    lines.push(`- Initiatives: ${exp.roadmap.initiatives}`)
-    lines.push(`- Work Item candidates: ${exp.roadmap.work_item_candidates}`)
-    lines.push(`- Materialized Work Items: ${exp.roadmap.materialized_work_items}`)
-    lines.push(`- Remaining Work Item candidates: ${exp.roadmap.remaining_work_item_candidates}`)
-    lines.push('')
-  }
+  if (!exp.roadmap.present) return []
+  return [
+    '## Roadmap Status',
+    `- Initiatives: ${exp.roadmap.initiatives}`,
+    `- Work Item candidates: ${exp.roadmap.work_item_candidates}`,
+    `- Materialized Work Items: ${exp.roadmap.materialized_work_items}`,
+    `- Remaining Work Item candidates: ${exp.roadmap.remaining_work_item_candidates}`,
+    '',
+  ]
+}
 
+function explainRoadmapQualitySection(exp: ProjectExplanation): string[] {
   // Roadmap Quality (VS-077 / VS-077.1): grade initiatives and Work Item candidates separately.
   const rq = exp.roadmapQuality
   const rqi = rq.initiatives
   const rqw = rq.work_item_candidates
-  if (rqi.total > 0 || rqw.total > 0) {
-    lines.push('## Roadmap Quality')
-    if (rqi.total > 0) {
-      lines.push('Initiatives:')
-      lines.push(`- Candidates evaluated: ${rqi.total}`)
-      lines.push(`- Grounded: ${rqi.grounded}/${rqi.total}`)
-      lines.push(`- With related domain: ${rqi.with_related_domain}/${rqi.total}`)
-      lines.push(`- With related capability: ${rqi.with_related_capability}/${rqi.total}`)
-      lines.push(`- With source signals: ${rqi.with_source_signals}/${rqi.total}`)
-    }
-    if (rqw.total > 0) {
-      lines.push('')
-      lines.push('Work Item Candidates:')
-      lines.push(`- Candidates: ${rqw.total}`)
-      lines.push(`- With source initiative: ${rqw.with_source_initiative}/${rqw.total}`)
-      lines.push(`- With related domain: ${rqw.with_related_domain}/${rqw.total}`)
-      lines.push(`- With related capability: ${rqw.with_related_capability}/${rqw.total}`)
-    }
-    if (rqi.needs_refinement) {
-      lines.push('')
-      lines.push('Roadmap quality: needs refinement.')
-      lines.push('Suggested: use roadmap-agent to add domain / capability / source signals.')
-    } else if (rqw.total > 0) {
-      lines.push('')
-      lines.push('Work Item candidate quality: good.')
-    }
-    lines.push('')
+  if (!(rqi.total > 0 || rqw.total > 0)) return []
+  const lines: string[] = ['## Roadmap Quality']
+  if (rqi.total > 0) {
+    lines.push('Initiatives:')
+    lines.push(`- Candidates evaluated: ${rqi.total}`)
+    lines.push(`- Grounded: ${rqi.grounded}/${rqi.total}`)
+    lines.push(`- With related domain: ${rqi.with_related_domain}/${rqi.total}`)
+    lines.push(`- With related capability: ${rqi.with_related_capability}/${rqi.total}`)
+    lines.push(`- With source signals: ${rqi.with_source_signals}/${rqi.total}`)
   }
+  if (rqw.total > 0) {
+    lines.push('')
+    lines.push('Work Item Candidates:')
+    lines.push(`- Candidates: ${rqw.total}`)
+    lines.push(`- With source initiative: ${rqw.with_source_initiative}/${rqw.total}`)
+    lines.push(`- With related domain: ${rqw.with_related_domain}/${rqw.total}`)
+    lines.push(`- With related capability: ${rqw.with_related_capability}/${rqw.total}`)
+  }
+  if (rqi.needs_refinement) {
+    lines.push('')
+    lines.push('Roadmap quality: needs refinement.')
+    lines.push('Suggested: use roadmap-agent to add domain / capability / source signals.')
+  } else if (rqw.total > 0) {
+    lines.push('')
+    lines.push('Work Item candidate quality: good.')
+  }
+  lines.push('')
+  return lines
+}
 
+function explainInstalledAssetsSection(exp: ProjectExplanation): string[] {
   // Installed Assets (VS-074.2): agent/skill version alignment with the current package.
   const ia = exp.installedAssets
   const agentsInstalled = ia.agents.total - ia.agents.missing
   const skillsInstalled = ia.skills.total - ia.skills.missing
-  if (agentsInstalled > 0 || skillsInstalled > 0) {
-    const issues = (s: typeof ia.agents) =>
-      [s.outdated ? `${s.outdated} outdated` : '', s.unknown_version ? `${s.unknown_version} unknown-version` : '', s.modified ? `${s.modified} modified` : '']
-        .filter(Boolean)
-        .join(', ')
-    lines.push('## Installed Assets')
-    lines.push(`- CLI version: ${ia.version}`)
-    lines.push(`- Agents: ${agentsInstalled} installed${issues(ia.agents) ? ` (${issues(ia.agents)})` : ''}`)
-    lines.push(`- Skills: ${skillsInstalled} installed${issues(ia.skills) ? ` (${issues(ia.skills)})` : ''}`)
-    if (ia.agents.outdated + ia.agents.unknown_version + ia.skills.outdated + ia.skills.unknown_version > 0) {
-      lines.push('')
-      lines.push('Suggested: run `kaddo agents status` and `kaddo skills status`.')
-    }
+  if (!(agentsInstalled > 0 || skillsInstalled > 0)) return []
+  const issues = (s: typeof ia.agents) =>
+    [s.outdated ? `${s.outdated} outdated` : '', s.unknown_version ? `${s.unknown_version} unknown-version` : '', s.modified ? `${s.modified} modified` : '']
+      .filter(Boolean)
+      .join(', ')
+  const lines: string[] = ['## Installed Assets']
+  lines.push(`- CLI version: ${ia.version}`)
+  lines.push(`- Agents: ${agentsInstalled} installed${issues(ia.agents) ? ` (${issues(ia.agents)})` : ''}`)
+  lines.push(`- Skills: ${skillsInstalled} installed${issues(ia.skills) ? ` (${issues(ia.skills)})` : ''}`)
+  if (ia.agents.outdated + ia.agents.unknown_version + ia.skills.outdated + ia.skills.unknown_version > 0) {
     lines.push('')
+    lines.push('Suggested: run `kaddo agents status` and `kaddo skills status`.')
   }
+  lines.push('')
+  return lines
+}
 
+function explainMetadataHealthSection(exp: ProjectExplanation): string[] {
   // Metadata health (VS-084).
-  if (exp.metadataHealth.findings.length > 0) {
-    lines.push('## Metadata Health')
-    for (const f of exp.metadataHealth.findings) {
-      lines.push(`- \`${f.file}\`: ${f.detail}`)
-    }
-    lines.push('')
+  if (exp.metadataHealth.findings.length === 0) return []
+  const lines: string[] = ['## Metadata Health']
+  for (const f of exp.metadataHealth.findings) {
+    lines.push(`- \`${f.file}\`: ${f.detail}`)
   }
+  lines.push('')
+  return lines
+}
 
+export function renderExplanationHuman(exp: ProjectExplanation): string {
+  const lines: string[] = [
+    ...explainProjectSection(exp),
+    ...explainStackSection(exp),
+    ...explainScanSignalsSection(exp),
+    ...explainKnowledgeStatusSection(exp),
+    ...explainWorkItemsSection(exp),
+    ...explainInProgressSection(exp),
+    ...explainImplementationEvidenceSection(exp),
+    ...explainScopeCoverageSection(exp),
+    ...explainDomainsSection(exp),
+    ...explainModulesSection(exp),
+    ...explainCapsulesSection(exp),
+    ...explainGraphSection(exp),
+    ...explainSkillsSection(exp),
+    ...explainMissingKnowledgeSection(exp),
+    ...explainDuplicatesSection(exp),
+    ...explainPhaseSection(exp),
+    ...explainDeliverySummarySection(exp),
+    ...explainSuggestedNextStepsSection(exp),
+    ...explainReadinessSection(exp),
+    ...explainTechKnowledgeSection(exp),
+    ...explainRoadmapStatusSection(exp),
+    ...explainRoadmapQualitySection(exp),
+    ...explainInstalledAssetsSection(exp),
+    ...explainMetadataHealthSection(exp),
+  ]
   return lines.join('\n').trimEnd() + '\n'
 }
 
