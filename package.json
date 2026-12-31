@@ -9,6 +9,7 @@
     "npm-readme:check": "node scripts/sync-npm-readme.mjs --check",
     "build": "pnpm -r build",
     "test": "vitest run --config vitest.config.ts",
+    "test:coverage": "vitest run --coverage --config vitest.config.ts",
     "test:watch": "vitest",
     "lint": "eslint packages --ext .ts",
     "format": "prettier --write packages"
@@ -19,6 +20,7 @@
     "eslint": "^8.57.0",
     "prettier": "^3.2.5",
     "typescript": "^5.4.5",
-    "vitest": "^1.6.0"
+    "vitest": "^1.6.0",
+    "@vitest/coverage-v8": "^1.6.0"
   }
 }

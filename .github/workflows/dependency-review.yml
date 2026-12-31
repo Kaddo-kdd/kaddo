@@ -1,0 +1,22 @@
+name: Dependency Review
+
+# Blocks PRs that introduce dependencies with known high/critical vulnerabilities
+# or disallowed licenses. Runs only on pull requests (the action diffs the PR).
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependency review
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

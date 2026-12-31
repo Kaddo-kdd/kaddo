@@ -15,5 +15,13 @@ export default defineConfig({
   test: {
     include: ['packages/**/tests/**/*.test.ts', 'apps/**/tests/**/*.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**'],
+    coverage: {
+      // Visibility first: emit lcov (for Sonar/CI import) + a text summary. No thresholds/gate yet.
+      provider: 'v8',
+      reporter: ['text-summary', 'lcov'],
+      reportsDirectory: './coverage',
+      include: ['packages/*/src/**/*.{ts,tsx}'],
+      exclude: ['**/*.d.ts', '**/tests/**', '**/dist/**'],
+    },
   },
 })

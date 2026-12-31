@@ -9,6 +9,9 @@ test-results/
 playwright-report/
 .playwright/
 
+# Test coverage output
+coverage/
+
 # Local MCP client config (contains an absolute, machine-specific cwd)
 .mcp.json
 
