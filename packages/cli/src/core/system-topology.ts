@@ -113,9 +113,9 @@ export function parseTopologyContent(raw: string, dir: string): { entities: Syst
       return false
     })
     const prov = e.provenance
-    const provOrigin = typeof prov === 'string' ? prov
-      : prov && typeof prov === 'object' && typeof (prov as Record<string, unknown>).origin === 'string' ? String((prov as Record<string, unknown>).origin)
-        : undefined
+    let provOrigin: string | undefined
+    if (typeof prov === 'string') provOrigin = prov
+    else if (prov && typeof prov === 'object' && typeof (prov as Record<string, unknown>).origin === 'string') provOrigin = String((prov as Record<string, unknown>).origin)
     const provenance = provOrigin && PROVENANCE.has(provOrigin) ? provOrigin : undefined
     const evidence = strList(e.evidence ?? (prov && typeof prov === 'object' ? (prov as Record<string, unknown>).evidence_refs : undefined)).filter(isRelative)
 
@@ -141,8 +141,12 @@ export function parseTopologyContent(raw: string, dir: string): { entities: Syst
   for (const raw of rawRels) {
     if (!raw || typeof raw !== 'object') continue
     const r = raw as Record<string, unknown>
-    const from = typeof r.from === 'string' ? r.from.trim() : typeof r.source === 'string' ? r.source.trim() : ''
-    const to = typeof r.to === 'string' ? r.to.trim() : typeof r.target === 'string' ? r.target.trim() : ''
+    let from = ''
+    if (typeof r.from === 'string') from = r.from.trim()
+    else if (typeof r.source === 'string') from = r.source.trim()
+    let to = ''
+    if (typeof r.to === 'string') to = r.to.trim()
+    else if (typeof r.target === 'string') to = r.target.trim()
     const type = typeof r.type === 'string' ? r.type.trim() : ''
     if (!from || !to || !type) { findings.push({ level: 'warning', message: 'A topology relationship is missing from/to/type and was skipped.' }); continue }
     if (!TECHNICAL_RELATIONSHIP_TYPES.has(type)) { findings.push({ level: 'warning', message: `Relationship type "${type}" is not recognized and was skipped.` }); continue }

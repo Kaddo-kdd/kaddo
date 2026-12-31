@@ -410,12 +410,11 @@ export async function runModulesDiscover(opts: { apply?: boolean } = {}): Promis
   console.log('')
 
   for (const d of discovered) {
-    const icon =
-      d.status === 'configured' ? '✓' :
-      d.status === 'not_configured' ? '○' :
-      d.status === 'foreign_system' ? '!' :
-      d.status === 'duplicate' ? '!' :
-      '✗'
+    let icon = '✗'
+    if (d.status === 'configured') icon = '✓'
+    else if (d.status === 'not_configured') icon = '○'
+    else if (d.status === 'foreign_system') icon = '!'
+    else if (d.status === 'duplicate') icon = '!'
     console.log(`${icon} ${d.id}`)
     console.log(`  ${d.path}`)
     console.log(`  status: ${d.status}`)

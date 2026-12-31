@@ -38,7 +38,9 @@ export function runOkfValidate(location: string | undefined, opts: { json?: bool
   if (res.findings.length > 0) {
     console.log('')
     for (const f of res.findings) {
-      const icon = f.level === 'conformance' ? '✗' : f.level === 'warning' ? '!' : '·'
+      let icon = '·'
+  if (f.level === 'conformance') icon = '✗'
+  else if (f.level === 'warning') icon = '!'
       console.log(`  ${icon} [${f.level}] ${f.file ? f.file + ': ' : ''}${f.message}`)
     }
   }

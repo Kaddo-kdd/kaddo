@@ -81,6 +81,13 @@ function isUseful(q: ArtifactQuality): boolean {
   return q === 'useful'
 }
 
+// Shared step-status mapping: useful -> done, missing -> pending, otherwise warning.
+function stepStatus(q: ArtifactQuality): 'done' | 'pending' | 'warning' {
+  if (isUseful(q)) return 'done'
+  if (q === 'missing') return 'pending'
+  return 'warning'
+}
+
 // --- Step evaluators ---
 
 const enableKaddo: StepDef = {
@@ -116,7 +123,7 @@ const defineBusiness: StepDef = {
   id: 'define-business',
   label: 'Define business context',
   evaluate: (ctx) => ({
-    status: isUseful(ctx.qBusiness) ? 'done' : (ctx.qBusiness === 'missing' ? 'pending' : 'warning'),
+    status: stepStatus(ctx.qBusiness),
     evidence: isUseful(ctx.qBusiness) ? ['knowledge/business/business.md'] : undefined,
     reason: ctx.qBusiness === 'placeholder' ? 'Business context is still a bootstrap placeholder.' : undefined,
     agent: isUseful(ctx.qBusiness) ? undefined : 'business-agent',
@@ -127,7 +134,7 @@ const defineProduct: StepDef = {
   id: 'define-product',
   label: 'Define product context',
   evaluate: (ctx) => ({
-    status: isUseful(ctx.qProduct) ? 'done' : (ctx.qProduct === 'missing' ? 'pending' : 'warning'),
+    status: stepStatus(ctx.qProduct),
     evidence: isUseful(ctx.qProduct) ? ['knowledge/product/product.md'] : undefined,
     agent: isUseful(ctx.qProduct) ? undefined : 'capability-agent',
   }),
@@ -137,7 +144,7 @@ const discoverCapabilities: StepDef = {
   id: 'discover-capabilities',
   label: 'Discover capabilities',
   evaluate: (ctx) => ({
-    status: isUseful(ctx.qCapabilities) ? 'done' : (ctx.qCapabilities === 'missing' ? 'pending' : 'warning'),
+    status: stepStatus(ctx.qCapabilities),
     evidence: isUseful(ctx.qCapabilities) ? ['knowledge/product/capabilities.md'] : undefined,
     agent: isUseful(ctx.qCapabilities) ? undefined : 'capability-agent',
   }),
@@ -315,7 +322,9 @@ const refineModuleContext: StepDef = {
   evaluate: (ctx) => {
     const newPath = join(ctx.dir, 'knowledge/tech/module/module-context.md')
     const legacyPath = join(ctx.dir, 'knowledge/module/module-context.md')
-    const mcPath = exists(newPath) ? 'knowledge/tech/module/module-context.md' : (exists(legacyPath) ? 'knowledge/module/module-context.md' : null)
+    let mcPath: string | null = null
+    if (exists(newPath)) mcPath = 'knowledge/tech/module/module-context.md'
+    else if (exists(legacyPath)) mcPath = 'knowledge/module/module-context.md'
     if (!mcPath) return { status: 'pending', agent: 'module-context-agent', skill: 'module-context-refinement' }
     const q = analyzeKnowledgeArtifact(ctx.dir, mcPath)
     if (q === 'useful') return { status: 'done', evidence: [mcPath] }
@@ -359,7 +368,9 @@ const readyForCoreOrchestration: StepDef = {
   evaluate: (ctx) => {
     const newPath = join(ctx.dir, 'knowledge/tech/module/module-context.md')
     const legacyPath = join(ctx.dir, 'knowledge/module/module-context.md')
-    const mcPath = exists(newPath) ? 'knowledge/tech/module/module-context.md' : (exists(legacyPath) ? 'knowledge/module/module-context.md' : null)
+    let mcPath: string | null = null
+    if (exists(newPath)) mcPath = 'knowledge/tech/module/module-context.md'
+    else if (exists(legacyPath)) mcPath = 'knowledge/module/module-context.md'
     const mcUseful = mcPath ? analyzeKnowledgeArtifact(ctx.dir, mcPath) === 'useful' : false
     const allDone = mcUseful && isUseful(ctx.qCurrentState) && isUseful(ctx.qCodebase)
     return { status: allDone ? 'done' : 'pending', reason: allDone ? undefined : 'Module knowledge is not yet complete.' }
@@ -609,7 +620,10 @@ function mapNextStepId(id: string): string {
 export function buildProjectRoute(dir: string): ProjectRoute {
   const config = loadConfig(dir)
   const state: ProjectState = config?.project.state ?? 'pre-ai'
-  const defs = config && projectMode(config) === 'poc' ? POC_STEPS : (config && isModule(config) ? MODULE_STEPS : stepsForState(state))
+  let defs: StepDef[]
+  if (config && projectMode(config) === 'poc') defs = POC_STEPS
+  else if (config && isModule(config)) defs = MODULE_STEPS
+  else defs = stepsForState(state)
   const ctx = buildRouteContext(dir)
 
   const steps: RouteStep[] = defs.map((d) => {

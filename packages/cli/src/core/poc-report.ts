@@ -103,7 +103,9 @@ export function buildPocReportContext(dir: string): PocReportContext {
   }
   sources.sort((a, b) => a.path.localeCompare(b.path))
   const sourceFingerprint = sha(sources.map((item) => `${item.path}\0${item.digest}`).join('\n'))
-  const status: PocReportStatus = !latestReport ? 'missing' : latestReport.sourceFingerprint === sourceFingerprint ? 'current' : 'stale'
+  let status: PocReportStatus = 'stale'
+  if (!latestReport) status = 'missing'
+  else if (latestReport.sourceFingerprint === sourceFingerprint) status = 'current'
   const currentManifest = Object.fromEntries(sources.map((item) => [item.path, item.digest]))
   const changesSinceLatest = status === 'stale'
     ? [...new Set([...Object.keys(currentManifest), ...Object.keys(latestReport?.sourceManifest ?? {})])]

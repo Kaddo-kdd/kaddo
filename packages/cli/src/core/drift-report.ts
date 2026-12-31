@@ -98,6 +98,26 @@ export function buildDriftReport(dir: string, now: Date = new Date()): DriftRepo
     actions.push('Run `kaddo guard --record` before important commits.', 'Use this report to calibrate estimated drift-prevention savings.')
   }
 
+  let depClassification: EvidenceItem['classification'] = 'observed'
+  if (plans.length === 0) depClassification = 'not_applicable'
+  else if (plansWithTargets.length === 0) depClassification = 'unknown'
+  else if (deprecationFindings.length === 0) depClassification = 'derived'
+  let depReason = `${deprecationFindings.length} deterministic deprecation consistency finding(s) were detected.`
+  if (plans.length === 0) depReason = 'No deprecation plans exist in this project.'
+  else if (plansWithTargets.length === 0) depReason = `${plansWithoutTargets.length} plan(s) have no targets, so target consistency was not evaluated.`
+  else if (deprecationFindings.length === 0)
+    depReason = `${plansWithTargets.length} plan(s) with targets passed deterministic target consistency checks; ${plansWithoutTargets.length} plan(s) remain unevaluated because they have no targets.`
+  let topoClassification: EvidenceItem['classification'] = 'observed'
+  if (topology === null) topoClassification = 'unknown'
+  else if (topologyHints === 0) topoClassification = 'derived'
+  let topoReason = `The in-memory topology has ${topologyHints} open deterministic hint(s).`
+  if (topology === null) topoReason = 'No project configuration is available to construct the topology.'
+  else if (topologyHints === 0) topoReason = `The in-memory topology has ${topology.nodes.length} node(s) and no open deterministic hints.`
+  let depTargetChecks: 'not_applicable' | 'not_evaluated' | 'passed' | 'findings_detected' = 'findings_detected'
+  if (plans.length === 0) depTargetChecks = 'not_applicable'
+  else if (plansWithTargets.length === 0) depTargetChecks = 'not_evaluated'
+  else if (deprecationFindings.length === 0) depTargetChecks = 'passed'
+
   return {
     generated_at: now.toISOString(),
     project,
@@ -105,12 +125,12 @@ export function buildDriftReport(dir: string, now: Date = new Date()): DriftRepo
     consistency_evidence: [
       { id: 'guard-current-consistency', label: 'Current Guard consistency', classification: h.available ? 'observed' : 'unknown', reason: h.available ? `${h.total_runs} recorded Guard run(s) provide deterministic consistency evidence.` : 'No recorded Guard history is available.' },
       { id: 'lifecycle-consistency', label: 'Lifecycle evidence consistency', classification: verificationEvidence.length > 0 ? 'observed' : 'unknown', reason: verificationEvidence.length > 0 ? `${verificationEvidence.length} Work Item(s) persist an implementation validation status.` : 'No persisted Work Item validation status is available.' },
-      { id: 'deprecation-consistency', label: 'Deprecation consistency', classification: plans.length === 0 ? 'not_applicable' : plansWithTargets.length === 0 ? 'unknown' : deprecationFindings.length === 0 ? 'derived' : 'observed', reason: plans.length === 0 ? 'No deprecation plans exist in this project.' : plansWithTargets.length === 0 ? `${plansWithoutTargets.length} plan(s) have no targets, so target consistency was not evaluated.` : deprecationFindings.length === 0 ? `${plansWithTargets.length} plan(s) with targets passed deterministic target consistency checks; ${plansWithoutTargets.length} plan(s) remain unevaluated because they have no targets.` : `${deprecationFindings.length} deterministic deprecation consistency finding(s) were detected.` },
-      { id: 'topology-consistency', label: 'Knowledge topology consistency', classification: topology === null ? 'unknown' : topologyHints === 0 ? 'derived' : 'observed', reason: topology === null ? 'No project configuration is available to construct the topology.' : topologyHints === 0 ? `The in-memory topology has ${topology.nodes.length} node(s) and no open deterministic hints.` : `The in-memory topology has ${topologyHints} open deterministic hint(s).` },
+      { id: 'deprecation-consistency', label: 'Deprecation consistency', classification: depClassification, reason: depReason },
+      { id: 'topology-consistency', label: 'Knowledge topology consistency', classification: topoClassification, reason: topoReason },
     ],
     current_consistency_findings: currentConsistencyFindings,
     structural_consistency: {
-      deprecation_target_checks: plans.length === 0 ? 'not_applicable' : plansWithTargets.length === 0 ? 'not_evaluated' : deprecationFindings.length === 0 ? 'passed' : 'findings_detected',
+      deprecation_target_checks: depTargetChecks,
       plans_discovered: plans.length,
       plans_without_targets: plansWithoutTargets.length,
       plans_with_targets_evaluated: plansWithTargets.length,

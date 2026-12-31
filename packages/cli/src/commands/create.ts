@@ -300,9 +300,14 @@ export async function runCreate(type: string, opts: CreateOptions = {}): Promise
 
   ensureWorkItemsDir(dir)
 
+  let titleExample = 'Explore caching strategies for API responses'
+  if (workItemType === 'feature') titleExample = 'Add email verification to checkout'
+  else if (workItemType === 'hotfix') titleExample = 'Fix null pointer in payment handler'
+  else if (workItemType === 'bugfix') titleExample = 'Fix broken pagination on orders list'
+  else if (workItemType === 'chore') titleExample = 'Configure Vitest and CI pipeline'
   const title = await text({
     message: 'Title for this work item',
-    placeholder: `e.g. ${workItemType === 'feature' ? 'Add email verification to checkout' : workItemType === 'hotfix' ? 'Fix null pointer in payment handler' : workItemType === 'bugfix' ? 'Fix broken pagination on orders list' : workItemType === 'chore' ? 'Configure Vitest and CI pipeline' : 'Explore caching strategies for API responses'}`,
+    placeholder: `e.g. ${titleExample}`,
     validate: (v) => (v.trim().length === 0 ? 'Title is required.' : undefined),
   })
 
@@ -480,8 +485,9 @@ function buildRoadmapBody(
   sections.push(`# ${title}\n`, `> Type: ${type} · Level: ${level}\n`)
 
   // Source traceability (VS-078): show initiative + work item candidate + related domain/capabilities.
+  const initiativeTitleSuffix = candidate.initiative?.title ? ' — ' + candidate.initiative.title : ''
   const initiativeLabel = candidate.initiative
-    ? `${candidate.initiative.id ?? ''}${candidate.initiative.title ? (' — ' + (candidate.initiative.title)) : ''}`.trim()
+    ? `${candidate.initiative.id ?? ''}${initiativeTitleSuffix}`.trim()
     : 'unknown'
   const relatedCapabilities = normalizeCapabilityList(candidate.relatedCapabilities)
   const sourceLines = [

@@ -192,7 +192,11 @@ function renderList(items: string[]): string {
 function renderCriteria(items: WorkItemCriterionInput[]): string {
   return items
     .filter((c) => c.text.trim())
-    .map((c) => (c.checked === true ? `- [x] ${c.text.trim()}` : c.checked === false ? `- [ ] ${c.text.trim()}` : `- ${c.text.trim()}`))
+    .map((c) => {
+      if (c.checked === true) return `- [x] ${c.text.trim()}`
+      if (c.checked === false) return `- [ ] ${c.text.trim()}`
+      return `- ${c.text.trim()}`
+    })
     .join('\n')
 }
 
@@ -503,15 +507,15 @@ export function createWorkItem(
   const answers = opts.answers ?? {}
   const hasAnswers = Object.values(answers).some((v) => v?.trim())
   const providedBody = opts.body?.trim()
-  const body = providedBody
-    ? ensureH1(providedBody, title)
-    : hasAnswers
-      ? captureBody(title, type, answers)
-      : freshBody({
-          title, type, summary,
-          scopeUnknowns: [], affectedModules: [], moduleCoverage: [], impactAnalysis: [],
-          acceptanceCriteria: [], decisions: [], relatedKnowledge: [], scopeConfidence: null,
-        })
+  let body: string
+  if (providedBody) body = ensureH1(providedBody, title)
+  else if (hasAnswers) body = captureBody(title, type, answers)
+  else
+    body = freshBody({
+      title, type, summary,
+      scopeUnknowns: [], affectedModules: [], moduleCoverage: [], impactAnalysis: [],
+      acceptanceCriteria: [], decisions: [], relatedKnowledge: [], scopeConfidence: null,
+    })
   const relPath = `${WORK_ITEMS_DIR}/draft/${id}-${slugify(title)}.md`
   const filePath = join(dir, relPath)
   if (exists(filePath)) throw new WorkItemWriteError('INVALID_INPUT', `Work Item file already exists: ${relPath}`)
@@ -552,7 +556,9 @@ export function completeWorkItem(dir: string, id: string, learning: string, tele
   const targetPath = join(dir, `${WORK_ITEMS_DIR}/completed/${path.basename(filePath)}`)
   atomicWrite(targetPath, nextRaw)
   if (path.resolve(targetPath) !== path.resolve(filePath)) fs.rmSync(filePath, { force: true })
-  const type = typeof nextData.work_type === 'string' ? nextData.work_type : typeof nextData.type === 'string' ? nextData.type : undefined
+  let type: string | undefined
+  if (typeof nextData.work_type === 'string') type = nextData.work_type
+  else if (typeof nextData.type === 'string') type = nextData.type
   const level = typeof nextData.knowledge_level === 'string' ? nextData.knowledge_level : undefined
   if (type && level) void emit(dir, 'work_item_completed', telemetrySource, { workItemIdAnon: ensureWorkItemTelemetryId(dir, id), workItemType: type, knowledgeLevel: level })
   return { path: targetPath }
@@ -683,8 +689,11 @@ export function validateWorkItem(dir: string, id: string): ValidationResult {
   const entityById = new Map(topology.entities.map((e) => [e.id, e]))
   const fm = data as Record<string, unknown>
   // Accept a bare id or an object carrying explainability (VS-101.1).
-  const idOf = (raw: unknown): string =>
-    typeof raw === 'string' ? raw : raw && typeof raw === 'object' ? String((raw as Record<string, unknown>).id ?? '') : ''
+  const idOf = (raw: unknown): string => {
+    if (typeof raw === 'string') return raw
+    if (raw && typeof raw === 'object') return String((raw as Record<string, unknown>).id ?? '')
+    return ''
+  }
   const affectedEntities = Array.isArray(fm.affected_system_entities)
     ? fm.affected_system_entities.map(idOf).filter(Boolean)
     : []

@@ -11,7 +11,9 @@ export function runSavings(opts: SavingsOpts = {}): void {
   const dir = cwd()
   requireConfig(dir)
 
-  const scope = opts.scope === 'active' ? 'active' : opts.scope === 'all' ? 'all' : undefined
+  let scope: 'active' | 'all' | undefined
+  if (opts.scope === 'active') scope = 'active'
+  else if (opts.scope === 'all') scope = 'all'
   const report = buildSavingsReport(dir, { scope })
   const content = opts.json ? serializeSavingsJson(report) : renderSavingsMarkdown(report)
 

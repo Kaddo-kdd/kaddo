@@ -6,13 +6,20 @@ export async function getWorkItemCollaborationTool(root: string, id: string): Pr
   try {
     return { ok: true, data: await getWorkItemCollaboration(root, id) }
   } catch (err) {
-    return { ok: false, message: err instanceof WorkItemNotFoundError ? err.message : (err instanceof Error ? err.message : String(err)) }
+    let message: string
+    if (err instanceof WorkItemNotFoundError) message = err.message
+    else if (err instanceof Error) message = err.message
+    else message = String(err)
+    return { ok: false, message }
   }
 }
 
 export async function getPlanningCollaborationTool(root: string, kind: 'initiative' | 'epic' | 'plan', id: string): Promise<ToolResult> {
   try {
-    const read = kind === 'initiative' ? getInitiativeCollaboration : kind === 'epic' ? getEpicCollaboration : getPlanCollaboration
-    return { ok: true, data: await read(root, id) }
+    let data
+    if (kind === 'initiative') data = await getInitiativeCollaboration(root, id)
+    else if (kind === 'epic') data = await getEpicCollaboration(root, id)
+    else data = await getPlanCollaboration(root, id)
+    return { ok: true, data }
   } catch (err) { return { ok: false, message: err instanceof Error ? err.message : String(err) } }
 }

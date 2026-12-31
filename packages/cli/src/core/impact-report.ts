@@ -300,16 +300,16 @@ export function buildImpactReport(
   if (deliveryTraceable) { ctxScore++; ctxReasons.push('Delivery is traceable.') }
   if (exp.knowledge.hasContextPack) { ctxScore++; ctxReasons.push('Context pack is available.') }
   if (g.available && g.quality !== 'empty') { ctxScore++; ctxReasons.push(`Graph quality is ${g.quality}.`) }
-  const ctxLevel: Level = ctxScore >= 6 ? 'Very High' : ctxScore >= 4 ? 'High' : ctxScore >= 2 ? 'Medium' : 'Low'
+  let ctxLevel: Level = 'Low'
+  if (ctxScore >= 6) ctxLevel = 'Very High'
+  else if (ctxScore >= 4) ctxLevel = 'High'
+  else if (ctxScore >= 2) ctxLevel = 'Medium'
 
   // --- Impact signals ---
   const ambiguityRatio = total > 0 ? (withAcceptance + withDoD + withSource) / (3 * total) : 0
-  const aiReady: Level =
-    exp.knowledge.hasContextPack && g.available && g.quality !== 'empty' && skills.length > 0 && deliveryTraceable
-      ? 'High'
-      : exp.knowledge.hasContextPack && g.available && g.quality !== 'empty'
-        ? 'Medium'
-        : 'Low'
+  let aiReady: Level = 'Low'
+  if (exp.knowledge.hasContextPack && g.available && g.quality !== 'empty' && skills.length > 0 && deliveryTraceable) aiReady = 'High'
+  else if (exp.knowledge.hasContextPack && g.available && g.quality !== 'empty') aiReady = 'Medium'
   const onboarding = levelFromRatio(
     ([layerStatus('Business'), layerStatus('Product'), layerStatus('Tech'), layerStatus('Delivery')].filter((s) => s !== 'Missing').length / 4) *
       (exp.knowledge.hasContextPack ? 1 : 0.6)

@@ -452,18 +452,27 @@ export function buildContextPack(
     missing.push('Tech discovery files are in the legacy `knowledge/tech/` root. Run `kaddo tech organize` to move them to `knowledge/tech/discovery/`.')
   }
   const isBootstrap = nextStepRecommendation.id === 'bootstrap'
+  const phaseAgents = nextStepRecommendation.agent ? [nextStepRecommendation.agent] : phase.recommendedAgents
   const unifiedPhase = {
     ...phase,
     phase: isBootstrap ? 'Setup' : phase.phase,
     reasons: isBootstrap ? ['The knowledge baseline is incomplete.'] : phase.reasons,
     nextStep: nextStepRecommendation.label,
-    recommendedAgents: isBootstrap ? [] : (nextStepRecommendation.agent ? [nextStepRecommendation.agent] : phase.recommendedAgents),
+    recommendedAgents: isBootstrap ? [] : phaseAgents,
     llmInstructions: isBootstrap
       ? ['Run `kaddo bootstrap` before using agent handoff.', 'Do not ask an LLM to generate baseline knowledge until bootstrap files exist.']
       : phase.llmInstructions,
   }
   // State-aware delivery snapshot (VS-079) — the counts behind the next-step recommendation.
   const deliveryState = { ...buildDeliveryState(dir), phase: nextStepRecommendation.phase }
+
+  // Handoff agents (laziness preserved: recommendedAgentsForState only runs when nothing else applies).
+  let handoffAgents: string[] = []
+  if (!isBootstrap) {
+    if (unifiedPhase.recommendedAgents.length > 0) handoffAgents = unifiedPhase.recommendedAgents
+    else if (!moduleRepo) handoffAgents = recommendedAgentsForState(state)
+  }
+  const handoffInstructions = unifiedPhase.llmInstructions.length > 0 ? unifiedPhase.llmInstructions : LLM_INSTRUCTIONS
 
   return {
     version: CONTEXT_PACK_VERSION,
@@ -576,13 +585,11 @@ export function buildContextPack(
     // VS-052/VS-073.2: the handoff is driven by the unified next step, so the pack never contradicts
     // the Current Phase block above it.
     handoff: {
-      recommendedAgents: isBootstrap ? [] : (unifiedPhase.recommendedAgents.length > 0
-        ? unifiedPhase.recommendedAgents
-        : moduleRepo ? [] : recommendedAgentsForState(state)),
+      recommendedAgents: handoffAgents,
       nextSteps: [nextStepRecommendation.label],
       instructions: isBootstrap
         ? ['No agent handoff yet.', 'Run `kaddo bootstrap` first to create the baseline files.']
-        : (unifiedPhase.llmInstructions.length > 0 ? unifiedPhase.llmInstructions : LLM_INSTRUCTIONS),
+        : handoffInstructions,
       operatingRules: OPERATING_RULES,
     },
   }

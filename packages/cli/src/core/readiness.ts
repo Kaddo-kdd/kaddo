@@ -120,7 +120,9 @@ export function buildReadinessReport(dir: string, now: Date = new Date()): Readi
     const qCB = analyzeKnowledgeArtifact(dir, 'knowledge/tech/codebase.md')
     const moduleBaseline = qMC !== 'missing' && qCS !== 'missing' && qCB !== 'missing' ? 'complete' as const : 'incomplete' as const
     const moduleReady = qMC === 'useful' && qCS === 'useful' && qCB === 'useful'
-    const overall: ReadinessStatus = moduleReady ? 'ready-for-core-orchestration' : moduleBaseline === 'incomplete' ? 'bootstrap-incomplete' : 'knowledge-incomplete'
+    let overall: ReadinessStatus = 'knowledge-incomplete'
+  if (moduleReady) overall = 'ready-for-core-orchestration'
+  else if (moduleBaseline === 'incomplete') overall = 'bootstrap-incomplete'
 
     return {
       project_name: config.project.name,

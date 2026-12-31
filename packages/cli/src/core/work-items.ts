@@ -245,7 +245,11 @@ export function getWorkItems(dir: string, filters: WorkItemFilters = {}): WorkIt
 
   // Stable ordering: active work first, then by id.
   items.sort((a, b) => {
-    const rank = (s: LifecycleState) => (isActiveState(s) ? 0 : s === 'completed' ? 1 : 2)
+    const rank = (s: LifecycleState) => {
+      if (isActiveState(s)) return 0
+      if (s === 'completed') return 1
+      return 2
+    }
     const r = rank(a.status) - rank(b.status)
     if (r !== 0) return r
     return a.id.localeCompare(b.id, undefined, { numeric: true })
@@ -329,7 +333,9 @@ function parseGraphReason(v: unknown): SystemImpactGraphReason | null {
 }
 
 function parseExplain(o: Record<string, unknown>): Pick<SystemImpactEntity, 'reason' | 'graphReason' | 'evidenceRefs' | 'evidenceSummary'> {
-  const refs = Array.isArray(o.evidence) ? o.evidence : Array.isArray(o.evidence_refs) ? o.evidence_refs : []
+  let refs: unknown[] = []
+  if (Array.isArray(o.evidence)) refs = o.evidence
+  else if (Array.isArray(o.evidence_refs)) refs = o.evidence_refs
   return {
     reason: typeof o.reason === 'string' && o.reason.trim() ? o.reason.trim() : null,
     graphReason: parseGraphReason(o.graph_reason),
@@ -375,8 +381,9 @@ function parseSystemImpact(dir: string, fm: Record<string, unknown>): {
         .filter((r) => r.id)
     : []
   const graphRevision = typeof fm.graph_revision === 'string' && fm.graph_revision.trim() ? fm.graph_revision.trim() : null
-  const graphCoverage: 'unavailable' | 'partial' | 'available' =
-    topology.entities.length === 0 ? 'unavailable' : topology.relationships.length > 0 ? 'available' : 'partial'
+  let graphCoverage: 'unavailable' | 'partial' | 'available' = 'partial'
+  if (topology.entities.length === 0) graphCoverage = 'unavailable'
+  else if (topology.relationships.length > 0) graphCoverage = 'available'
   return { affectedSystemEntities: affected, reviewedSystemEntities: reviewed, graphRevision, graphCoverage }
 }
 

@@ -90,7 +90,9 @@ function printPluginSignals(signals: PluginSignal[]) {
   if (signals.length === 0) return
   console.log('Plugin signals:')
   for (const s of signals) {
-    const icon = s.severity === 'critical' ? '⚠' : s.severity === 'warn' ? '!' : 'i'
+    let icon = 'i'
+    if (s.severity === 'critical') icon = '⚠'
+    else if (s.severity === 'warn') icon = '!'
     console.log(`  [${s.plugin}] ${icon} ${s.file}`)
     console.log(`    ${s.message}`)
   }
@@ -483,7 +485,9 @@ function printCrossRepoEvidence(
     for (const s of evidenceSummaries) {
       console.log(`  ${s.id}:`)
       for (const f of s.findings) {
-        const icon = f.severity === 'blocking' ? '✗' : f.severity === 'warning' ? '!' : '·'
+        let icon = '·'
+        if (f.severity === 'blocking') icon = '✗'
+        else if (f.severity === 'warning') icon = '!'
         console.log(`    ${icon} ${f.message}`)
       }
     }
@@ -510,7 +514,9 @@ function printScopeCoverage(dir: string, artifacts: ReturnType<typeof discoverKn
   for (const s of scopeSummaries) {
     console.log(`  ${s.id}:`)
     for (const f of s.findings) {
-      const icon = f.severity === 'blocking' ? '✗' : f.severity === 'warning' ? '!' : '·'
+      let icon = '·'
+      if (f.severity === 'blocking') icon = '✗'
+      else if (f.severity === 'warning') icon = '!'
       console.log(`    ${icon} ${f.message}`)
     }
   }
