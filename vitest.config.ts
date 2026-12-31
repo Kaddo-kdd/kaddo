@@ -6,6 +6,11 @@ export default defineConfig({
   // resolve from the repo root). Our tests need no special compiler options.
   esbuild: {
     tsconfigRaw: '{}',
+    // Admin components use the automatic JSX runtime (no `import React`), matching the Vite app
+    // build. esbuild defaults to the classic runtime, which would throw "React is not defined"
+    // whenever a component is actually rendered in a test.
+    jsx: 'automatic',
+    jsxDev: false,
   },
   test: {
     include: ['packages/**/tests/**/*.test.ts', 'apps/**/tests/**/*.test.ts'],
