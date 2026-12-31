@@ -108,7 +108,7 @@ export function buildPocReportContext(dir: string): PocReportContext {
   const changesSinceLatest = status === 'stale'
     ? [...new Set([...Object.keys(currentManifest), ...Object.keys(latestReport?.sourceManifest ?? {})])]
       .filter((path) => currentManifest[path] !== latestReport?.sourceManifest[path])
-      .sort()
+      .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
     : []
   const sourceList = sources.map((item) => `- ${item.path} (${item.kind})`).join('\n') || '- No sources selected.'
   return {

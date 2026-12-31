@@ -299,7 +299,7 @@ function sectionBody(body: string, titles: string[]): string | null {
 }
 
 function stableOpportunityId(category: ConsolidationCategory, sources: string[]): string {
-  const key = [category, ...[...sources].sort()].join('|')
+  const key = [category, ...[...sources].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))].join('|')
   return `${category}:${sha256(key).slice(0, 12)}`
 }
 
@@ -424,7 +424,7 @@ export function buildConsolidationPlan(dir: string, opts: ConsolidationOptions =
     for (let i = 0; i < arts.length; i++) {
       for (let j = i + 1; j < arts.length; j++) {
         if (arts[i].rel === arts[j].rel) continue
-        const key = [arts[i].rel, arts[j].rel].sort().join('||')
+        const key = [arts[i].rel, arts[j].rel].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join('||')
         if (!candidatePairs.has(key)) candidatePairs.set(key, { a: arts[i], b: arts[j] })
       }
     }
@@ -549,7 +549,7 @@ export function buildConsolidationPlan(dir: string, opts: ConsolidationOptions =
   const workItemsEvaluated = scoped.filter(isWorkItem).length
 
   const sourceFiles: ConsolidationSourceFile[] = [...scopedRels]
-    .sort()
+    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
     .map((rel) => ({ path: rel, hash: sha256(readFileSafe(join(dir, rel))) }))
 
   const byCategory = Object.fromEntries(
@@ -565,7 +565,7 @@ export function buildConsolidationPlan(dir: string, opts: ConsolidationOptions =
       layers_evaluated: layersEvaluated,
       artifacts_evaluated: scoped.length,
       work_items_evaluated: workItemsEvaluated,
-      excluded_sources: scope.kind === 'all' ? [] : [...loaded.map((l) => l.rel)].filter((r) => !scopedRels.has(r)).sort(),
+      excluded_sources: scope.kind === 'all' ? [] : [...loaded.map((l) => l.rel)].filter((r) => !scopedRels.has(r)).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
     },
     source_files: sourceFiles,
     opportunities: deduped,

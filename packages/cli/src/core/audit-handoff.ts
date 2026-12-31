@@ -77,8 +77,8 @@ export type ReceiveAgentFindingsResult = {
 function describeScope(scope: AuditScope): string {
   switch (scope.kind) {
     case 'project': return 'the whole project'
-    case 'module': return `modules: ${[...scope.modules].sort().join(', ')}`
-    case 'paths': return `paths: ${[...scope.paths].sort().join(', ')}`
+    case 'module': return `modules: ${[...scope.modules].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`
+    case 'paths': return `paths: ${[...scope.paths].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`
   }
 }
 

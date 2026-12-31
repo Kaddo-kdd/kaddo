@@ -42,5 +42,5 @@ export function buildRegistryInventory(format: 'npm' | 'pnpm', content: string):
     versions.add(version)
     values.set(name, versions)
   }
-  return { packages: Object.fromEntries([...values.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, versions]) => [name, [...versions].sort()])), omitted }
+  return { packages: Object.fromEntries([...values.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, versions]) => [name, [...versions].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))])), omitted }
 }

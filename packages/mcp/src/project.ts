@@ -206,5 +206,5 @@ export function listFiles(root: string, relDir: string, filterExt?: string): str
     }
   }
   walk(absDir)
-  return out.sort()
+  return out.sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
 }

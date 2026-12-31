@@ -40,13 +40,13 @@ export function resolveAuditScope(selection: ScopeSelection, modules: Discovered
   }
 
   if (hasPaths) {
-    const paths = [...new Set(selection.paths!.map((p) => p.replace(/\\/g, '/').trim()).filter(Boolean))].sort()
+    const paths = [...new Set(selection.paths!.map((p) => p.replace(/\\/g, '/').trim()).filter(Boolean))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
     if (!paths.length || paths.some(p => path.posix.isAbsolute(p) || path.win32.isAbsolute(p) || /^[a-zA-Z]:/.test(p) || p.split('/').includes('..') || p.includes('\0'))) throw new Error('Audit paths must be relative and stay within the project.')
     return { kind: 'paths', paths }
   }
 
   if (hasModules) {
-    const valid = modules.map((m) => m.name).sort()
+    const valid = modules.map((m) => m.name).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
     const canonical: string[] = []
     for (const id of selection.modules!) {
       const key = id.trim()
@@ -56,7 +56,7 @@ export function resolveAuditScope(selection: ScopeSelection, modules: Discovered
       }
       canonical.push(match.name)
     }
-    return { kind: 'module', modules: [...new Set(canonical)].sort() }
+    return { kind: 'module', modules: [...new Set(canonical)].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)) }
   }
 
   return { kind: 'project' }

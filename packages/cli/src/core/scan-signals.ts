@@ -496,7 +496,7 @@ function detectEnvironment(dir: string): string[] {
     } catch { /* skip */ }
   }
 
-  return [...varNames].sort()
+  return [...varNames].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
 }
 
 export function buildScanSignals(dir: string, codeDirs: string[], migrationDirs: string[], testDirs: string[], infraFiles: string[]): ScanSignals {

@@ -94,7 +94,7 @@ async function collaborationForWorkItems(dir: string, ids: string[]): Promise<Wo
       linkedCommits,
       relatedBranches,
       unattributedActivityCount: Math.max(0, inspectedCommits - linkedCommits.length),
-      inspectedAt: observations.map((observation) => observation.inspectedAt).sort().at(-1) ?? null,
+      inspectedAt: observations.map((observation) => observation.inspectedAt).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).at(-1) ?? null,
       coverage: { maxCommits: observations[0]?.limit ?? 100, inspectedCommits, note: 'Only the core repository and explicitly mapped module repositories were inspected with read-only Git metadata. File overlap never creates attribution.' },
     },
     }

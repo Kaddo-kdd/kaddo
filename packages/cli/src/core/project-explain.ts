@@ -180,7 +180,7 @@ export function findDuplicateWorkItems(
   const bucket = (key: string, reason: string, pred: (i: typeof items[number]) => boolean) => {
     const matched = items.filter(pred)
     if (matched.length > 1) {
-      const id = `${reason}:${key}:${matched.map((m) => m.id).sort().join(',')}`
+      const id = `${reason}:${key}:${matched.map((m) => m.id).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(',')}`
       if (!seen.has(id)) {
         seen.add(id)
         groups.push({ reason, items: matched.map((m) => ({ id: m.id, title: m.title })) })

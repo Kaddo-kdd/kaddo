@@ -146,7 +146,7 @@ function discoverModules(dir: string, globs: string[], limitations: string[]): D
     return []
   }
   const modules: DiscoveredModule[] = []
-  for (const rel of matches.sort()) {
+  for (const rel of matches.sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) {
     const pkg = readPackageJson(path.join(dir, rel), limitations, `module manifest ${rel}`)
     const relDir = toPosix(path.dirname(rel))
     modules.push({
@@ -161,7 +161,7 @@ function discoverModules(dir: string, globs: string[], limitations: string[]): D
 function depNames(pkg: Record<string, unknown> | null, key: string): string[] {
   const d = pkg?.[key]
   if (!d || typeof d !== 'object') return []
-  return Object.keys(d as Record<string, unknown>).sort()
+  return Object.keys(d as Record<string, unknown>).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
 }
 
 /**
@@ -183,7 +183,7 @@ function detectEcosystems(dir: string, modules: DiscoveredModule[]): string[] {
   }
   inspect(dir)
   for (const m of modules) inspect(path.join(dir, m.path))
-  return [...found].sort()
+  return [...found].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
 }
 
 function detectConfigs(dir: string): DiscoveredConfigs {
@@ -252,7 +252,7 @@ function sortDeep(v: unknown): unknown {
   if (v && typeof v === 'object') {
     const o = v as Record<string, unknown>
     const out: Record<string, unknown> = {}
-    for (const k of Object.keys(o).sort()) out[k] = sortDeep(o[k])
+    for (const k of Object.keys(o).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) out[k] = sortDeep(o[k])
     return out
   }
   return v
