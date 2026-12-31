@@ -1,9 +1,8 @@
-import type { KaddoModule } from './types.js'
+import { defineModule } from './types.js'
 
-export const capabilitiesModule: KaddoModule = {
+export const capabilitiesModule = defineModule({
   name: 'capabilities',
   description: 'Product capabilities — map what the product can do and link it to domains and decisions',
-  configKey: 'module_capabilities',
   dirs: ['knowledge/product/capabilities'],
   files: [
     {
@@ -51,4 +50,4 @@ export const capabilitiesModule: KaddoModule = {
       },
     },
   ],
-}
+})

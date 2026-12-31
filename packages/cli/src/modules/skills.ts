@@ -1,4 +1,4 @@
-import type { KaddoModule, ModuleFile } from './types.js'
+import { defineModule, type ModuleFile } from './types.js'
 import { SKILLS, SKILL_GROUPS, skillInstallPath } from '../skills/skills.js'
 
 const skillsReadme: ModuleFile = {
@@ -30,11 +30,10 @@ const skillFiles: ModuleFile[] = SKILLS.map((s) => ({
   content: s.content,
 }))
 
-export const skillsModule: KaddoModule = {
+export const skillsModule = defineModule({
   name: 'skills',
   description: 'Reusable skills — capabilities shared across agents (adr-writing, work-item-refinement, …)',
-  configKey: 'module_skills',
   dirs: ['knowledge/skills'],
   files: [skillsReadme, ...skillFiles],
   workItemTypes: [],
-}
+})

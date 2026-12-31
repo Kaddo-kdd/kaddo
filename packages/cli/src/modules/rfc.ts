@@ -1,9 +1,8 @@
-import type { KaddoModule } from './types.js'
+import { defineModule } from './types.js'
 
-export const rfcModule: KaddoModule = {
+export const rfcModule = defineModule({
   name: 'rfc',
   description: 'Request for Comments — explore relevant changes before building them',
-  configKey: 'module_rfc',
   dirs: ['knowledge/rfcs'],
   files: [
     {
@@ -50,4 +49,4 @@ export const rfcModule: KaddoModule = {
       },
     },
   ],
-}
+})

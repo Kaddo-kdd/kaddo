@@ -1,9 +1,8 @@
-import type { KaddoModule } from './types.js'
+import { defineModule } from './types.js'
 
-export const legacyModule: KaddoModule = {
+export const legacyModule = defineModule({
   name: 'legacy',
   description: 'Legacy records — document systems with technical debt before modifying them',
-  configKey: 'module_legacy',
   dirs: ['knowledge/legacy'],
   files: [
     {
@@ -50,4 +49,4 @@ export const legacyModule: KaddoModule = {
       },
     },
   ],
-}
+})

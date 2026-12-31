@@ -1,9 +1,8 @@
-import type { KaddoModule } from './types.js'
+import { defineModule } from './types.js'
 
-export const adrModule: KaddoModule = {
+export const adrModule = defineModule({
   name: 'adr',
   description: 'Architectural Decision Records — document decisions when risk justifies it',
-  configKey: 'module_adr',
   dirs: ['knowledge/tech/decisions'],
   files: [
     {
@@ -58,4 +57,4 @@ export const adrModule: KaddoModule = {
       },
     },
   ],
-}
+})

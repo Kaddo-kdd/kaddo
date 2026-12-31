@@ -1,9 +1,8 @@
-import type { KaddoModule } from './types.js'
+import { defineModule } from './types.js'
 
-export const contractsModule: KaddoModule = {
+export const contractsModule = defineModule({
   name: 'contracts',
   description: 'API, event, and integration contracts — document shared interfaces before changing them',
-  configKey: 'module_contracts',
   dirs: ['knowledge/contracts'],
   files: [
     {
@@ -59,4 +58,4 @@ export const contractsModule: KaddoModule = {
       },
     },
   ],
-}
+})
