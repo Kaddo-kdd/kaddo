@@ -44,7 +44,7 @@ function firstParagraph(md: string): string {
   const body = md.replace(/^---\n[\s\S]*?\n---\n/, '')
   for (const block of body.split(/\n\s*\n/)) {
     const t = block.trim()
-    if (t && !t.startsWith('#') && !t.startsWith('>')) return t.replace(/\s+/g, ' ')
+    if (t && !t.startsWith('#') && !t.startsWith('>')) return t.replaceAll(/\s+/g, ' ')
   }
   return ''
 }
@@ -79,7 +79,7 @@ export function buildCapsule(dir: string, config: KaddoConfig): KnowledgeCapsule
   const risksMd = readIf(dir, `${KNOWLEDGE}/legacy/risks.md`)
 
   const adrs = all
-    .filter((a) => a.filePath.replace(/\\/g, '/').includes('/tech/decisions/') && Boolean(a.type))
+    .filter((a) => a.filePath.replaceAll('\\', '/').includes('/tech/decisions/') && Boolean(a.type))
     .map((a) => a.title || a.id)
     .filter(Boolean)
 
@@ -285,7 +285,7 @@ export function parseCapsule(id: string, path: string, md: string): ConsumedCaps
 }
 
 function slugId(s: string): string {
-  return s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'external'
+  return s.trim().toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-+|-+$/g, '') || 'external'
 }
 
 export type AddCapsuleResult = { id: string; destRel: string; entry: ExternalCapsuleEntry; isCapsuleType: boolean }
@@ -303,7 +303,7 @@ export function addExternalCapsule(dir: string, sourceFile: string): AddCapsuleR
   const fallbackName = sourceFile.split(/[\\/]/).pop()?.replace(/\.capsule\.md$/, '') ?? 'external'
   const id = slugId(String(data.system ?? fallbackName))
 
-  const destRel = join('knowledge', 'external', `${id}.capsule.md`).replace(/\\/g, '/')
+  const destRel = join('knowledge', 'external', `${id}.capsule.md`).replaceAll('\\', '/')
   writeFile(join(dir, destRel), raw)
 
   const entry: ExternalCapsuleEntry = {

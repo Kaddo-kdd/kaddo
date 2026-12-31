@@ -74,8 +74,8 @@ export function runKnowledgeConsolidate(opts: ConsolidateOpts = {}): void {
     )
   }
 
-  log.info(`- ${mdRel.replace(/\\/g, '/')}`)
-  log.info(`- ${jsonRel.replace(/\\/g, '/')}`)
+  log.info(`- ${mdRel.replaceAll('\\', '/')}`)
+  log.info(`- ${jsonRel.replaceAll('\\', '/')}`)
 
   printCommandFooter('knowledge consolidate')
   outro('Consolidation Plan ready for review.')

@@ -216,7 +216,7 @@ export function markWorkItemReady(root: string, id: string, confirm?: boolean): 
   data.ready_at = today
   const newContent = matter.stringify(parsed.content, data)
 
-  const posixPath = item.path.replace(/\\/g, '/')
+  const posixPath = item.path.replaceAll('\\', '/')
   let newRelPath = item.path
   if (posixPath.includes('/work-items/draft/')) {
     newRelPath = item.path.replace(/[/\\]draft[/\\]/, '/ready/')

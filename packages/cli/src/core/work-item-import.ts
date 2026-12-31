@@ -194,7 +194,7 @@ function deriveShortSummary(parsed: ParsedContent): string {
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .find((p) => p && !/^#{1,6}\s/.test(p) && !/^>/.test(p) && p !== parsed.title)
-  const base = paragraph ? paragraph.replace(/\s+/g, ' ') : parsed.title
+  const base = paragraph ? paragraph.replaceAll(/\s+/g, ' ') : parsed.title
   return base.length > 280 ? `${base.slice(0, 277).trimEnd()}…` : base
 }
 

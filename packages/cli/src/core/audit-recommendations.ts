@@ -127,12 +127,12 @@ export function renderRemediationRecommendations(result: RemediationRecommendati
   out.push(`# Remediation Recommendations — ${result.auditId}`, '', `- **Status:** ${result.status}${result.coverage.complete ? '' : ' — ⚠️ coverage is incomplete; this is not a clean result'}`, `- **Recommendations:** ${result.recommendations.length}`, '')
   if (result.recommendations.length === 0) {
     out.push('_No findings to turn into recommendations._', '')
-    return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
+    return out.join('\n').replaceAll(/\n{3,}/g, '\n\n').trimEnd() + '\n'
   }
   for (const r of result.recommendations) {
     out.push(`## [${r.priority}] ${r.title} (${r.type})`, '', `- **Finding:** ${r.findingId}`, `- **Priority:** ${r.priority} — ${r.priorityRationale}`, `- **Type:** ${r.type}`, `- **Severity / Confidence:** ${r.severity} / ${r.confidence}`, `- **Category:** ${r.category}`, `- **Impact:** ${r.impact}`, `- **Risk of not acting:** ${r.riskOfNotActing}`, `- **Effort:** ${r.effort}`, `- **Recommendation:** ${r.recommendation}`, `- **Evidence:** ${r.evidence}`, `- **Provenance:** ${r.provenance}`, `- **Approved Work Item links:** ${r.confirmedWorkItems.length ? r.confirmedWorkItems.join(', ') : '—'}`, `- **Suggested Work Items (not materialized):** ${r.suggestedWorkItems.length ? r.suggestedWorkItems.join(', ') : '—'}`, '')
   }
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
+  return out.join('\n').replaceAll(/\n{3,}/g, '\n\n').trimEnd() + '\n'
 }
 
 /**

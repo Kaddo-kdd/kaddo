@@ -100,7 +100,7 @@ function revisionOf(raw: string): string {
 }
 
 function slugify(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50)
+  return s.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-|-$/g, '').slice(0, 50)
 }
 
 function nextWorkItemId(dir: string): string {
@@ -261,7 +261,7 @@ function freshBody(input: WorkItemInput): string {
     const body = desired.get(heading.toLowerCase())
     if (body != null) out.push(`## ${heading}\n\n${body}`)
   }
-  return `${preamble}\n\n${out.join('\n\n')}\n`.replace(/\n{3,}/g, '\n\n')
+  return `${preamble}\n\n${out.join('\n\n')}\n`.replaceAll(/\n{3,}/g, '\n\n')
 }
 
 /** Ensure a verbatim imported body starts with an H1 title; prepend one when it does not. */

@@ -70,7 +70,7 @@ function firstHeadingOrLine(md: string): string {
   for (const line of md.split(/\r?\n/)) {
     const t = line.trim()
     if (!t || t.startsWith('#')) continue
-    return t.replace(/\s+/g, ' ').slice(0, 200)
+    return t.replaceAll(/\s+/g, ' ').slice(0, 200)
   }
   return ''
 }

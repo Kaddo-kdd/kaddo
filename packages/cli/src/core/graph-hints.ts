@@ -52,11 +52,11 @@ export type GraphHintsReport = {
 }
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 function slug(s: string): string {
-  return s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return s.trim().toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-+|-+$/g, '')
 }
 
 function isAdr(a: KnowledgeArtifact): boolean {

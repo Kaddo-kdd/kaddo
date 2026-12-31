@@ -166,8 +166,8 @@ function normalizeTitle(t: string): string {
   return t
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replaceAll(/[̀-ͯ]/g, '')
+    .replaceAll(/[^a-z0-9]+/g, ' ')
     .trim()
 }
 

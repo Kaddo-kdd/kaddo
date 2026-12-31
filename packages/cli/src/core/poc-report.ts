@@ -24,7 +24,7 @@ const SECRET_LINE = /(^|\s)(?:[A-Z][A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|API_KEY|PR
 const reportName = /^poc-report-v(\d{3,})\.md$/
 
 function sha(value: string): string { return createHash('sha256').update(value).digest('hex') }
-function posix(value: string): string { return value.replace(/\\/g, '/') }
+function posix(value: string): string { return value.replaceAll('\\', '/') }
 
 /** Redact values that look like credentials while retaining a safe reference name. */
 export function redactSecrets(value: string): string {

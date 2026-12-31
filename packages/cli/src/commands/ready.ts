@@ -87,7 +87,7 @@ export function transitionToReady(filePath: string): { newPath: string; newConte
 
   const newContent = matter.stringify(content, data)
 
-  const posix = filePath.replace(/\\/g, '/')
+  const posix = filePath.replaceAll('\\', '/')
   let newPath = filePath
   if (posix.includes('/work-items/draft/')) {
     const readyDir = path.dirname(filePath).replace(/[/\\]draft$/, path.sep + 'ready')

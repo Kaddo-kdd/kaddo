@@ -423,7 +423,7 @@ function splitSections(body: string): Map<string, string> {
     const m = line.match(/^#{1,6}\s+(.*?)\s*$/)
     if (m) {
       flush()
-      current = m[1].toLowerCase().replace(/[`*_]/g, '').trim()
+      current = m[1].toLowerCase().replaceAll(/[`*_]/g, '').trim()
     } else if (current !== null) {
       buffer.push(line)
     }

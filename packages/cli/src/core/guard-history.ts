@@ -33,7 +33,7 @@ const RUNS_PATH = `${HISTORY_DIR}/guard-runs.jsonl`
 const SUMMARY_PATH = `${HISTORY_DIR}/guard-summary.json`
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 /** Read all recorded guard runs (oldest → newest), skipping malformed lines. */
@@ -223,7 +223,7 @@ export function recordGuardRun(
 ): { run: GuardRun; runsPath: string; summaryPath: string } {
   const iso = now.toISOString()
   const run: GuardRun = {
-    run_id: `guard-${iso.replace(/[:.]/g, '-')}`,
+    run_id: `guard-${iso.replaceAll(/[:.]/g, '-')}`,
     generated_at: iso,
     project: input.project,
     scope: input.scope,

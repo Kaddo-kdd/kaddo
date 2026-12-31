@@ -111,7 +111,7 @@ export function stableFindingId(input: { category: string; location?: FindingLoc
   const loc = input.location ?? {}
   const key = [
     input.category.trim().toLowerCase(),
-    (loc.file ?? '').replace(/\\/g, '/').trim().toLowerCase(),
+    (loc.file ?? '').replaceAll('\\', '/').trim().toLowerCase(),
     loc.symbol?.trim().toLowerCase() ?? '',
     typeof loc.line === 'number' ? String(loc.line) : '',
     input.fingerprint.trim(),

@@ -32,7 +32,7 @@ export type KnowledgeArtifact = Artifact & {
 }
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 function relativeTo(dir: string, filePath: string): string {

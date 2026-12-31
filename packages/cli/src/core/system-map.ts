@@ -143,7 +143,7 @@ export function getSystemMapProjection(dir: string): SystemMapProjection {
   // relPath → { knowledge artifact id, layer } for Knowledge navigation.
   const knowledgeByPath = new Map<string, { id: string; layer: string }>()
   for (const a of discoverKnowledge(dir).filter((a) => !a.isWorkItem)) {
-    const id = a.id || a.relPath.replace(/[/\\]/g, '-').replace(/\.md$/, '')
+    const id = a.id || a.relPath.replaceAll(/[/\\]/g, '-').replace(/\.md$/, '')
     const layer = a.layer === 'module' ? 'tech' : a.layer
     knowledgeByPath.set(a.relPath, { id, layer })
   }
@@ -162,7 +162,7 @@ export function getSystemMapProjection(dir: string): SystemMapProjection {
     source: e.from,
     target: e.to,
     type: e.type,
-    label: EDGE_LABELS[e.type] ?? e.type.replace(/_/g, ' '),
+    label: EDGE_LABELS[e.type] ?? e.type.replaceAll('_', ' '),
   }))
 
   // --- Declared semantic topology (VS-100.2) ---
@@ -195,7 +195,7 @@ export function getSystemMapProjection(dir: string): SystemMapProjection {
     }
   }
   for (const r of topology.relationships) {
-    relationships.push({ id: `sys:${r.from}~${r.type}~sys:${r.to}`, source: `sys:${r.from}`, target: `sys:${r.to}`, type: r.type, label: r.type.replace(/-/g, ' ') })
+    relationships.push({ id: `sys:${r.from}~${r.type}~sys:${r.to}`, source: `sys:${r.from}`, target: `sys:${r.to}`, type: r.type, label: r.type.replaceAll('-', ' ') })
   }
 
   // Groups: mapped-module / core boundaries. Show a group when it holds a node, or when the module

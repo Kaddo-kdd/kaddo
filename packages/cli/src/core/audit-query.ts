@@ -56,9 +56,9 @@ export type AuditFindingFilters = {
 
 function matchesPathPrefix(file: string | undefined, prefixes: string[]): boolean {
   if (!file) return false
-  const f = file.replace(/\\/g, '/')
+  const f = file.replaceAll('\\', '/')
   return prefixes.some((p) => {
-    const base = p.replace(/\\/g, '/').replace(/\/+$/, '')
+    const base = p.replaceAll('\\', '/').replace(/\/+$/, '')
     return f === base || f.startsWith(base + '/')
   })
 }

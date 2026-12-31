@@ -109,7 +109,7 @@ export type ConsolidationOptions = {
 // ---------------------------------------------------------------------------
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 function relFromDir(dir: string, filePath: string): string {
@@ -144,9 +144,9 @@ const MIN_SHARED_RUN = 6 // ≈ an 11+ word passage repeated verbatim
 /** Remove fenced code, inline code and URLs so they never contribute words or trigger NL rules. */
 function stripNoise(text: string): string {
   return text
-    .replace(/```[\s\S]*?```/g, ' ') // fenced code blocks
-    .replace(/`[^`]*`/g, ' ') // inline code spans / identifiers
-    .replace(/https?:\/\/\S+|www\.\S+/gi, ' ') // URLs
+    .replaceAll(/```[\s\S]*?```/g, ' ') // fenced code blocks
+    .replaceAll(/`[^`]*`/g, ' ') // inline code spans / identifiers
+    .replaceAll(/https?:\/\/\S+|www\.\S+/gi, ' ') // URLs
 }
 
 /**
@@ -254,7 +254,7 @@ const EXPERIMENT_RE = /(experiment\w*|experiment[oa]\w*|prototyp\w*|prototip\w*|
 /** Split a block of prose into sentences (keeps it simple and deterministic). */
 function splitSentences(text: string): string[] {
   return text
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .split(/(?<=[.!?;])\s+/)
     .map((s) => s.trim())
     .filter(Boolean)

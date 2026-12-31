@@ -36,12 +36,12 @@ export function runGraphExport(opts: GraphOpts = {}): void {
   if (writeJson) {
     const rel = join('.kaddo', 'graph.json')
     writeFile(join(dir, rel), serializeGraphJson(graph))
-    written.push(rel.replace(/\\/g, '/'))
+    written.push(rel.replaceAll('\\', '/'))
   }
   if (writeMermaid) {
     const rel = join('.kaddo', 'graph.mmd')
     writeFile(join(dir, rel), renderGraphMermaid(graph))
-    written.push(rel.replace(/\\/g, '/'))
+    written.push(rel.replaceAll('\\', '/'))
   }
   writeFile(join(dir, '.kaddo', 'graph-hints.md'), renderGraphHintsMarkdown(hints))
   writeFile(join(dir, '.kaddo', 'graph-hints.json'), serializeGraphHintsJson(hints))

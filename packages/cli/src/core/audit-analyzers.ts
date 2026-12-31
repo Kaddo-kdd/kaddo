@@ -146,7 +146,7 @@ export function mapTscDiagnostics(stdout: string): AuditFinding[] {
     if (!m) continue
     const [, file, lineStr, colStr, level, code, message] = m
     const line = Number(lineStr)
-    const normFile = file.replace(/\\/g, '/')
+    const normFile = file.replaceAll('\\', '/')
     findings.push({
       id: stableFindingId({ category: 'types', location: { file: normFile, line }, fingerprint: `${code}:${colStr}` }),
       category: 'types',
@@ -212,7 +212,7 @@ export function createTypescriptAnalyzer(opts: { run: CommandRunner }): Analyzer
         const resolved = path.resolve(root, match.path)
         const relative = path.relative(fs.realpathSync(root), fs.realpathSync(resolved))
         if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) throw new Error('Module resolves outside project.')
-        return { cwd: resolved, prefix: match.path.replace(/\\/g, '/') }
+        return { cwd: resolved, prefix: match.path.replaceAll('\\', '/') }
       })
       const findings: AuditFinding[] = []
       for (const target of dirs) {
@@ -221,7 +221,7 @@ export function createTypescriptAnalyzer(opts: { run: CommandRunner }): Analyzer
         if (res.exitCode !== 0 && found.length === 0) throw new Error(`tsc failed to run (exit ${res.exitCode}): ${(res.stderr || res.stdout).slice(0, 200)}`)
         for (const f of found) {
           if (target.prefix && f.location?.file) {
-            const file = path.relative(root, path.resolve(target.cwd, f.location.file)).replace(/\\/g, '/')
+            const file = path.relative(root, path.resolve(target.cwd, f.location.file)).replaceAll('\\', '/')
             if (file !== target.prefix && !file.startsWith(`${target.prefix}/`)) continue
             const location = { ...f.location, file }
             const match = f.evidence.match(/:(\d+) (?:error|warning) (TS\d+):/)
@@ -328,7 +328,7 @@ export function mapRuffFindings(stdout: string): AuditFinding[] {
     const d = item as RuffDiagnostic
     const code = typeof d.code === 'string' && d.code ? d.code : 'SYNTAX'
     const message = typeof d.message === 'string' ? d.message : ''
-    const file = typeof d.filename === 'string' ? d.filename.replace(/\\/g, '/').replace(/^\.\//, '') : ''
+    const file = typeof d.filename === 'string' ? d.filename.replaceAll('\\', '/').replace(/^\.\//, '') : ''
     const row = typeof d.location?.row === 'number' ? d.location.row : undefined
     const col = typeof d.location?.column === 'number' ? d.location.column : undefined
     const url = typeof d.url === 'string' && d.url ? d.url : undefined

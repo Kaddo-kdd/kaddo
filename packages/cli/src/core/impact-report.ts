@@ -539,7 +539,7 @@ export function renderImpactMarkdown(r: ImpactReport, opts: { details?: boolean 
   L.push('', '## Key Findings', '')
   if (r.findings.length === 0) L.push('No current findings detected by the executed deterministic checks.')
   if (r.findings.length > 0) {
-    const cell = (value: string) => value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
+    const cell = (value: string) => value.replaceAll('|', '\\|').replaceAll(/\r?\n/g, ' ')
     L.push('| Classification | Priority | Status | Source | Affected | Finding | Suggested action |', '|---|---|---|---|---|---|---|')
     for (const finding of r.findings) {
       L.push(`| ${finding.classification} | ${finding.priority} | ${finding.resolution_status} | ${cell(finding.source)} | ${cell(finding.affected_artifacts.join(', ') || 'not available')} | ${cell(finding.explanation)} Evidence: ${cell(finding.evidence)} | ${cell(finding.suggested_action)} |`)

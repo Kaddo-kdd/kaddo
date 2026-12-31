@@ -93,7 +93,7 @@ export function renderAuditReport(run: AuditRun, correlated?: CorrelatedFinding[
     out.push('')
   }
 
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
+  return out.join('\n').replaceAll(/\n{3,}/g, '\n\n').trimEnd() + '\n'
 }
 
 export type AuditArtifacts = { jsonPath: string; reportPath: string }

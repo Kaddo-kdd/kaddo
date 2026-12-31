@@ -73,7 +73,7 @@ export type Epic = {
 }
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 function optStr(v: unknown): string | undefined {
   if (typeof v === 'string' && v.trim()) return v.trim()

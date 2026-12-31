@@ -36,7 +36,7 @@ function ensureWorkItemsDir(dir: string): void {
 async function collectAcceptanceCriteria(): Promise<string> {
   const criteria: string[] = []
 
-  // eslint-disable-next-line no-constant-condition
+   
   while (true) {
     const criterion = await text({
       message: criteria.length === 0 ? 'Acceptance criterion' : 'Another acceptance criterion (leave empty to finish)',
@@ -119,8 +119,8 @@ function nextWorkItemId(dir: string): string {
 function slugify(s: string): string {
   return s
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-|-$/g, '')
     .slice(0, 50)
 }
 
@@ -247,7 +247,7 @@ function buildModuleBody(modType: ModuleWorkItemType, title: string, answers: Re
   for (const q of modType.questions) {
     const answer = answers[q.frontMatterField]
     if (answer) {
-      const heading = q.frontMatterField.replace(/_/g, ' ')
+      const heading = q.frontMatterField.replaceAll('_', ' ')
       sections.push(`## ${heading.charAt(0).toUpperCase() + heading.slice(1)}\n\n${answer}\n`)
     }
   }
@@ -413,7 +413,7 @@ export function buildRoadmapFrontMatter(
   const today = new Date().toISOString().split('T')[0]
   const summary = (answers.problem?.split('.')[0] ?? candidate.expectedValue ?? title).trim()
   const initiative = candidate.initiative?.title ?? candidate.initiative?.id ?? ''
-  const q = (s: string) => s.replace(/"/g, "'")
+  const q = (s: string) => s.replaceAll('"', "'")
 
   // VS-078 normalization: fill `domains` from `related_domain`, split comma-joined capabilities into
   // a real list, and carry risks/dependencies/decision candidates as YAML block sequences. Never

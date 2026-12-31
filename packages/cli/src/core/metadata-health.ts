@@ -85,7 +85,7 @@ export function analyzeMetadataHealth(dir: string): MetadataHealth {
             const raw = readFile(p)
             const fm = matter(raw).data as Record<string, unknown>
             if (fm.status === 'done') {
-              const rel = p.replace(dir + '/', '').replace(dir + '\\', '').replace(/\\/g, '/')
+              const rel = p.replace(dir + '/', '').replace(dir + '\\', '').replaceAll('\\', '/')
               findings.push({
                 file: rel,
                 field: 'status',

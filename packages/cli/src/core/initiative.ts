@@ -94,7 +94,7 @@ export type Initiative = {
 }
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 function optStr(v: unknown): string | undefined {

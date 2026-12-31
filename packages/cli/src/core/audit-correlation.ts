@@ -43,7 +43,7 @@ export type CorrelateInput = {
 }
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 function uniqSorted(values: string[]): string[] {

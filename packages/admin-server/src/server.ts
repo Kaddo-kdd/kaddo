@@ -282,7 +282,7 @@ export async function createAdminServer(opts: AdminServerOptions) {
     const parsed = schema.safeParse(request.query)
     if (!parsed.success) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid audit filters.' } })
     const f = parsed.data
-    if (f.pathPrefix && (path.posix.isAbsolute(f.pathPrefix) || path.win32.isAbsolute(f.pathPrefix) || /^[a-zA-Z]:/.test(f.pathPrefix) || f.pathPrefix.replace(/\\/g, '/').split('/').includes('..'))) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid path prefix.' } })
+    if (f.pathPrefix && (path.posix.isAbsolute(f.pathPrefix) || path.win32.isAbsolute(f.pathPrefix) || /^[a-zA-Z]:/.test(f.pathPrefix) || f.pathPrefix.replaceAll('\\', '/').split('/').includes('..'))) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid path prefix.' } })
     try { return await getAuditAdmin(projectDir, request.params.id, { severity: f.severity ? [f.severity] : undefined, confidence: f.confidence ? [f.confidence] : undefined, category: f.category ? [f.category] : undefined, pathPrefix: f.pathPrefix ? [f.pathPrefix] : undefined }, { module: f.module, status: f.status }, opts.auditDiscovery) } catch (error) {
       const badModule = error instanceof Error && error.message === 'Invalid or ambiguous module.'
       if (badModule) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Invalid or ambiguous module.' } })

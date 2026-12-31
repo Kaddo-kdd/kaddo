@@ -34,7 +34,7 @@ export type AssessmentDimension = (typeof ASSESSMENT_REPORT_DIMENSIONS)[number]
 
 /** Normalize a free-form category/area token: lowercase, trim, collapse separators to single hyphens. */
 function normalizeToken(value: string): string {
-  return value.trim().toLowerCase().replace(/[\s_&]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+  return value.trim().toLowerCase().replaceAll(/[\s_&]+/g, '-').replaceAll(/-+/g, '-').replaceAll(/^-|-$/g, '')
 }
 
 /**
@@ -200,7 +200,7 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
   if (limitations.length === 0 && !incomplete) out.push('_None recorded._', '')
   else { for (const lim of limitations) out.push(`- ${lim}`); out.push('') }
 
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
+  return out.join('\n').replaceAll(/\n{3,}/g, '\n\n').trimEnd() + '\n'
 }
 
 export type ConsultativeReportResult = { run: AuditRun; report: string }

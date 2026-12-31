@@ -138,7 +138,7 @@ export function discoverModules(dir: string): DiscoveredModule[] {
       if (!isDir(candidateAbs)) continue
       if (candidateAbs === coreAbsPath) continue
 
-      const relPath = path.relative(dir, candidateAbs).replace(/\\/g, '/')
+      const relPath = path.relative(dir, candidateAbs).replaceAll('\\', '/')
       const repoConfig = readRepoConfig(candidateAbs)
 
       if (!repoConfig) {

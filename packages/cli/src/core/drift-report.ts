@@ -156,7 +156,7 @@ export function renderDriftMarkdown(r: DriftReport): string {
   }
   L.push('', '## Current Consistency Findings', '')
   if (r.current_consistency_findings.length === 0) L.push('No findings detected by the executed consistency checks.', '')
-  const cell = (value: string) => value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
+  const cell = (value: string) => value.replaceAll('|', '\\|').replaceAll(/\r?\n/g, ' ')
   for (const group of findingGroups) {
     const findings = r.current_consistency_findings.filter((finding) => finding.classification === group.classification)
     if (findings.length === 0) continue

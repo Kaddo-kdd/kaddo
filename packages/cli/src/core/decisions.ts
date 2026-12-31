@@ -55,12 +55,12 @@ function slugify(s: string): string {
   return cleanCandidateTitle(s)
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-') // underscores, spaces, parens → single hyphen
-    .replace(/-+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replaceAll(/[̀-ͯ]/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-') // underscores, spaces, parens → single hyphen
+    .replaceAll(/-+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
     .slice(0, 70)
-    .replace(/-+$/g, '')
+    .replaceAll(/-+$/g, '')
 }
 
 /** Parse the `## <title>` decision headings from decision-candidates.md (H1 excluded). */

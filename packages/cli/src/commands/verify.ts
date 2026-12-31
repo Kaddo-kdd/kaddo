@@ -41,7 +41,7 @@ type PersistedACVerification = {
 }
 
 function normalizeAC(text: string): string {
-  return text.trim().toLowerCase().replace(/\s+/g, ' ')
+  return text.trim().toLowerCase().replaceAll(/\s+/g, ' ')
 }
 
 function storedACVerifications(value: unknown): Map<string, PersistedACVerification> {

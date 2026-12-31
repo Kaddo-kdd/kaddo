@@ -280,7 +280,7 @@ function understandBranchStrategySection(plan: UnderstandPlan): string[] {
   if (moduledWIs.length === 0) return []
   const parts: string[] = ['## Branch Strategy\n']
   for (const w of moduledWIs) {
-    const branch = `${w.id.toLowerCase()}/${w.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`
+    const branch = `${w.id.toLowerCase()}/${w.title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').slice(0, 40)}`
     parts.push(`**${w.id}** affects: ${w.affectedModules!.join(', ')}\n`)
     for (const mod of w.affectedModules!) {
       parts.push(`- \`${mod}\`: branch \`${branch}\``)

@@ -58,7 +58,7 @@ function relLink(fromPath: string, toPath: string): string {
  */
 function rewriteBodyLinks(body: string, sourcePath: string, srcToBundle: Map<string, string>, selfBundlePath: string): string {
   const srcDir = path.posix.dirname(sourcePath)
-  return body.replace(/\]\(([^)]+)\)/g, (whole, href: string) => {
+  return body.replaceAll(/\]\(([^)]+)\)/g, (whole, href: string) => {
     const raw = href.trim()
     const bare = raw.split('#')[0].split(' ')[0]
     if (!bare || /^(https?:|mailto:|#)/.test(bare)) return whole

@@ -35,15 +35,15 @@ export function compareAuditRuns(before: AuditRun, after: AuditRun): { beforeId:
       return { id, classification: 'persistent', before: old, after: current, changes }
     }
     if (current) {
-      const file = current.location?.file?.replace(/\\/g, '/')
+      const file = current.location?.file?.replaceAll('\\', '/')
       const sourceCovered = !!current.provenance && Array.isArray(before.tools) && before.tools.some(t => t?.name === current.provenance && t.status === 'ok')
-      const areaCovered = !!file && areas(before).some(area => area.replace(/\\/g, '/') === file)
+      const areaCovered = !!file && areas(before).some(area => area.replaceAll('\\', '/') === file)
       if (sameScope && complete && sameAreas && sameTools && sourceCovered && areaCovered) return { id, classification: 'new', after: current }
       return { id, classification: 'unverifiable', after: current, reason: 'Equivalent baseline coverage and successful matching source cannot be established.' }
     }
     const sourceCovered = !!old?.provenance && Array.isArray(after.tools) && after.tools.some(t => t?.name === old.provenance && t.status === 'ok')
-    const file = old?.location?.file?.replace(/\\/g, '/')
-    const areaCovered = !!file && areas(after).some(area => area.replace(/\\/g, '/') === file)
+    const file = old?.location?.file?.replaceAll('\\', '/')
+    const areaCovered = !!file && areas(after).some(area => area.replaceAll('\\', '/') === file)
     if (sameScope && complete && sameAreas && sameTools && sourceCovered && areaCovered) return { id, classification: 'resolved', before: old }
     return { id, classification: 'unverifiable', before: old, reason: 'Equivalent complete coverage and successful matching source cannot be established.' }
   })

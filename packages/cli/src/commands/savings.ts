@@ -18,7 +18,7 @@ export function runSavings(opts: SavingsOpts = {}): void {
   if (opts.output) {
     intro('kaddo savings')
     writeFile(join(dir, opts.output), content)
-    log.success(`Wrote ${opts.output.replace(/\\/g, '/')}`)
+    log.success(`Wrote ${opts.output.replaceAll('\\', '/')}`)
     printCommandFooter('savings')
     outro('Savings report written.')
     return

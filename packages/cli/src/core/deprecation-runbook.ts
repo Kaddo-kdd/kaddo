@@ -56,7 +56,7 @@ function stringValue(value: unknown): string | null {
 }
 
 function slug(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'production-change'
+  return value.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-|-$/g, '') || 'production-change'
 }
 
 function nextRunbookNumber(dir: string): number {

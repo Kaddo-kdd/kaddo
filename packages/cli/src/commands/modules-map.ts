@@ -57,8 +57,8 @@ export function slugify(name: string): string {
   return name
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
 }
 
 export function readModulesDescriptor(dir: string): ModulesDescriptor {
@@ -123,7 +123,7 @@ function frontMatter(lines: string[]): string {
 /** Fill the descriptive placeholder lines in a registry template body. */
 function interpolateBody(body: string, mod: MappedModule): string {
   return body
-    .replace(/<Module>/g, mod.name)
+    .replaceAll('<Module>', mod.name)
     .replace(/^\*\*Type:\*\*.*$/m, `**Type:** ${mod.type}`)
     .replace(/^\*\*Repository:\*\*.*$/m, `**Repository:** ${mod.repoPath}`)
     .replace(/^\*\*Main technology:\*\*.*$/m, `**Main technology:** ${mod.mainTechnology}`)

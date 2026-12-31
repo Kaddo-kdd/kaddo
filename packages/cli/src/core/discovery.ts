@@ -79,7 +79,7 @@ export type ProjectDiscovery = {
 }
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 function relPosix(root: string, abs: string): string {

@@ -299,7 +299,7 @@ function toContextArtifact(a: Artifact): ContextArtifact {
 }
 
 function isDeliveryWorkItem(a: Artifact): boolean {
-  return a.filePath.replace(/\\/g, '/').includes('/delivery/work-items/') && Boolean(a.type)
+  return a.filePath.replaceAll('\\', '/').includes('/delivery/work-items/') && Boolean(a.type)
 }
 
 /**
@@ -363,14 +363,14 @@ export function buildContextPack(
   // Roadmap candidates vs materialized work items (any roadmap format).
   const roadmapPath = join(dir, ARCH_DIR, 'delivery', 'roadmap.md')
   const materialized = allArtifacts.filter((a) =>
-    a.filePath.replace(/\\/g, '/').includes('/delivery/work-items/') && Boolean(a.type)
+    a.filePath.replaceAll('\\', '/').includes('/delivery/work-items/') && Boolean(a.type)
   ).length
   const roadmap = roadmapStats(exists(roadmapPath) ? readFile(roadmapPath) : null, materialized)
 
   // Delivery mix: active Work Items by type (VS-045). Distinguishes chores/tooling from features.
   const deliveryMix: Record<string, number> = {}
   for (const a of allArtifacts) {
-    const p = a.filePath.replace(/\\/g, '/')
+    const p = a.filePath.replaceAll('\\', '/')
     if (!a.type || !p.includes('/delivery/work-items/')) continue
     if (!isActiveState(lifecycleStateOf({ status: a.status, filePath: a.filePath }))) continue
     deliveryMix[a.type] = (deliveryMix[a.type] ?? 0) + 1
@@ -555,7 +555,7 @@ export function buildContextPack(
     affectedModuleContexts: (() => {
       const contexts: Record<string, string> = {}
       const activeWIs = allArtifacts.filter((a) =>
-        a.filePath.replace(/\\/g, '/').includes('/delivery/work-items/') &&
+        a.filePath.replaceAll('\\', '/').includes('/delivery/work-items/') &&
         isActiveState(lifecycleStateOf({ status: a.status, filePath: a.filePath }))
       )
       const affectedIds = new Set<string>()

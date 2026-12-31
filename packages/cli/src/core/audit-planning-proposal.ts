@@ -211,7 +211,7 @@ export function renderPlanningProposal(proposal: PlanningProposal): string {
   out.push(`# Planning Integration Proposal — ${proposal.auditId}`, '', `- **Status:** ${proposal.status}${proposal.coverage.complete ? '' : ' — ⚠️ coverage is incomplete; this is not a clean result'}`, `- **Target Initiative:** ${proposal.targetInitiative ?? '— unassigned'}`, `- **Target Epic:** ${proposal.targetEpic ?? '— unassigned'}`, `- **Entries:** ${proposal.entries.length}`, '', '> Proposal only — no canonical Planning artifact is created or modified. Materialize via the handoff below.', '')
   if (proposal.entries.length === 0) {
     out.push('_No recommendations to turn into Planning proposals._', '')
-    return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
+    return out.join('\n').replaceAll(/\n{3,}/g, '\n\n').trimEnd() + '\n'
   }
   for (const e of proposal.entries) {
     out.push(`## [${e.priority}] ${e.title} — ${DISPOSITION_LABEL[e.disposition]}`, '', `- **Finding:** ${e.findingId}`, `- **Type / Priority:** ${e.type} / ${e.priority}`, `- **Severity / Confidence:** ${e.severity} / ${e.confidence}`, `- **Category:** ${e.category}`, `- **Approved Work Item links:** ${e.confirmedWorkItems.length ? e.confirmedWorkItems.join(', ') : '—'}`, `- **Suggested Work Items:** ${e.suggestedWorkItems.length ? e.suggestedWorkItems.join(', ') : '—'}`)
@@ -227,7 +227,7 @@ export function renderPlanningProposal(proposal: PlanningProposal): string {
     }
     out.push('')
   }
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
+  return out.join('\n').replaceAll(/\n{3,}/g, '\n\n').trimEnd() + '\n'
 }
 
 /**

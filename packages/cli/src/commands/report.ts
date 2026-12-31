@@ -21,7 +21,7 @@ export function runReportImpact(opts: ReportOpts = {}): void {
     intro('kaddo report impact')
     const rel = opts.output
     writeFile(join(dir, rel), content)
-    log.success(`Wrote ${rel.replace(/\\/g, '/')}`)
+    log.success(`Wrote ${rel.replaceAll('\\', '/')}`)
     printCommandFooter('report impact')
     outro('Impact report written.')
     return

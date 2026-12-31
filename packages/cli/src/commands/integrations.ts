@@ -25,7 +25,7 @@ function requireProject(dir: string): void {
 }
 
 function printJson(value: unknown): void {
-  // eslint-disable-next-line no-console
+   
   console.log(JSON.stringify(value, null, 2))
 }
 

@@ -52,7 +52,7 @@ export function okfConceptType(a: KnowledgeArtifact): string {
   if (a.layer === 'product') return 'Product Knowledge'
   if (a.layer === 'tech' || a.layer === 'module') return 'Technical Knowledge'
   if (a.layer === 'delivery') return 'Delivery Knowledge'
-  return t ? t.replace(/(^|[-_ ])(\w)/g, (_, s, c) => (s ? ' ' : '') + c.toUpperCase()) : 'Knowledge'
+  return t ? t.replaceAll(/(^|[-_ ])(\w)/g, (_, s, c) => (s ? ' ' : '') + c.toUpperCase()) : 'Knowledge'
 }
 
 function str(v: unknown): string | null {
@@ -108,7 +108,7 @@ function workItemRelations(fm: Record<string, unknown>): { id: string; role: str
 }
 
 function slugify(s: string): string {
-  return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
+  return s.toLowerCase().trim().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-+|-+$/g, '').slice(0, 60)
 }
 
 /** A stable concept id: the explicit canonical id, else a slug derived from title or source path. */

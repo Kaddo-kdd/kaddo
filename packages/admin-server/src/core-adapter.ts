@@ -926,8 +926,8 @@ export function getKnowledgeInventory(dir: string): KnowledgeInventory {
     const layer = layerMap.get(layerId)!
     const status = a.status || 'available'
     layer.artifacts.push({
-      id: a.id || a.relPath.replace(/[/\\]/g, '-').replace(/\.md$/, ''),
-      title: a.title || a.relPath.split('/').pop()?.replace(/\.md$/, '').replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || 'Untitled',
+      id: a.id || a.relPath.replaceAll(/[/\\]/g, '-').replace(/\.md$/, ''),
+      title: a.title || a.relPath.split('/').pop()?.replace(/\.md$/, '').replaceAll(/[-_]/g, ' ').replaceAll(/\b\w/g, (c) => c.toUpperCase()) || 'Untitled',
       layer: layerId,
       path: a.relPath,
       status: normalizeArtifactStatus(status),
@@ -953,7 +953,7 @@ export function getKnowledgeArtifactDetail(dir: string, artifactId: string): Kno
 
   const artifacts = discoverKnowledge(dir).filter((a) => !a.isWorkItem)
   const match = artifacts.find((a) => {
-    const derivedId = a.id || a.relPath.replace(/[/\\]/g, '-').replace(/\.md$/, '')
+    const derivedId = a.id || a.relPath.replaceAll(/[/\\]/g, '-').replace(/\.md$/, '')
     return derivedId === artifactId
   })
 
@@ -974,8 +974,8 @@ export function getKnowledgeArtifactDetail(dir: string, artifactId: string): Kno
   const status = normalizeArtifactStatus(match.status || 'available')
 
   return {
-    id: match.id || match.relPath.replace(/[/\\]/g, '-').replace(/\.md$/, ''),
-    title: match.title || match.relPath.split('/').pop()?.replace(/\.md$/, '').replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || 'Untitled',
+    id: match.id || match.relPath.replaceAll(/[/\\]/g, '-').replace(/\.md$/, ''),
+    title: match.title || match.relPath.split('/').pop()?.replace(/\.md$/, '').replaceAll(/[-_]/g, ' ').replaceAll(/\b\w/g, (c) => c.toUpperCase()) || 'Untitled',
     layer: layerId,
     path: match.relPath,
     status,

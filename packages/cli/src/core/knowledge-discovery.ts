@@ -66,7 +66,7 @@ export function layerForType(type: string): LayerName | null {
 
 /** Infer a layer from a knowledge/<layer>/ path when front matter is absent. */
 function layerFromPath(filePath: string): LayerName | null {
-  const p = filePath.replace(/\\/g, '/')
+  const p = filePath.replaceAll('\\', '/')
   if (p.includes(`/${KNOWLEDGE}/business/`)) return 'Business'
   if (p.includes(`/${KNOWLEDGE}/product/`)) return 'Product'
   if (p.includes(`/${KNOWLEDGE}/tech/`)) return 'Tech'
@@ -75,7 +75,7 @@ function layerFromPath(filePath: string): LayerName | null {
 }
 
 function basename(p: string): string {
-  return p.replace(/\\/g, '/').split('/').pop() ?? p
+  return p.replaceAll('\\', '/').split('/').pop() ?? p
 }
 
 type LayerAccumulator = {
@@ -113,9 +113,9 @@ export function discoverLayers(dir: string): LayerStatus[] {
       if (type === 'roadmap' || basename(a.filePath) === 'roadmap.md') slot.hasRoadmap = true
       if (
         WORK_ITEM_TYPES.has(type) ||
-        a.filePath.replace(/\\/g, '/').includes('/delivery/work-items/')
+        a.filePath.replaceAll('\\', '/').includes('/delivery/work-items/')
       ) {
-        if (a.filePath.replace(/\\/g, '/').includes('/delivery/work-items/')) slot.hasWorkItem = true
+        if (a.filePath.replaceAll('\\', '/').includes('/delivery/work-items/')) slot.hasWorkItem = true
       }
       continue
     }
