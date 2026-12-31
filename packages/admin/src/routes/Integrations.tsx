@@ -260,9 +260,9 @@ function CreateIntegrationPanel({ onCreated, onCancel }: { onCreated: () => void
       </div>
 
       <div style={{ marginBottom: 12 }}>
-        <label style={labelStyle}>Integration ID *</label>
+        <label htmlFor="integration-id" style={labelStyle}>Integration ID *</label>
         <div style={{ fontSize: 12, color: 'var(--foreground-muted)', marginBottom: 4 }}>A unique identifier (alphanumeric, dashes, dots).</div>
-        <input value={id} onChange={(e) => setId(e.target.value)} placeholder="e.g. company-jira" style={inputStyle} />
+        <input id="integration-id" value={id} onChange={(e) => setId(e.target.value)} placeholder="e.g. company-jira" style={inputStyle} />
         {idTrimmed.length > 0 && !idValid && <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>Only letters, digits, dashes, dots — no spaces.</div>}
       </div>
 
@@ -537,6 +537,7 @@ function IntegrationCard({ integration, onEdit }: { integration: IntegrationSumm
         </div>
       )}
 
+      {/* Findings carry no stable id (level + free-text message); index key is intentional. */}
       {integration.findings.map((f, i) => (
         <p key={i} style={{ fontSize: 12, color: f.level === 'blocking' ? 'var(--danger)' : 'var(--warning)', margin: '6px 0 0' }}>[{f.level}] {f.message}</p>
       ))}

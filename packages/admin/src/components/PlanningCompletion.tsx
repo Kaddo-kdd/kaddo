@@ -4,6 +4,7 @@ import * as api from '../lib/api'
 import type { EntityEvaluation, OutcomeVerification, CompletionDecision } from '../lib/api'
 import { StatusBadge } from './StatusBadge'
 import { EvidenceDrawer, CriterionRow } from './EvidenceDrawer'
+import { Drawer } from './Drawer'
 
 // Evidence-based completion UI (WI-078): shows the canonical, evidence-based readiness (NOT the older
 // structural "preconditions" flag), the per-criterion outcome verification with evidence, milestone exit
@@ -139,7 +140,7 @@ function OutcomeList({ title, outcome, terminal, filter = 'all', onRecord }: { t
       {title && <h4 style={h4}>{title}</h4>}
       {outcome.total === 0 && <p style={muted}>No criteria declared.</p>}
       {outcome.total > 0 && criteria.length === 0 && <p style={muted}>No criteria match this filter.</p>}
-      {criteria.map((c, i) => <CriterionRow key={i} c={c} terminal={terminal} onRecord={onRecord} />)}
+      {criteria.map((c) => <CriterionRow key={c.criterion} c={c} terminal={terminal} onRecord={onRecord} />)}
       {outcome.stale.length > 0 && <p style={{ ...muted, color: 'var(--warning)' }}>Stale evidence (criterion changed): {outcome.stale.map((s) => s.criterion).join('; ')}</p>}
     </div>
   )
@@ -155,21 +156,19 @@ function CompleteDialog({ kind, id, revision, readiness, onClose, onDone }: {
     onSuccess: onDone,
   })
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Complete ${kind}`} style={overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div style={{ ...drawer, maxWidth: 440 }}>
-        <div style={{ padding: 20, display: 'grid', gap: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 16 }}>Complete {kind} {id}</h3>
-          <p style={{ ...muted, lineHeight: 1.5 }}>This records an explicit human completion decision ({readiness.replace(/_/g, ' ')}) and the evidence behind it. It cannot be undone automatically.</p>
-          <label style={field}><span style={fieldLabel}>Decided by</span><input value={by} onChange={(e) => setBy(e.target.value)} placeholder="your name (optional)" style={input} /></label>
-          <label style={field}><span style={fieldLabel}>Note</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="optional" style={input} /></label>
-          {m.error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{(m.error as Error).message}</span>}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-            <button style={ghost} onClick={onClose}>Cancel</button>
-            <button style={primary} disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Completing…' : `Complete ${kind}`}</button>
-          </div>
+    <Drawer label={`Complete ${kind}`} onClose={onClose} panelStyle={{ ...drawer, maxWidth: 440 }}>
+      <div style={{ padding: 20, display: 'grid', gap: 12 }}>
+        <h3 style={{ margin: 0, fontSize: 16 }}>Complete {kind} {id}</h3>
+        <p style={{ ...muted, lineHeight: 1.5 }}>This records an explicit human completion decision ({readiness.replace(/_/g, ' ')}) and the evidence behind it. It cannot be undone automatically.</p>
+        <label style={field}><span style={fieldLabel}>Decided by</span><input value={by} onChange={(e) => setBy(e.target.value)} placeholder="your name (optional)" style={input} /></label>
+        <label style={field}><span style={fieldLabel}>Note</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="optional" style={input} /></label>
+        {m.error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{(m.error as Error).message}</span>}
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button style={ghost} onClick={onClose}>Cancel</button>
+          <button style={primary} disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Completing…' : `Complete ${kind}`}</button>
         </div>
       </div>
-    </div>
+    </Drawer>
   )
 }
 
@@ -196,7 +195,6 @@ const filterSel: CSSProperties = { padding: '5px 8px', border: '1px solid var(--
 const msBtn: CSSProperties = { padding: '4px 10px', border: '1px solid var(--border)', borderRadius: 999, background: 'var(--background)', color: 'var(--foreground)', cursor: 'pointer', fontSize: 12, fontFamily: 'inherit' }
 const msBtnActive: CSSProperties = { borderColor: 'var(--primary)', color: 'var(--primary)', fontWeight: 600 }
 const ghostDanger: CSSProperties = { ...ghost, color: 'var(--danger)' }
-const overlay: CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }
 const drawer: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg, 12px)', width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto', color: 'var(--foreground)' }
 const field: CSSProperties = { display: 'grid', gap: 5 }
 const fieldLabel: CSSProperties = { fontSize: 13, fontWeight: 600 }

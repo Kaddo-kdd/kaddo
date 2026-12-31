@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Drawer } from './Drawer'
 import { useQuery } from '@tanstack/react-query'
 import { getPlanningInsights } from '../lib/api'
 import type { AttentionItem, AttentionSeverity, AttentionType, InsightArtifactKind } from '../lib/api'
@@ -247,18 +248,6 @@ function AttentionExplorer({ items, onOpen, onClose }: { items: AttentionItem[];
   const [sevFilter, setSevFilter] = useState<AttentionSeverity | 'all'>('all')
   const [grouped, setGrouped] = useState(true)
   const closeRef = useRef<HTMLButtonElement>(null)
-  const prevFocus = useRef<Element | null>(null)
-
-  useEffect(() => {
-    prevFocus.current = document.activeElement
-    closeRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      if (prevFocus.current instanceof HTMLElement) prevFocus.current.focus()
-    }
-  }, [onClose])
 
   const filtered = useMemo(
     () => items.filter((a) =>
@@ -282,8 +271,7 @@ function AttentionExplorer({ items, onOpen, onClose }: { items: AttentionItem[];
   const distinctArtifacts = groups.length
 
   return (
-    <div style={overlay} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div role="dialog" aria-modal="true" aria-label="All findings" style={drawer}>
+    <Drawer label="All findings" onClose={onClose} align="start" initialFocusRef={closeRef} overlayStyle={{ background: 'rgba(0,0,0,0.45)', zIndex: 50 }} panelStyle={drawer}>
         <div style={drawerHead}>
           <div>
             <h3 style={{ margin: 0, fontSize: 16 }}>All findings</h3>
@@ -329,8 +317,7 @@ function AttentionExplorer({ items, onOpen, onClose }: { items: AttentionItem[];
           )}
         </div>
         <p style={{ ...muted, fontSize: 12, margin: '10px 0 0' }}>Read-only — these findings navigate to the canonical detail. No dismiss, resolve or auto-fix here.</p>
-      </div>
-    </div>
+    </Drawer>
   )
 }
 
@@ -395,7 +382,6 @@ const muted: CSSProperties = { color: 'var(--foreground-muted)', fontSize: 13 }
 const linkBtn: CSSProperties = { background: 'none', border: 'none', padding: 0, color: 'var(--primary)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit' }
 const select: CSSProperties = { padding: '6px 8px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--background)', color: 'var(--foreground)', fontSize: 13, fontFamily: 'inherit' }
 const viewAllBtn: CSSProperties = { padding: '6px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--background)', color: 'var(--foreground)', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer' }
-const overlay: CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: 16, zIndex: 50, overflowY: 'auto' }
 const drawer: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: 16, width: 'min(680px, 100%)', margin: '24px 0', boxSizing: 'border-box' }
 const drawerHead: CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 12 }
 const drawerBody: CSSProperties = { display: 'grid', gap: 10 }

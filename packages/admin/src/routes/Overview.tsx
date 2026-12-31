@@ -124,20 +124,20 @@ export function Overview() {
 
       {/* Summary cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 20 }}>
-        <div onClick={() => router.navigate({ to: '/knowledge' })} style={{ cursor: 'pointer' }}>
+        <button type="button" onClick={() => router.navigate({ to: '/knowledge' })} style={{ cursor: 'pointer', textAlign: 'left', background: 'none', border: 'none', padding: 0, font: 'inherit', display: 'block', width: '100%' }}>
           <SummaryCard
             title="Knowledge"
             value={`${knowledgeCount.ready}/${knowledgeCount.total}`}
             subtitle="Layers ready"
           />
-        </div>
-        <div onClick={() => router.navigate({ to: '/work-items' })} style={{ cursor: 'pointer' }}>
+        </button>
+        <button type="button" onClick={() => router.navigate({ to: '/work-items' })} style={{ cursor: 'pointer', textAlign: 'left', background: 'none', border: 'none', padding: 0, font: 'inherit', display: 'block', width: '100%' }}>
           <SummaryCard
             title="Work Items"
             value={workItems.total}
             subtitle={presentWorkItemsSummary(workItems.byState, workItems.total)}
           />
-        </div>
+        </button>
         <SummaryCard
           title="Modules"
           value={modules.modules.length}

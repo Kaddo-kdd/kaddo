@@ -27,6 +27,7 @@ export function ValidationPanel({ result }: { result: ValidationResult }) {
         <p style={{ fontSize: 14, color: 'var(--foreground-muted)', margin: 0 }}>No issues. This Work Item can be marked Ready.</p>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {/* Validation findings carry no stable id (level + message); index key is intentional. */}
           {sorted.map((f, i) => {
             const meta = levelMeta[f.level]
             return (

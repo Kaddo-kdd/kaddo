@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import mermaid from 'mermaid'
+import { Drawer } from './Drawer'
 
 // Mermaid is initialized with securityLevel 'strict': it sanitizes its own SVG output (scripts and
 // event handlers are stripped) and disables click interactions, so the generated SVG we inject is
@@ -33,14 +34,6 @@ export function MermaidDiagram({ code }: { code: string }) {
   const [fullscreen, setFullscreen] = useState(false)
   const rawId = useId()
   const renderId = `mermaid-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`
-
-  // Close the fullscreen overlay on Escape.
-  useEffect(() => {
-    if (!fullscreen) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFullscreen(false) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [fullscreen])
 
   // Re-render when the Admin theme changes (OS scheme or explicit data-theme).
   useEffect(() => {
@@ -122,35 +115,37 @@ export function MermaidDiagram({ code }: { code: string }) {
         >
           ⛶
         </button>
-        <div
-          style={{ overflowX: 'auto', textAlign: 'center', cursor: 'zoom-in' }}
+        <button
+          type="button"
           onClick={() => setFullscreen(true)}
+          aria-label="View diagram fullscreen"
+          style={{ display: 'block', width: '100%', border: 'none', background: 'none', padding: 0, margin: 0, font: 'inherit', overflowX: 'auto', textAlign: 'center', cursor: 'zoom-in' }}
           // Safe: SVG produced by mermaid under securityLevel 'strict' (sanitized, no scripts).
           dangerouslySetInnerHTML={{ __html: svg }}
         />
       </div>
 
       {fullscreen && createPortal(
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Diagram, fullscreen"
-          onClick={() => setFullscreen(false)}
-          style={{
-            position: 'fixed', inset: 0, zIndex: 9999,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
+        <Drawer
+          label="Diagram, fullscreen"
+          onClose={() => setFullscreen(false)}
+          overlayStyle={{
+            zIndex: 9999,
             background: 'color-mix(in srgb, var(--background, #141b2d) 85%, black)',
-            backdropFilter: 'blur(2px)', padding: 24, boxSizing: 'border-box',
+            backdropFilter: 'blur(2px)',
+            padding: 24,
+            boxSizing: 'border-box',
           }}
+          panelStyle={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '95vw', height: '88vh', background: 'transparent' }}
         >
           <style>{'.kaddo-mermaid-fs svg{width:100%!important;height:100%!important;max-width:95vw!important;max-height:88vh!important;}'}</style>
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); setFullscreen(false) }}
+            onClick={() => setFullscreen(false)}
             aria-label="Close fullscreen"
             title="Close (Esc)"
             style={{
-              position: 'absolute', top: 16, right: 20, width: 40, height: 40,
+              position: 'fixed', top: 16, right: 20, width: 40, height: 40,
               border: 'none', borderRadius: '50%', cursor: 'pointer',
               background: 'var(--primary)', color: 'var(--primary-foreground, #141b2d)', fontSize: 20, lineHeight: 1,
             }}
@@ -159,12 +154,11 @@ export function MermaidDiagram({ code }: { code: string }) {
           </button>
           <div
             className="kaddo-mermaid-fs"
-            onClick={(e) => e.stopPropagation()}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '95vw', height: '88vh' }}
             // Safe: same sanitized SVG from mermaid strict mode.
             dangerouslySetInnerHTML={{ __html: svg }}
           />
-        </div>,
+        </Drawer>,
         document.body,
       )}
     </>

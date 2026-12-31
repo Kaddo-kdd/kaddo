@@ -40,8 +40,8 @@ export function ImplementationEvidence({ repos }: { repos: EvidenceRepo[] }) {
 
             {r.migrations.length > 0 && (
               <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {r.migrations.map((m, i) => (
-                  <div key={i} style={{ fontSize: 12, color: 'var(--foreground-muted)' }}>
+                {r.migrations.map((m) => (
+                  <div key={`${m.id}:${m.environment}`} style={{ fontSize: 12, color: 'var(--foreground-muted)' }}>
                     Migration <span className="font-mono">{m.id}</span> ({m.environment}) — {m.status}
                   </div>
                 ))}

@@ -375,7 +375,7 @@ export function EpicDetail({ id }: { id: string }) {
             ) : e.initiatives.map((i) => (
               <div key={i.id} style={{ ...row, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                 <div>
-                  <a style={link} onClick={() => router.navigate({ to: '/initiatives/$initiativeId', params: { initiativeId: i.id }, search: { from: currentOrigin(), fromLabel: e.id } })}><span style={mono}>{i.id}</span> {i.title}</a> <StatusBadge variant="muted">{i.status}</StatusBadge>
+                  <button type="button" style={link} onClick={() => router.navigate({ to: '/initiatives/$initiativeId', params: { initiativeId: i.id }, search: { from: currentOrigin(), fromLabel: e.id } })}><span style={mono}>{i.id}</span> {i.title}</button> <StatusBadge variant="muted">{i.status}</StatusBadge>
                   <div style={mutedSmall}>{i.owners.length ? <>owner(s): {i.owners.join(', ')}</> : 'unassigned'}{i.contributors.length ? ` · contributors: ${i.contributors.join(', ')}` : ''}</div>
                 </div>
                 <button onClick={() => setRemoving(i.id)} style={{ ...actionGhost, color: 'var(--danger)', flex: '0 0 auto' }}>Remove</button>
@@ -384,7 +384,7 @@ export function EpicDetail({ id }: { id: string }) {
             <h4 style={{ ...h4, marginTop: 14 }}>Work Items</h4>
             {e.workItems.length === 0 ? <p style={muted}>No work items yet.</p> : e.workItems.map((w) => (
               <div key={w.id} style={row}>
-                <a style={link} onClick={() => router.navigate({ to: '/work-items/$workItemId', params: { workItemId: w.id }, search: { from: currentOrigin(), fromLabel: e.id } })}><span style={mono}>{w.id}</span> {w.title}</a> <StatusBadge variant="muted">{w.status}</StatusBadge> <ArrowRight size={13} color="var(--foreground-muted)" />
+                <button type="button" style={link} onClick={() => router.navigate({ to: '/work-items/$workItemId', params: { workItemId: w.id }, search: { from: currentOrigin(), fromLabel: e.id } })}><span style={mono}>{w.id}</span> {w.title}</button> <StatusBadge variant="muted">{w.status}</StatusBadge> <ArrowRight size={13} color="var(--foreground-muted)" />
               </div>
             ))}
           </>
@@ -471,5 +471,5 @@ const muted: React.CSSProperties = { color: 'var(--foreground-muted)', fontSize:
 const mutedSmall: React.CSSProperties = { color: 'var(--foreground-muted)', fontSize: 12, margin: '4px 0 0' }
 const mono: React.CSSProperties = { fontFamily: 'var(--font-mono, monospace)', fontSize: 13 }
 const row: React.CSSProperties = { padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 14 }
-const link: React.CSSProperties = { color: 'var(--primary)', cursor: 'pointer', textDecoration: 'none' }
+const link: React.CSSProperties = { color: 'var(--primary)', cursor: 'pointer', textDecoration: 'none', background: 'none', border: 'none', padding: 0, font: 'inherit', textAlign: 'left' }
 const findingsBox: React.CSSProperties = { margin: '14px 0', padding: 12, border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--surface-muted)', display: 'grid', gap: 4 }

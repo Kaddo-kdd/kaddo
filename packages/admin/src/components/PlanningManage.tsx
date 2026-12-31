@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
+import { useState, type ReactNode, type CSSProperties } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from '../lib/api'
 import type { PlanDetail, EpicDetail } from '../lib/api'
+import { Drawer as ModalShell } from './Drawer'
 
 // Planning Management UI (WI-076): create/edit Plans and Epics, manage milestones, and manage
 // Initiative↔Epic associations. Every form delegates to the server (Core); nothing writes artifacts
@@ -12,24 +13,15 @@ import type { PlanDetail, EpicDetail } from '../lib/api'
 function Drawer({ title, subtitle, onClose, children, footer, wide }: {
   title: string; subtitle?: string; onClose: () => void; children: ReactNode; footer: ReactNode; wide?: boolean
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
-    ref.current?.querySelector<HTMLElement>('input,textarea,select,button')?.focus()
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onClose() }} style={overlay}>
-      <div ref={ref} style={{ ...drawer, maxWidth: wide ? 640 : 460 }}>
-        <div style={{ padding: '18px 20px', borderBottom: '1px solid var(--border)' }}>
-          <h3 style={{ margin: 0, fontSize: 17 }}>{title}</h3>
-          {subtitle && <p style={{ ...muted, margin: '4px 0 0' }}>{subtitle}</p>}
-        </div>
-        <div style={{ padding: 20, overflowY: 'auto', display: 'grid', gap: 14 }}>{children}</div>
-        <div style={{ padding: '14px 20px', borderTop: '1px solid var(--border)', display: 'flex', gap: 10, justifyContent: 'flex-end', alignItems: 'center' }}>{footer}</div>
+    <ModalShell label={title} onClose={onClose} panelStyle={{ ...drawer, maxWidth: wide ? 640 : 460 }}>
+      <div style={{ padding: '18px 20px', borderBottom: '1px solid var(--border)' }}>
+        <h3 style={{ margin: 0, fontSize: 17 }}>{title}</h3>
+        {subtitle && <p style={{ ...muted, margin: '4px 0 0' }}>{subtitle}</p>}
       </div>
-    </div>
+      <div style={{ padding: 20, overflowY: 'auto', display: 'grid', gap: 14 }}>{children}</div>
+      <div style={{ padding: '14px 20px', borderTop: '1px solid var(--border)', display: 'flex', gap: 10, justifyContent: 'flex-end', alignItems: 'center' }}>{footer}</div>
+    </ModalShell>
   )
 }
 
@@ -42,8 +34,8 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     </label>
   )
 }
-function Text({ value, onChange, placeholder, autoFocus }: { value: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean }) {
-  return <input type="text" value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} style={input} />
+function Text({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return <input type="text" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} style={input} />
 }
 function Area({ value, onChange, placeholder, rows = 3 }: { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number }) {
   return <textarea value={value} placeholder={placeholder} rows={rows} onChange={(e) => onChange(e.target.value)} style={{ ...input, resize: 'vertical', fontFamily: 'inherit' }} />
@@ -77,7 +69,7 @@ export function CreatePlanDrawer({ onClose, onCreated }: { onClose: () => void; 
   return (
     <Drawer title="Create Delivery Plan" subtitle="Plans are optional — they organize milestones and Epics. The id and status are set by Kaddo." onClose={onClose}
       footer={<><ErrorText error={m.error} /><Ghost onClick={onClose}>Cancel</Ghost><Primary disabled={!title.trim() || m.isPending} onClick={() => confirming ? m.mutate() : setConfirming(true)}>{m.isPending ? 'Creating…' : confirming ? 'Confirm & create' : 'Review'}</Primary></>}>
-      <Field label="Title"><Text value={title} onChange={(v) => { setTitle(v); setConfirming(false) }} placeholder="e.g. Technical Roadmap" autoFocus /></Field>
+      <Field label="Title"><Text value={title} onChange={(v) => { setTitle(v); setConfirming(false) }} placeholder="e.g. Technical Roadmap" /></Field>
       <Field label="Objective" hint="Optional."><Area value={objective} onChange={(v) => { setObjective(v); setConfirming(false) }} placeholder="What this plan aims to achieve" /></Field>
       {confirming && <div style={summaryBox}>Will create a new Delivery Plan <strong>“{title.trim()}”</strong> with status <code>draft</code>. Its id is generated automatically.</div>}
     </Drawer>
@@ -153,6 +145,7 @@ export function MilestonesDrawer({ plan, onClose }: { plan: PlanDetail; onClose:
       {editing === null ? (
         <>
           {rows.length === 0 && <p style={muted}>No milestones yet.</p>}
+          {/* Rows are reorderable and ids are editable (blank for new rows), so no stable key exists; index is intentional. */}
           {rows.map((row, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', marginBottom: 6 }}>
               <span style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: 13, flex: '0 0 auto' }}>{row.id.trim() || '(new)'}</span>
@@ -214,7 +207,7 @@ export function CreateEpicDrawer({ onClose, onCreated, defaultPlan = '' }: { onC
   return (
     <Drawer title="Create Epic" subtitle="Epics group related Initiatives and Work Items. A Plan and milestone are optional." onClose={onClose}
       footer={<><ErrorText error={m.error} /><Ghost onClick={onClose}>Cancel</Ghost><Primary disabled={!title.trim() || m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Creating…' : 'Create'}</Primary></>}>
-      <Field label="Title"><Text value={title} onChange={setTitle} placeholder="e.g. Runtime Performance" autoFocus /></Field>
+      <Field label="Title"><Text value={title} onChange={setTitle} placeholder="e.g. Runtime Performance" /></Field>
       <Field label="Expected outcome" hint="Optional."><Area value={outcome} onChange={setOutcome} /></Field>
       <Field label="Related Plan" hint="Optional — leave as “None” for an independent Epic.">
         <select value={plan} onChange={(e) => { setPlan(e.target.value); setMilestone('') }} style={input}>
@@ -324,7 +317,7 @@ export function AssociateInitiativeDrawer({ epicId, onClose }: { epicId: string;
   return (
     <Drawer title="Associate Initiative" subtitle={`Link an existing Initiative to ${epicId}. Initiatives without an Epic are listed first.`} onClose={onClose} wide
       footer={<><ErrorText error={m.error} /><Ghost onClick={onClose}>Cancel</Ghost><Primary disabled={!selected || m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Saving…' : reassigning ? 'Confirm reassignment' : 'Associate'}</Primary></>}>
-      <Field label="Search" hint="By id, title or status."><Text value={search} onChange={setSearch} placeholder="Filter initiatives…" autoFocus /></Field>
+      <Field label="Search" hint="By id, title or status."><Text value={search} onChange={setSearch} placeholder="Filter initiatives…" /></Field>
       <div style={{ display: 'grid', gap: 6, maxHeight: 280, overflowY: 'auto' }}>
         {matches.length === 0 && <p style={muted}>No matching initiatives.</p>}
         {matches.map((i) => (
@@ -415,22 +408,19 @@ function ConfirmBox({ title, children, confirmLabel, tone = 'primary', onConfirm
 }) {
   const color = tone === 'danger' ? 'var(--danger)' : 'var(--primary)'
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onCancel() }} style={overlay}>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg, 12px)', padding: 22, maxWidth: 440, width: '100%' }}>
-        <h3 style={{ margin: '0 0 10px', fontSize: 16 }}>{title}</h3>
-        <div style={{ ...muted, lineHeight: 1.5, marginBottom: 18 }}>{children}</div>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <Ghost onClick={onCancel}>Cancel</Ghost>
-          <button onClick={onConfirm} style={{ ...btn, border: `1px solid ${color}`, background: color, color: '#fff' }}>{confirmLabel}</button>
-        </div>
+    <ModalShell label={title} onClose={onCancel} panelStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg, 12px)', padding: 22, maxWidth: 440, width: '100%' }}>
+      <h3 style={{ margin: '0 0 10px', fontSize: 16 }}>{title}</h3>
+      <div style={{ ...muted, lineHeight: 1.5, marginBottom: 18 }}>{children}</div>
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+        <Ghost onClick={onCancel}>Cancel</Ghost>
+        <button onClick={onConfirm} style={{ ...btn, border: `1px solid ${color}`, background: color, color: '#fff' }}>{confirmLabel}</button>
       </div>
-    </div>
+    </ModalShell>
   )
 }
 
 // --- Styles ------------------------------------------------------------------
 
-const overlay: CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }
 const drawer: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg, 12px)', boxShadow: 'var(--shadow)', width: '100%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', color: 'var(--foreground)' }
 const input: CSSProperties = { padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--background)', color: 'var(--foreground)', fontSize: 14, fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' }
 const btn: CSSProperties = { padding: '8px 14px', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: 13, fontFamily: 'inherit', fontWeight: 600 }

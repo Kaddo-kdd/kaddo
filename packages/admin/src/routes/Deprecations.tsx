@@ -36,7 +36,7 @@ export function Deprecations() {
     {creating && <form style={{ ...card, display: 'grid', gap: 12, marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); if (title.trim()) createMutation.mutate() }}>
       <strong style={{ fontSize: 15 }}>New Deprecation</strong>
       <label style={label}>Title
-        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Retiro del flujo legacy de créditos" style={input} />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Retiro del flujo legacy de créditos" style={input} />
       </label>
       <label style={label}>What do you want to retire?
         <textarea value={purpose} onChange={(e) => setPurpose(e.target.value)} rows={3} placeholder="Queremos retirar la funcionalidad anterior de créditos y cualquier componente que exista únicamente para soportarla." style={{ ...input, resize: 'vertical' }} />
