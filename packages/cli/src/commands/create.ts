@@ -39,7 +39,7 @@ async function collectAcceptanceCriteria(): Promise<string> {
   // eslint-disable-next-line no-constant-condition
   while (true) {
     const criterion = await text({
-      message: criteria.length === 0 ? 'Acceptance criterion' : 'Acceptance criterion',
+      message: criteria.length === 0 ? 'Acceptance criterion' : 'Another acceptance criterion (leave empty to finish)',
       placeholder: 'e.g. Users see confirmation after checkout',
       validate: (v) => (criteria.length === 0 && v.trim().length === 0 ? 'At least one criterion is required.' : undefined),
     })

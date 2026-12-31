@@ -230,6 +230,9 @@ describe('VS-096: AdminStorage', () => {
     await storage.initialize()
     // Double init should also succeed
     await storage.initialize()
+    // Schema is usable after init: querying a created table succeeds (would throw if the
+    // table were missing), which is the behavior this test guards.
+    expect(storage.sessions.findById('nonexistent')).toBeUndefined()
     await storage.close()
   })
 
