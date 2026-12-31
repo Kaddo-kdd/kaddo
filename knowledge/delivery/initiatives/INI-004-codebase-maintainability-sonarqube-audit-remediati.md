@@ -2,7 +2,7 @@
 type: initiative
 id: INI-004
 title: 'Codebase Maintainability: SonarQube Audit Remediation (#8)'
-status: in-progress
+status: completed
 knowledge_level: K2
 domains:
   - cli
@@ -408,4 +408,42 @@ aquí para los de primitivos.
 
 ## Learning
 
-_Captured on completion: what was delivered, what stayed out of scope, outcome reached._
+**Entregado (2026-12-31).** Los 8 candidatos (MAINT-C1..C8) quedaron entregados,
+verificados y publicados en npm, en dos releases:
+
+- **v3.167.0** — C1-C4 (hotspots de complejidad cognitiva S3776 descompuestos en
+  helpers por sección/fase), C6 (51 comparadores `sort()` explícitos
+  determinism-preserving, S2871) y C8 (factory `defineModule` que deriva
+  `configKey`).
+- **v3.168.0** — C5 (Drawer accesible compartido + gate `jsx-a11y` + keys
+  estables en Admin) y C7 (codemods mecánicos SonarJS: S7778/S7781/S1128/S4624 y
+  los ternarios S3358 genuinos).
+
+**Verificación clave:** todos los refactors se validaron **byte-a-byte** (salida
+de `kaddo explain/understand/context` idéntica) y/o con la suite completa estable
+en **2497 passed / 7 skipped** en cada lote. El triage **ReDoS (S8786)** se cerró
+aparte con **0 vulnerabilidades** (ver `../../tech/security/redos-triage-s8786.md`).
+
+**Qué funcionó.** Dividir las olas en candidatos independientes materializados
+como Work Items/PRs separados (C5 y C7 en paralelo, en sesiones propias) evitó
+mega-cambios y mantuvo cada diff revisable. El comparador universal
+`String(x)`-based para C6 permitió un codemod de 51 sitios provablemente
+equivalente al orden por defecto.
+
+**Fricciones / aprendizajes.**
+- **Checkout compartido entre sesiones paralelas:** C5 y C7 compartieron el mismo
+  working tree; las ediciones de C5 se "filtraron" como strays al árbol de C7,
+  contaminando su `pnpm-lock.yaml` (incluyó devDeps de Admin que no estaban en su
+  `package.json`) y rompiendo toda la CI con `ERR_PNPM_OUTDATED_LOCKFILE`. Lección:
+  trabajo paralelo que toca dependencias necesita **worktrees aislados**. Se
+  resolvió integrando ambos PRs en un worktree limpio y **regenerando el lockfile
+  una sola vez**.
+- **`eslint-plugin-jsx-a11y` / `.tsx` nunca se lint-eaban** (el lint raíz es
+  `eslint packages --ext .ts`); C5 añadió un gate a11y-only **aislado** en vez de
+  activar el lint completo de Admin de golpe.
+- **`dependency-review` fallaba por el Dependency graph apagado** (ambiental); se
+  hizo no bloqueante (PR #26) en vez de bloquear PRs por un ajuste de owner.
+
+**Out of scope (acciones de owner) → seguimiento en issue #29:** branch
+protection, CI modular reusable, subida a SonarCloud (`SONAR_TOKEN`) y activar el
+Dependency graph. No son código; requieren acceso de admin/cuenta.
