@@ -262,21 +262,10 @@ export function buildOpenQuestionsReport(dir: string, now: Date = new Date()): O
 
 export function renderOpenQuestionsMarkdown(r: OpenQuestionsReport): string {
   const L: string[] = []
-  L.push('# Kaddo Open Questions Readiness Report', '')
-  L.push(`Generated at: ${r.generated_at}`)
-  L.push(`Project: ${r.project}`)
-  L.push('')
-
-  L.push('## Summary', '')
-  L.push(`- Open questions found: ${r.summary.open_questions}`)
-  L.push(`- Roadmap readiness: ${r.summary.roadmap_readiness}`)
-  L.push(`- By resolution — open: ${r.summary.resolution.open}, resolved: ${r.summary.resolution.resolved}, assumed: ${r.summary.resolution.assumed}, deferred: ${r.summary.resolution.deferred}`)
-  L.push(`- Blocking open: ${r.summary.blocking_open}, important open: ${r.summary.important_open}`)
-  L.push('')
+  L.push('# Kaddo Open Questions Readiness Report', '', `Generated at: ${r.generated_at}`, `Project: ${r.project}`, '', '## Summary', '', `- Open questions found: ${r.summary.open_questions}`, `- Roadmap readiness: ${r.summary.roadmap_readiness}`, `- By resolution — open: ${r.summary.resolution.open}, resolved: ${r.summary.resolution.resolved}, assumed: ${r.summary.resolution.assumed}, deferred: ${r.summary.resolution.deferred}`, `- Blocking open: ${r.summary.blocking_open}, important open: ${r.summary.important_open}`, '')
 
   if (r.summary.open_questions === 0) {
-    L.push('No `## Open Questions` sections found in business / product / codebase / roadmap.', '')
-    L.push('## Recommended Next Step', '', r.recommended_next_step, '')
+    L.push('No `## Open Questions` sections found in business / product / codebase / roadmap.', '', '## Recommended Next Step', '', r.recommended_next_step, '')
     return L.join('\n')
   }
 
@@ -284,18 +273,7 @@ export function renderOpenQuestionsMarkdown(r: OpenQuestionsReport): string {
   L.push('## Blocking Open Questions', '')
   if (blockingOpen.length === 0) L.push('_None — nothing blocks readiness._', '')
   for (const q of blockingOpen) {
-    L.push(`### ${q.question}`, '')
-    L.push(`- Status: ${q.resolution_status}`)
-    L.push(`- Severity: ${q.classification}`)
-    L.push(`- Source: \`${q.sourcePath}:${q.line}\``)
-    L.push(`- Reason: ${q.reason}`)
-    L.push('')
-    L.push('Suggested action:', '')
-    L.push('```md')
-    L.push(`- [assumed] ${q.question}`)
-    L.push(`  - note: ${q.suggested_assumption ?? '<editable assumption for the MVP>'}`)
-    L.push('```')
-    L.push('')
+    L.push(`### ${q.question}`, '', `- Status: ${q.resolution_status}`, `- Severity: ${q.classification}`, `- Source: \`${q.sourcePath}:${q.line}\``, `- Reason: ${q.reason}`, '', 'Suggested action:', '', '```md', `- [assumed] ${q.question}`, `  - note: ${q.suggested_assumption ?? '<editable assumption for the MVP>'}`, '```', '')
   }
 
   const renderStatusList = (title: string, items: OpenQuestion[]) => {

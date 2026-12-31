@@ -36,14 +36,7 @@ function hasCorrelation(f: AuditFinding | CorrelatedFinding): f is CorrelatedFin
 export function renderFinding(f: AuditFinding | CorrelatedFinding): string {
   const lines: string[] = []
   const loc = f.location?.file ? ` — \`${f.location.file}${typeof f.location.line === 'number' ? `:${f.location.line}` : ''}\`` : ''
-  lines.push(`#### [${f.severity.toUpperCase()}] ${f.title}${loc}`)
-  lines.push('')
-  lines.push(`- **Category:** ${f.category}`)
-  lines.push(`- **Finding ID:** ${f.id}`)
-  lines.push(`- **Confidence:** ${f.confidence}`)
-  lines.push(`- **Evidence:** ${f.evidence}`)
-  lines.push(`- **Provenance:** ${f.provenance}`)
-  lines.push(`- **Recommendation:** ${f.recommendation}`)
+  lines.push(`#### [${f.severity.toUpperCase()}] ${f.title}${loc}`, '', `- **Category:** ${f.category}`, `- **Finding ID:** ${f.id}`, `- **Confidence:** ${f.confidence}`, `- **Evidence:** ${f.evidence}`, `- **Provenance:** ${f.provenance}`, `- **Recommendation:** ${f.recommendation}`)
   const refs: string[] = []
   if (f.references.workItems?.length) refs.push(`WIs: ${[...f.references.workItems].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`)
   if (f.references.adrs?.length) refs.push(`ADRs: ${[...f.references.adrs].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`)
@@ -80,28 +73,11 @@ export function renderAuditReport(run: AuditRun, correlated?: CorrelatedFinding[
   const inferences = findings.filter((f) => f.confidence !== 'confirmed')
 
   const out: string[] = []
-  out.push(`# Audit Report — ${run.id}`)
-  out.push('')
-  out.push(`- **Date:** ${run.createdAt}`)
+  out.push(`# Audit Report — ${run.id}`, '', `- **Date:** ${run.createdAt}`)
   if (run.commit) out.push(`- **Commit:** ${run.commit}`)
   out.push(`- **Scope:** ${describeScope(run.scope)}`)
   if (run.projectState) out.push(`- **Project state:** ${run.projectState}`)
-  out.push(`- **Status:** ${run.status}${run.status !== 'completed' ? ' — ⚠️ coverage is incomplete; this is not a clean result' : ''}`)
-  out.push(`- **Findings:** ${findings.length} (confirmed: ${confirmed.length}, inferences: ${inferences.length})`)
-  out.push('')
-
-  out.push('## Coverage')
-  out.push('')
-  out.push(`- **Complete:** ${run.coverage.complete ? 'yes' : 'no'}`)
-  out.push(`- **Evaluated:** ${run.coverage.evaluated.length ? [...run.coverage.evaluated].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ') : '—'}`)
-  out.push(`- **Tools:** ${run.tools.map((t) => `${t.name}${t.version ? `@${t.version}` : ''} (${t.status})`).join(', ') || '—'}`)
-  out.push('')
-
-  out.push(renderSection('Confirmed findings', confirmed, '_No confirmed findings._'))
-  out.push(renderSection('Inferences', inferences, '_No inferences._'))
-
-  out.push('## Not evaluated')
-  out.push('')
+  out.push(`- **Status:** ${run.status}${run.status !== 'completed' ? ' — ⚠️ coverage is incomplete; this is not a clean result' : ''}`, `- **Findings:** ${findings.length} (confirmed: ${confirmed.length}, inferences: ${inferences.length})`, '', '## Coverage', '', `- **Complete:** ${run.coverage.complete ? 'yes' : 'no'}`, `- **Evaluated:** ${run.coverage.evaluated.length ? [...run.coverage.evaluated].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ') : '—'}`, `- **Tools:** ${run.tools.map((t) => `${t.name}${t.version ? `@${t.version}` : ''} (${t.status})`).join(', ') || '—'}`, '', renderSection('Confirmed findings', confirmed, '_No confirmed findings._'), renderSection('Inferences', inferences, '_No inferences._'), '## Not evaluated', '')
   if (run.coverage.notEvaluated.length === 0) {
     out.push('_All declared areas were evaluated._', '')
   } else {
@@ -109,8 +85,7 @@ export function renderAuditReport(run: AuditRun, correlated?: CorrelatedFinding[
     out.push('')
   }
 
-  out.push('## Limitations')
-  out.push('')
+  out.push('## Limitations', '')
   if (run.limitations.length === 0) {
     out.push('_None recorded._', '')
   } else {

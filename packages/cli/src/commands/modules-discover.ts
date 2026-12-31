@@ -302,14 +302,9 @@ function updateModulesMd(dir: string, yml: ModulesYml): void {
     lines.push('_No modules mapped yet. Run `kaddo modules discover` to find sibling modules._')
   } else {
     for (const m of yml.modules) {
-      lines.push(`## ${m.id}`)
-      lines.push('')
-      lines.push(`- Repository: \`${m.path}\``)
-      lines.push(`- Status: ${m.status}`)
-      lines.push(`- Parent system: ${m.parent_system}`)
+      lines.push(`## ${m.id}`, '', `- Repository: \`${m.path}\``, `- Status: ${m.status}`, `- Parent system: ${m.parent_system}`)
       const ctxPaths = m.context ?? {}
-      lines.push(`- Module context: ${ctxPaths.module ? 'available' : 'missing'}`)
-      lines.push('')
+      lines.push(`- Module context: ${ctxPaths.module ? 'available' : 'missing'}`, '')
     }
   }
 

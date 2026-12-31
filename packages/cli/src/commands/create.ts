@@ -170,8 +170,7 @@ function buildBody(
 ): string {
   const sections: string[] = []
 
-  sections.push(`# ${title}\n`)
-  sections.push(`> Type: ${type} · Level: ${level}\n`)
+  sections.push(`# ${title}\n`, `> Type: ${type} · Level: ${level}\n`)
 
   if (answers.problem) {
     sections.push(`## Problem\n\n${answers.problem}\n`)
@@ -197,8 +196,7 @@ function buildBody(
     sections.push(`## Risks\n\n${answers.risks}\n`)
   }
 
-  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`)
-  sections.push(`## Validation\n\n_How will this be validated?_\n`)
+  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`, `## Validation\n\n_How will this be validated?_\n`)
 
   // Definition of Done
   if (qualityGate.length > 0) {
@@ -244,8 +242,7 @@ function buildModuleFrontMatter(
 
 function buildModuleBody(modType: ModuleWorkItemType, title: string, answers: Record<string, string>): string {
   const sections: string[] = []
-  sections.push(`# ${title}\n`)
-  sections.push(`> Type: ${modType.name} · Level: ${modType.knowledgeLevel}\n`)
+  sections.push(`# ${title}\n`, `> Type: ${modType.name} · Level: ${modType.knowledgeLevel}\n`)
 
   for (const q of modType.questions) {
     const answer = answers[q.frontMatterField]
@@ -259,10 +256,7 @@ function buildModuleBody(modType: ModuleWorkItemType, title: string, answers: Re
     sections.push(`## Definition of Done\n\n${modType.qualityGate.map((g) => `- [ ] ${g}`).join('\n')}\n`)
   }
 
-  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`)
-  sections.push(`## Validation\n\n_How will this be validated?_\n`)
-
-  sections.push(`## Learning\n\n_What did we learn from this change? Update after completion._\n`)
+  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`, `## Validation\n\n_How will this be validated?_\n`, `## Learning\n\n_What did we learn from this change? Update after completion._\n`)
   return sections.join('\n')
 }
 
@@ -483,8 +477,7 @@ function buildRoadmapBody(
 ): string {
   const sections: string[] = []
 
-  sections.push(`# ${title}\n`)
-  sections.push(`> Type: ${type} · Level: ${level}\n`)
+  sections.push(`# ${title}\n`, `> Type: ${type} · Level: ${level}\n`)
 
   // Source traceability (VS-078): show initiative + work item candidate + related domain/capabilities.
   const initiativeLabel = candidate.initiative
@@ -547,8 +540,7 @@ function buildRoadmapBody(
   if (candidate.openQuestions?.length)
     sections.push(`## Open Questions\n\n${formatList(candidate.openQuestions)}\n`)
 
-  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`)
-  sections.push(`## Validation\n\n_How will this be validated?_\n`)
+  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`, `## Validation\n\n_How will this be validated?_\n`)
 
   if (qualityGate.length > 0)
     sections.push(`## Definition of Done\n\n${qualityGate.map((g) => `- [ ] ${g}`).join('\n')}\n`)

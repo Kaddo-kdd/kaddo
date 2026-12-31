@@ -424,10 +424,7 @@ export function buildProjectExplanation(dir: string): ProjectExplanation {
     } else if (!knowledge.hasArchitecture) {
       suggestedNextSteps.push('Use module-context-agent to refine knowledge/tech/module/module-context.md.')
     } else {
-      suggestedNextSteps.push('Return to the core repository.')
-      suggestedNextSteps.push('Create or continue the Work Item from the core.')
-      suggestedNextSteps.push('Add this module to `affected_modules` when the change touches it.')
-      suggestedNextSteps.push('Re-run `kaddo context` and `kaddo understand` from the core.')
+      suggestedNextSteps.push('Return to the core repository.', 'Create or continue the Work Item from the core.', 'Add this module to `affected_modules` when the change touches it.', 'Re-run `kaddo context` and `kaddo understand` from the core.')
     }
   } else {
     const baselineIncomplete = !knowledge.hasBusiness || !knowledge.hasProduct
@@ -435,8 +432,7 @@ export function buildProjectExplanation(dir: string): ProjectExplanation {
       suggestedNextSteps.push('Run `kaddo bootstrap` to create the project knowledge baseline.')
       if (!knowledge.hasAgents) suggestedNextSteps.push('Then run `kaddo add agents`.')
       if (!knowledge.hasSkills) suggestedNextSteps.push('Then run `kaddo add skills`.')
-      suggestedNextSteps.push('Then run `kaddo context`.')
-      suggestedNextSteps.push('Then run `kaddo understand`.')
+      suggestedNextSteps.push('Then run `kaddo context`.', 'Then run `kaddo understand`.')
     } else {
       if (!knowledge.hasScan) {
         suggestedNextSteps.push('Run `kaddo scan` to detect the technical stack.')
@@ -641,34 +637,22 @@ function explainScanSignalsSection(exp: ProjectExplanation): string[] {
 function explainKnowledgeStatusSection(exp: ProjectExplanation): string[] {
   const ls = (name: string) => exp.layers.find((l) => l.layer === name)?.status ?? 'Missing'
   const lines: string[] = ['## Knowledge Status']
-  lines.push(`- Inventory: ${exp.knowledge.hasInventory ? 'available' : 'missing'}`)
-  lines.push(`- Context pack: ${exp.knowledge.hasContextPack ? 'available' : 'missing'}`)
+  lines.push(`- Inventory: ${exp.knowledge.hasInventory ? 'available' : 'missing'}`, `- Context pack: ${exp.knowledge.hasContextPack ? 'available' : 'missing'}`)
   if (exp.isModuleRepo) {
-    lines.push('- Business: Not applicable')
-    lines.push('- Product: Not applicable')
-    lines.push(`- Tech: ${ls('Tech')}`)
-    lines.push('- Delivery: Managed by core')
-    lines.push('- Agents: Managed by core')
+    lines.push('- Business: Not applicable', '- Product: Not applicable', `- Tech: ${ls('Tech')}`, '- Delivery: Managed by core', '- Agents: Managed by core')
   } else {
-    lines.push(`- Business: ${ls('Business')}`)
-    lines.push(`- Product: ${ls('Product')}`)
-    lines.push(`- Tech: ${ls('Tech')}`)
-    lines.push(`- Delivery: ${ls('Delivery')}`)
-    lines.push(`- Agents: ${exp.knowledge.hasAgents ? 'available' : 'missing'}`)
+    lines.push(`- Business: ${ls('Business')}`, `- Product: ${ls('Product')}`, `- Tech: ${ls('Tech')}`, `- Delivery: ${ls('Delivery')}`, `- Agents: ${exp.knowledge.hasAgents ? 'available' : 'missing'}`)
   }
   if (exp.roadmap.present) {
-    lines.push(`- Roadmap initiatives: ${exp.roadmap.initiatives}`)
-    lines.push(`- Work Item candidates: ${exp.roadmap.work_item_candidates}`)
-    lines.push(`- Materialized Work Items: ${exp.roadmap.materialized_work_items}`)
+    lines.push(`- Roadmap initiatives: ${exp.roadmap.initiatives}`, `- Work Item candidates: ${exp.roadmap.work_item_candidates}`, `- Materialized Work Items: ${exp.roadmap.materialized_work_items}`)
     if (exp.roadmap.remaining_work_item_candidates > 0)
       lines.push(`- Remaining Work Item candidates: ${exp.roadmap.remaining_work_item_candidates}`)
   } else {
     lines.push(`- Work items: ${exp.workItems.total}`)
   }
   lines.push(
-    `- Ownership coverage: ${exp.ownership.workItemsWithOwnership}/${exp.ownership.workItemsTotal} work items`
+    `- Ownership coverage: ${exp.ownership.workItemsWithOwnership}/${exp.ownership.workItemsTotal} work items`, ''
   )
-  lines.push('')
   return lines
 }
 
@@ -736,12 +720,7 @@ function explainImplementationEvidenceSection(exp: ProjectExplanation): string[]
   if (exp.implementationEvidence.length === 0) return []
   const lines: string[] = ['## Implementation Evidence']
   for (const ev of exp.implementationEvidence) {
-    lines.push('')
-    lines.push(`### ${ev.id}`)
-    lines.push(`- Lifecycle: ${ev.lifecycle.charAt(0).toUpperCase() + ev.lifecycle.slice(1)}`)
-    lines.push(`- Implementation: ${ev.implementationStatus}`)
-    lines.push(`- Validation: ${ev.validationStatus}`)
-    lines.push(`- Release: ${ev.releaseStatus}`)
+    lines.push('', `### ${ev.id}`, `- Lifecycle: ${ev.lifecycle.charAt(0).toUpperCase() + ev.lifecycle.slice(1)}`, `- Implementation: ${ev.implementationStatus}`, `- Validation: ${ev.validationStatus}`, `- Release: ${ev.releaseStatus}`)
     if (Object.keys(ev.repoEvidence).length > 0) {
       lines.push('Repositories:')
       for (const [repoId, info] of Object.entries(ev.repoEvidence)) {
@@ -770,8 +749,7 @@ function explainScopeCoverageSection(exp: ProjectExplanation): string[] {
   if (exp.scopeCoverage.length === 0) return []
   const lines: string[] = ['## Work Item Scope Coverage']
   for (const sc of exp.scopeCoverage) {
-    lines.push('')
-    lines.push(`### ${sc.id}`)
+    lines.push('', `### ${sc.id}`)
     if (sc.scopeConfidence) lines.push(`- Scope confidence: ${sc.scopeConfidence.level}`)
     if (sc.moduleCoverage) {
       const affected = Object.entries(sc.moduleCoverage).filter(([, v]) => v.status === 'affected').map(([k]) => k)
@@ -798,16 +776,14 @@ function explainModulesSection(exp: ProjectExplanation): string[] {
       const owner = m.owner ? ` — owner: ${m.owner}` : ''
       lines.push(`- ${m.id} — ${m.type ?? 'unknown'} — ${m.repoPath || '—'}${owner}`)
     }
-    lines.push('')
-    lines.push('## Module Artifact Coverage')
+    lines.push('', '## Module Artifact Coverage')
     for (const m of exp.mappedModules) {
       const present = presentArtifacts(m.artifacts)
       lines.push(`- ${m.id}: ${present.length > 0 ? present.join(', ') : 'none'}`)
     }
     lines.push('')
   } else {
-    lines.push('- Mapped modules: 0')
-    lines.push('')
+    lines.push('- Mapped modules: 0', '')
   }
   return lines
 }
@@ -831,12 +807,9 @@ function explainGraphSection(exp: ProjectExplanation): string[] {
   // Knowledge Graph summary (VS-055) — shown only if `kaddo graph export` has been run.
   if (!exp.graph) return []
   const lines: string[] = ['## Knowledge Graph']
-  lines.push(`- Scope: ${exp.graph.scope}`)
-  lines.push(`- Nodes: ${exp.graph.nodes}`)
-  lines.push(`- Edges: ${exp.graph.edges}`)
+  lines.push(`- Scope: ${exp.graph.scope}`, `- Nodes: ${exp.graph.nodes}`, `- Edges: ${exp.graph.edges}`)
   if (exp.graphHints) {
-    lines.push(`- Quality: ${exp.graphHints.quality}`)
-    lines.push(`- Hints: ${exp.graphHints.totalHints}`)
+    lines.push(`- Quality: ${exp.graphHints.quality}`, `- Hints: ${exp.graphHints.totalHints}`)
   }
   if (exp.graph.scopeReason) lines.push(`- Reason: ${exp.graph.scopeReason}`)
   if (exp.graph.generatedAt) lines.push(`- Last exported: ${exp.graph.generatedAt}`)
@@ -876,8 +849,7 @@ function explainDuplicatesSection(exp: ProjectExplanation): string[] {
     lines.push(`- ${g.reason}:`)
     for (const i of g.items) lines.push(`  - ${i.id} — ${i.title}`)
   }
-  lines.push('Review before continuing (non-blocking).')
-  lines.push('')
+  lines.push('Review before continuing (non-blocking).', '')
   return lines
 }
 
@@ -886,15 +858,13 @@ function explainPhaseSection(exp: ProjectExplanation): string[] {
   const lines: string[] = [renderRouteMarkdown(exp.projectRoute)]
   // Phase + reason (VS-047): explain why the project is where it is, from real knowledge state.
   const assessment = assessPhase(exp)
-  lines.push('## Phase')
-  lines.push(`- Phase: ${assessment.phase}`)
+  lines.push('## Phase', `- Phase: ${assessment.phase}`)
   if (assessment.reasons.length > 0) {
     lines.push('- Reason:')
     for (const r of assessment.reasons) lines.push(`  - ${r}`)
   }
   // Unified next step (VS-073.2): the Phase section and Project Readiness show the SAME step.
-  lines.push(`- Next step: ${exp.readiness.recommended_next_step.label}`)
-  lines.push('')
+  lines.push(`- Next step: ${exp.readiness.recommended_next_step.label}`, '')
   return lines
 }
 
@@ -936,44 +906,28 @@ function explainReadinessSection(exp: ProjectExplanation): string[] {
   const lines: string[] = ['## Project Readiness']
   lines.push(`- overall: ${r.overall}`)
   if (r.overall !== 'not-initialized' && r.overall !== 'not-applicable' && r.overall !== 'legacy-project') {
-    lines.push(`- bootstrap baseline: ${s.bootstrap_baseline}`)
-    lines.push(`- scan: ${s.scan}`)
-    lines.push(`- understand: ${s.understand}`)
-    lines.push(`- agents: ${s.agents}`)
-    lines.push(`- skills: ${s.skills}`)
+    lines.push(`- bootstrap baseline: ${s.bootstrap_baseline}`, `- scan: ${s.scan}`, `- understand: ${s.understand}`, `- agents: ${s.agents}`, `- skills: ${s.skills}`)
     if (exp.isModuleRepo) {
-      lines.push('- business: not-applicable')
-      lines.push('- product: not-applicable')
+      lines.push('- business: not-applicable', '- product: not-applicable')
     } else {
-      lines.push(`- business: ${s.business}`)
-      lines.push(`- product: ${s.product}`)
+      lines.push(`- business: ${s.business}`, `- product: ${s.product}`)
     }
-    lines.push(`- capabilities: ${s.capabilities}`)
-    lines.push(`- current-state: ${s.current_state}`)
-    lines.push(`- codebase: ${s.codebase}`)
+    lines.push(`- capabilities: ${s.capabilities}`, `- current-state: ${s.current_state}`, `- codebase: ${s.codebase}`)
     if (s.module_context != null) {
       lines.push(`- module-context: ${s.module_context}`)
     }
     if (!exp.isModuleRepo) {
-      lines.push(`- roadmap: ${s.roadmap}`)
-      lines.push(`- work-items: ${s.work_items}`)
+      lines.push(`- roadmap: ${s.roadmap}`, `- work-items: ${s.work_items}`)
       if (exp.deliverySummary) {
-        lines.push(`- work-items completed: ${exp.deliverySummary.completedWorkItems}`)
-        lines.push(`- work-items active: ${exp.deliverySummary.activeWorkItems}`)
+        lines.push(`- work-items completed: ${exp.deliverySummary.completedWorkItems}`, `- work-items active: ${exp.deliverySummary.activeWorkItems}`)
       }
       lines.push(`- adapters: ${s.adapters.length > 0 ? s.adapters.join(', ') + ' installed' : 'none installed'}`)
     } else {
-      lines.push('- roadmap: managed-by-core')
-      lines.push('- work-items: managed-by-core')
+      lines.push('- roadmap: managed-by-core', '- work-items: managed-by-core')
     }
-    lines.push(`- blocking open questions: ${s.blocking_open_questions}`)
-    lines.push(`- assumptions: ${s.assumed_questions}`)
-    lines.push(`- deferred: ${s.deferred_questions}`)
+    lines.push(`- blocking open questions: ${s.blocking_open_questions}`, `- assumptions: ${s.assumed_questions}`, `- deferred: ${s.deferred_questions}`)
   }
-  lines.push('')
-  lines.push('### Recommended next step')
-  lines.push(r.recommended_next_step.label)
-  lines.push('')
+  lines.push('', '### Recommended next step', r.recommended_next_step.label, '')
   return lines
 }
 
@@ -983,22 +937,12 @@ function explainTechKnowledgeSection(exp: ProjectExplanation): string[] {
   const tk = exp.techKnowledge
   const mark = (b: boolean) => (b ? '✓' : '✗')
   const lines: string[] = ['## Tech Knowledge']
-  lines.push('Core:')
-  lines.push(`- ${mark(tk.core.currentState)} current-state.md`)
-  lines.push(`- ${mark(tk.core.codebase)} codebase.md`)
-  lines.push('Decisions:')
-  lines.push(`- ADRs: ${td.adrs} (draft: ${td.draft_adrs}, accepted: ${td.accepted_adrs}) · status: ${td.status}`)
-  lines.push('Discovery:')
-  lines.push(`- ${mark(tk.discovery.architectureNotes)} architecture-notes.md`)
-  lines.push(`- ${mark(tk.discovery.decisionCandidates)} decision-candidates.md`)
-  lines.push('')
+  lines.push('Core:', `- ${mark(tk.core.currentState)} current-state.md`, `- ${mark(tk.core.codebase)} codebase.md`, 'Decisions:', `- ADRs: ${td.adrs} (draft: ${td.draft_adrs}, accepted: ${td.accepted_adrs}) · status: ${td.status}`, 'Discovery:', `- ${mark(tk.discovery.architectureNotes)} architecture-notes.md`, `- ${mark(tk.discovery.decisionCandidates)} decision-candidates.md`, '')
   if (td.candidates > 0 && td.adrs === 0) {
-    lines.push('Use the adr-writing skill to materialize decision candidates into ADRs (`kaddo adr`) before implementing related technical Work Items.')
-    lines.push('')
+    lines.push('Use the adr-writing skill to materialize decision candidates into ADRs (`kaddo adr`) before implementing related technical Work Items.', '')
   }
   if (tk.discovery.legacyLocation) {
-    lines.push('Tech discovery files are in the legacy `knowledge/tech/` root. Suggested cleanup: run `kaddo tech organize`.')
-    lines.push('')
+    lines.push('Tech discovery files are in the legacy `knowledge/tech/` root. Suggested cleanup: run `kaddo tech organize`.', '')
   }
   return lines
 }
@@ -1024,28 +968,15 @@ function explainRoadmapQualitySection(exp: ProjectExplanation): string[] {
   if (!(rqi.total > 0 || rqw.total > 0)) return []
   const lines: string[] = ['## Roadmap Quality']
   if (rqi.total > 0) {
-    lines.push('Initiatives:')
-    lines.push(`- Candidates evaluated: ${rqi.total}`)
-    lines.push(`- Grounded: ${rqi.grounded}/${rqi.total}`)
-    lines.push(`- With related domain: ${rqi.with_related_domain}/${rqi.total}`)
-    lines.push(`- With related capability: ${rqi.with_related_capability}/${rqi.total}`)
-    lines.push(`- With source signals: ${rqi.with_source_signals}/${rqi.total}`)
+    lines.push('Initiatives:', `- Candidates evaluated: ${rqi.total}`, `- Grounded: ${rqi.grounded}/${rqi.total}`, `- With related domain: ${rqi.with_related_domain}/${rqi.total}`, `- With related capability: ${rqi.with_related_capability}/${rqi.total}`, `- With source signals: ${rqi.with_source_signals}/${rqi.total}`)
   }
   if (rqw.total > 0) {
-    lines.push('')
-    lines.push('Work Item Candidates:')
-    lines.push(`- Candidates: ${rqw.total}`)
-    lines.push(`- With source initiative: ${rqw.with_source_initiative}/${rqw.total}`)
-    lines.push(`- With related domain: ${rqw.with_related_domain}/${rqw.total}`)
-    lines.push(`- With related capability: ${rqw.with_related_capability}/${rqw.total}`)
+    lines.push('', 'Work Item Candidates:', `- Candidates: ${rqw.total}`, `- With source initiative: ${rqw.with_source_initiative}/${rqw.total}`, `- With related domain: ${rqw.with_related_domain}/${rqw.total}`, `- With related capability: ${rqw.with_related_capability}/${rqw.total}`)
   }
   if (rqi.needs_refinement) {
-    lines.push('')
-    lines.push('Roadmap quality: needs refinement.')
-    lines.push('Suggested: use roadmap-agent to add domain / capability / source signals.')
+    lines.push('', 'Roadmap quality: needs refinement.', 'Suggested: use roadmap-agent to add domain / capability / source signals.')
   } else if (rqw.total > 0) {
-    lines.push('')
-    lines.push('Work Item candidate quality: good.')
+    lines.push('', 'Work Item candidate quality: good.')
   }
   lines.push('')
   return lines
@@ -1062,12 +993,9 @@ function explainInstalledAssetsSection(exp: ProjectExplanation): string[] {
       .filter(Boolean)
       .join(', ')
   const lines: string[] = ['## Installed Assets']
-  lines.push(`- CLI version: ${ia.version}`)
-  lines.push(`- Agents: ${agentsInstalled} installed${issues(ia.agents) ? ` (${issues(ia.agents)})` : ''}`)
-  lines.push(`- Skills: ${skillsInstalled} installed${issues(ia.skills) ? ` (${issues(ia.skills)})` : ''}`)
+  lines.push(`- CLI version: ${ia.version}`, `- Agents: ${agentsInstalled} installed${issues(ia.agents) ? ` (${issues(ia.agents)})` : ''}`, `- Skills: ${skillsInstalled} installed${issues(ia.skills) ? ` (${issues(ia.skills)})` : ''}`)
   if (ia.agents.outdated + ia.agents.unknown_version + ia.skills.outdated + ia.skills.unknown_version > 0) {
-    lines.push('')
-    lines.push('Suggested: run `kaddo agents status` and `kaddo skills status`.')
+    lines.push('', 'Suggested: run `kaddo agents status` and `kaddo skills status`.')
   }
   lines.push('')
   return lines

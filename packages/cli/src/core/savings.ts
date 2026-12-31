@@ -253,9 +253,7 @@ export function buildSavingsReport(
 
   const actions: string[] = []
   if (source === 'default') actions.push('Run `kaddo savings init` to customize assumptions.')
-  actions.push('Calibrate hourly cost and team assumptions with real team data.')
-  actions.push('Run `kaddo impact` to verify the underlying evidence quality.')
-  actions.push('Use this report as directional evidence, not accounting data.')
+  actions.push('Calibrate hourly cost and team assumptions with real team data.', 'Run `kaddo impact` to verify the underlying evidence quality.', 'Use this report as directional evidence, not accounting data.')
   // Guard-history-aware guidance (VS-063.1): only mention "persist history" when there is none.
   if (!guard.available) {
     actions.push('Future: persist Guard history to estimate avoided rework.')
@@ -337,63 +335,25 @@ export function buildSavingsReport(
 /** Render the savings report as Markdown. */
 export function renderSavingsMarkdown(r: SavingsReport): string {
   const L: string[] = []
-  L.push('# Kaddo Estimated Savings Report', '')
-  L.push(`Generated at: ${r.generated_at}`)
-  L.push(`Project: ${r.project}`)
-  L.push(`Project context: state=${r.project_context.state}; mode=${r.project_context.mode}; repositories=${r.project_context.repository_structure}`)
-  L.push(`Scope: ${r.scope}`)
-  L.push(`Currency: ${r.currency}`)
-  L.push('')
-
-  L.push('## Disclaimer', '')
-  L.push(r.disclaimer, '')
-
-  L.push('## Evidence Classification', '')
+  L.push('# Kaddo Estimated Savings Report', '', `Generated at: ${r.generated_at}`, `Project: ${r.project}`, `Project context: state=${r.project_context.state}; mode=${r.project_context.mode}; repositories=${r.project_context.repository_structure}`, `Scope: ${r.scope}`, `Currency: ${r.currency}`, '', '## Disclaimer', '', r.disclaimer, '', '## Evidence Classification', '')
   for (const item of r.evidence_classification) L.push(`- ${item.label}: ${item.classification} — ${item.reason}`)
-  L.push('')
-
-  L.push('## Executive Summary', '')
-  L.push(`- Historical estimate: ${r.totals.observed_history_estimate.estimated_hours} hours`)
-  L.push(`- Monthly projection: ${r.totals.monthly_projection.estimated_hours} hours`)
-  L.push(`- Confidence: ${r.confidence.level}`)
+  L.push('', '## Executive Summary', '', `- Historical estimate: ${r.totals.observed_history_estimate.estimated_hours} hours`, `- Monthly projection: ${r.totals.monthly_projection.estimated_hours} hours`, `- Confidence: ${r.confidence.level}`)
   if (r.assumptions_source === 'default') L.push('- Using default assumptions. Run `kaddo savings init` to customize them.')
-  L.push('')
-
-  L.push('## Assumptions', '')
-  L.push(`- Hourly cost: ${r.assumptions.hourly_cost} ${r.currency}`)
-  L.push(`- Context preparation saved per Work Item: ${r.assumptions.context_preparation_minutes_saved_per_work_item} min`)
-  L.push(`- Review saved per Work Item with ownership: ${r.assumptions.review_minutes_saved_per_work_item_with_ownership} min`)
-  L.push(`- Clarification saved per Work Item with acceptance criteria: ${r.assumptions.clarification_minutes_saved_per_ready_work_item} min`)
-  L.push(`- Onboarding saved per new contributor: ${r.assumptions.onboarding_hours_saved_per_new_contributor} h`)
-  L.push(`- Expected new contributors per month: ${r.assumptions.expected_new_contributors_per_month}`)
-  L.push(`- Architecture discovery saved when graph is good: ${r.assumptions.architecture_discovery_hours_saved_when_graph_good} h`)
-  L.push('')
-
-  L.push('## Evidence Used', '')
+  L.push('', '## Assumptions', '', `- Hourly cost: ${r.assumptions.hourly_cost} ${r.currency}`, `- Context preparation saved per Work Item: ${r.assumptions.context_preparation_minutes_saved_per_work_item} min`, `- Review saved per Work Item with ownership: ${r.assumptions.review_minutes_saved_per_work_item_with_ownership} min`, `- Clarification saved per Work Item with acceptance criteria: ${r.assumptions.clarification_minutes_saved_per_ready_work_item} min`, `- Onboarding saved per new contributor: ${r.assumptions.onboarding_hours_saved_per_new_contributor} h`, `- Expected new contributors per month: ${r.assumptions.expected_new_contributors_per_month}`, `- Architecture discovery saved when graph is good: ${r.assumptions.architecture_discovery_hours_saved_when_graph_good} h`, '', '## Evidence Used', '')
   const e = r.evidence
-  L.push(`- Legacy Knowledge Impact Score: ${e.knowledge_impact_score ?? 'not available'}${e.knowledge_impact_score !== null ? '/100' : ''} (deprecated; informational only and not used for confidence)`)
-  L.push(`- Completed Work Items: ${e.completed_work_items}`)
-  L.push(`- Ownership coverage: ${e.ownership_coverage_percent}%`)
-  L.push(`- Work Items with Acceptance Criteria: ${e.work_items_with_acceptance_criteria}`)
-  L.push(`- Graph quality: ${e.graph_quality}`)
+  L.push(`- Legacy Knowledge Impact Score: ${e.knowledge_impact_score ?? 'not available'}${e.knowledge_impact_score !== null ? '/100' : ''} (deprecated; informational only and not used for confidence)`, `- Completed Work Items: ${e.completed_work_items}`, `- Ownership coverage: ${e.ownership_coverage_percent}%`, `- Work Items with Acceptance Criteria: ${e.work_items_with_acceptance_criteria}`, `- Graph quality: ${e.graph_quality}`)
   if (e.graph_nodes !== null) L.push(`- Graph nodes: ${e.graph_nodes}`)
   if (e.graph_edges !== null) L.push(`- Graph edges: ${e.graph_edges}`)
   L.push(`- Context readiness: ${e.context_readiness}`)
   if (e.guard_history_available) {
-    L.push('- Guard history: available')
-    L.push(`- Guard runs recorded: ${e.guard_runs_recorded}`)
-    L.push(`- Resolved drift warnings: ${e.resolved_drift_warnings}`)
+    L.push('- Guard history: available', `- Guard runs recorded: ${e.guard_runs_recorded}`, `- Resolved drift warnings: ${e.resolved_drift_warnings}`)
   } else {
     L.push('- Guard history: not available')
   }
-  L.push('')
-
-  L.push('## Estimated Savings', '')
+  L.push('', '## Estimated Savings', '')
   const s = r.estimated_savings
   const line = (title: string, l: SavingsLine) => {
-    L.push(`### ${title}`, '')
-    L.push(`- Formula: ${l.formula}`)
-    L.push(`- Estimated: ${l.hours} h`, '')
+    L.push(`### ${title}`, '', `- Formula: ${l.formula}`, `- Estimated: ${l.hours} h`, '')
   }
   line('Context Preparation', s.context_preparation)
   line('Review Effort', s.review_effort)
@@ -402,39 +362,25 @@ export function renderSavingsMarkdown(r: SavingsReport): string {
   line('Architecture Discovery', s.architecture_discovery)
   L.push('### Drift Prevention', '')
   if (s.drift_prevention.available) {
-    L.push(`- Formula: ${s.drift_prevention.formula}`)
-    L.push(`- Estimated: ${s.drift_prevention.hours} h`)
+    L.push(`- Formula: ${s.drift_prevention.formula}`, `- Estimated: ${s.drift_prevention.hours} h`)
     if (s.drift_prevention.reason) L.push(`- Reason: ${s.drift_prevention.reason}`)
     L.push('')
   } else {
-    L.push('- Not available yet.')
-    L.push(`- Reason: ${s.drift_prevention.reason}`, '')
+    L.push('- Not available yet.', `- Reason: ${s.drift_prevention.reason}`, '')
   }
 
-  L.push('## Total (Period-separated)', '')
-  L.push(`- Historical estimate (all recorded project history): ${r.totals.observed_history_estimate.estimated_hours} h / ${r.totals.observed_history_estimate.estimated_value} ${r.currency}`)
-  L.push(`- Monthly projection: ${r.totals.monthly_projection.estimated_hours} h / ${r.totals.monthly_projection.estimated_value} ${r.currency}`)
-  L.push(`- Note: ${r.reporting_period.note}`)
-  L.push('')
-
-  L.push('## Confidence', '')
-  L.push(`Confidence: ${r.confidence.level}`, '', 'Reason:')
+  L.push('## Total (Period-separated)', '', `- Historical estimate (all recorded project history): ${r.totals.observed_history_estimate.estimated_hours} h / ${r.totals.observed_history_estimate.estimated_value} ${r.currency}`, `- Monthly projection: ${r.totals.monthly_projection.estimated_hours} h / ${r.totals.monthly_projection.estimated_value} ${r.currency}`, `- Note: ${r.reporting_period.note}`, '', '## Confidence', '', `Confidence: ${r.confidence.level}`, '', 'Reason:')
   for (const reason of r.confidence.reasons) L.push(`- ${reason}`)
-  L.push('')
-
-  L.push('## Calibration Opportunities', '')
+  L.push('', '## Calibration Opportunities', '')
   if (!r.calibration_opportunities.available) {
     L.push(`- ${r.calibration_opportunities.reason}`)
   } else {
-    L.push(`- ${r.calibration_opportunities.reason}`)
-    L.push('- Use external, aggregate project observations; do not collect or store personal data.')
+    L.push(`- ${r.calibration_opportunities.reason}`, '- Use external, aggregate project observations; do not collect or store personal data.')
     for (const opportunity of r.calibration_opportunities.opportunities) {
       L.push(`- ${opportunity.area}: ${opportunity.suggested_evidence}`)
     }
   }
-  L.push('')
-
-  L.push('## Suggested Actions', '')
+  L.push('', '## Suggested Actions', '')
   r.suggested_actions.forEach((act, i) => L.push(`${i + 1}. ${act}`))
   L.push('')
 

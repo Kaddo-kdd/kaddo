@@ -59,8 +59,7 @@ export function selectAnalyzers(input: SelectAnalyzersInput): Analyzer[] {
   const ecosystems = ecosystemsOf(input.discovery)
   const analyzers: Analyzer[] = []
   if (ecosystems.has('node')) {
-    analyzers.push(createDependencyAnalyzer({ run: input.run, packageManager: input.packageManager }))
-    analyzers.push(createTypescriptAnalyzer({ run: input.run }))
+    analyzers.push(createDependencyAnalyzer({ run: input.run, packageManager: input.packageManager }), createTypescriptAnalyzer({ run: input.run }))
   }
   if (ecosystems.has('python')) {
     analyzers.push(createRuffAnalyzer({ run: input.run, ...(input.isAvailable ? { isAvailable: input.isAvailable } : {}) }))

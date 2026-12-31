@@ -664,9 +664,7 @@ const STATUS_MARKER: Record<RouteStepStatus, string> = {
 
 export function renderRouteMarkdown(route: ProjectRoute): string {
   const lines: string[] = []
-  lines.push('## Project Route\n')
-  lines.push(`Route: ${route.type}`)
-  lines.push(`Progress: ${route.completed}/${route.total}\n`)
+  lines.push('## Project Route\n', `Route: ${route.type}`, `Progress: ${route.completed}/${route.total}\n`)
 
   for (const s of route.steps) {
     lines.push(`- ${STATUS_MARKER[s.status]} ${s.label}`)

@@ -208,35 +208,15 @@ const DISPOSITION_LABEL: Record<Disposition, string> = {
 /** Render the proposal as deterministic Markdown. Pure — same input, byte-identical output. */
 export function renderPlanningProposal(proposal: PlanningProposal): string {
   const out: string[] = []
-  out.push(`# Planning Integration Proposal — ${proposal.auditId}`)
-  out.push('')
-  out.push(`- **Status:** ${proposal.status}${proposal.coverage.complete ? '' : ' — ⚠️ coverage is incomplete; this is not a clean result'}`)
-  out.push(`- **Target Initiative:** ${proposal.targetInitiative ?? '— unassigned'}`)
-  out.push(`- **Target Epic:** ${proposal.targetEpic ?? '— unassigned'}`)
-  out.push(`- **Entries:** ${proposal.entries.length}`)
-  out.push('')
-  out.push('> Proposal only — no canonical Planning artifact is created or modified. Materialize via the handoff below.')
-  out.push('')
+  out.push(`# Planning Integration Proposal — ${proposal.auditId}`, '', `- **Status:** ${proposal.status}${proposal.coverage.complete ? '' : ' — ⚠️ coverage is incomplete; this is not a clean result'}`, `- **Target Initiative:** ${proposal.targetInitiative ?? '— unassigned'}`, `- **Target Epic:** ${proposal.targetEpic ?? '— unassigned'}`, `- **Entries:** ${proposal.entries.length}`, '', '> Proposal only — no canonical Planning artifact is created or modified. Materialize via the handoff below.', '')
   if (proposal.entries.length === 0) {
     out.push('_No recommendations to turn into Planning proposals._', '')
     return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
   }
   for (const e of proposal.entries) {
-    out.push(`## [${e.priority}] ${e.title} — ${DISPOSITION_LABEL[e.disposition]}`)
-    out.push('')
-    out.push(`- **Finding:** ${e.findingId}`)
-    out.push(`- **Type / Priority:** ${e.type} / ${e.priority}`)
-    out.push(`- **Severity / Confidence:** ${e.severity} / ${e.confidence}`)
-    out.push(`- **Category:** ${e.category}`)
-    out.push(`- **Approved Work Item links:** ${e.confirmedWorkItems.length ? e.confirmedWorkItems.join(', ') : '—'}`)
-    out.push(`- **Suggested Work Items:** ${e.suggestedWorkItems.length ? e.suggestedWorkItems.join(', ') : '—'}`)
+    out.push(`## [${e.priority}] ${e.title} — ${DISPOSITION_LABEL[e.disposition]}`, '', `- **Finding:** ${e.findingId}`, `- **Type / Priority:** ${e.type} / ${e.priority}`, `- **Severity / Confidence:** ${e.severity} / ${e.confidence}`, `- **Category:** ${e.category}`, `- **Approved Work Item links:** ${e.confirmedWorkItems.length ? e.confirmedWorkItems.join(', ') : '—'}`, `- **Suggested Work Items:** ${e.suggestedWorkItems.length ? e.suggestedWorkItems.join(', ') : '—'}`)
     if (e.candidate) {
-      out.push('- **Proposed Work Item Candidate:**')
-      out.push(`  - Title: ${e.candidate.title}`)
-      out.push(`  - Type: ${e.candidate.type} (knowledge level ${e.candidate.suggestedKnowledgeLevel})`)
-      out.push(`  - Expected value: ${e.candidate.expectedValue}`)
-      out.push(`  - Source signals: ${e.candidate.sourceSignals.join(', ')}`)
-      out.push(`  - Notes: ${e.candidate.notes}`)
+      out.push('- **Proposed Work Item Candidate:**', `  - Title: ${e.candidate.title}`, `  - Type: ${e.candidate.type} (knowledge level ${e.candidate.suggestedKnowledgeLevel})`, `  - Expected value: ${e.candidate.expectedValue}`, `  - Source signals: ${e.candidate.sourceSignals.join(', ')}`, `  - Notes: ${e.candidate.notes}`)
     }
     out.push(`- **Proposed association:** Initiative ${e.targetInitiative ?? '— unassigned'}; Epic ${e.targetEpic ?? '— unassigned'}`)
     if (e.handoff.length) {
