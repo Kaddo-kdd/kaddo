@@ -35,7 +35,10 @@ export async function executeAudit(dir: string, opts: { module?: string[]; paths
   const scope = resolveAuditScope({ modules: opts.module, paths: opts.paths }, modules)
   // AUD-AI-C4: the stack is no longer assumed to be Node. A Node package manager is required only when a Node
   // ecosystem is present (the dependency analyzer needs it); a pure Python/Go/Rust project audits without one.
-  const ecosystems = discovery.stack.ecosystems ?? (['typescript', 'javascript'].includes(discovery.stack.language) ? ['node'] : discovery.stack.language === 'python' ? ['python'] : [])
+  let ecosystemFallback: string[] = []
+  if (['typescript', 'javascript'].includes(discovery.stack.language)) ecosystemFallback = ['node']
+  else if (discovery.stack.language === 'python') ecosystemFallback = ['python']
+  const ecosystems = discovery.stack.ecosystems ?? ecosystemFallback
   const hasNode = ecosystems.includes('node')
   const packageManager = deps.packageManager ?? discovery.stack.packageManager
   if (hasNode && !['npm', 'pnpm', 'yarn', 'bun'].includes(packageManager)) throw new Error('Unsupported package manager for audit.')

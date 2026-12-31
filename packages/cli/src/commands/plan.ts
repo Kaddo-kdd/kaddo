@@ -139,7 +139,9 @@ export function runEpicList(): void {
   }
   for (const e of epics) {
     const prog = computeEpicProgress(dir, e)
-    log.info(`${e.id} — ${e.title}  [${e.status}]  ${e.plan ? ('' + (e.plan) + '' + (e.milestone ? ('/' + (e.milestone)) : '') + ' · ') : ''}delivery ${prog.delivery.completed}/${prog.delivery.total} completed`)
+    const milestoneSuffix = e.milestone ? ('/' + (e.milestone)) : ''
+    const planPrefix = e.plan ? ('' + (e.plan) + '' + milestoneSuffix + ' · ') : ''
+    log.info(`${e.id} — ${e.title}  [${e.status}]  ${planPrefix}delivery ${prog.delivery.completed}/${prog.delivery.total} completed`)
   }
   outro(`${epics.length} epic(s).`)
 }

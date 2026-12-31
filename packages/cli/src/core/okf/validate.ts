@@ -79,7 +79,9 @@ export function validateOkf(dir: string, opts: { location?: string } = {}): OkfV
     }
 
     if (r === 'index.md') {
-      const v = typeof data.okf_version === 'string' ? data.okf_version : (data.okf_version != null ? String(data.okf_version) : '')
+      let v = ''
+      if (typeof data.okf_version === 'string') v = data.okf_version
+      else if (data.okf_version != null) v = String(data.okf_version)
       if (!v) findings.push({ level: 'warning', file: r, message: 'Root index does not declare okf_version.' })
       else if (v !== OKF_VERSION) findings.push({ level: 'info', file: r, message: `Bundle declares okf_version "${v}" (validator targets ${OKF_VERSION}).` })
     }

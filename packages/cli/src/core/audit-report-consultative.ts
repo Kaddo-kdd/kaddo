@@ -143,7 +143,9 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
     const dimConfirmed = list.filter((f) => f.confidence === 'confirmed').length
     out.push(`_Findings: ${list.length} (confirmed: ${dimConfirmed}, inferences: ${list.length - dimConfirmed})_`, '')
     for (const f of sortFindings(list)) {
-      const loc = f.location?.file ? ` — \`${f.location.file}${typeof f.location.line === 'number' ? (':' + (f.location.line)) : ''}\`` : ''
+      let lineSuffix = ''
+      if (typeof f.location?.line === 'number') lineSuffix = ':' + f.location.line
+      const loc = f.location?.file ? ` — \`${f.location.file}${lineSuffix}\`` : ''
       out.push(`- [${f.severity.toUpperCase()}/${f.confidence}] ${f.title}${loc} (${f.id})`)
     }
     out.push('')

@@ -133,7 +133,9 @@ function understandActiveWorkItemsSection(plan: UnderstandPlan): string[] {
     '## Active Work Items\n',
     plan.activeWorkItems
       .map((w) => {
-        const src = w.source && w.source.type !== 'unknown' ? `\n  - Source: ${w.source.type}${w.source.id ? (' · ' + (w.source.id)) : ''}` : ''
+        let srcIdSuffix = ''
+        if (w.source?.id) srcIdSuffix = ' · ' + w.source.id
+        const src = w.source && w.source.type !== 'unknown' ? `\n  - Source: ${w.source.type}${srcIdSuffix}` : ''
         return `- ${w.id} [${w.type}] ${w.lifecycle} — ${w.title}${src}`
       })
       .join('\n') + '\n',

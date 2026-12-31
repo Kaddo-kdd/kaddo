@@ -8,7 +8,9 @@ export function compareAuditRuns(before: AuditRun, after: AuditRun): { beforeId:
   const normalize = (scope: AuditRun['scope'] | undefined): string | undefined => {
     if (!scope || typeof scope !== 'object') return undefined
     if (scope.kind === 'project') return 'project'
-    const values = scope.kind === 'module' ? scope.modules : scope.kind === 'paths' ? scope.paths : undefined
+    let values: readonly string[] | undefined
+    if (scope.kind === 'module') values = scope.modules
+    else if (scope.kind === 'paths') values = scope.paths
     return Array.isArray(values) && values.length > 0 && values.every(v => typeof v === 'string') ? JSON.stringify([scope.kind, [...values].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))]) : undefined
   }
   const beforeScope = normalize(before.scope), afterScope = normalize(after.scope)

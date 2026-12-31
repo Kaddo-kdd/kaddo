@@ -223,12 +223,9 @@ export function buildOpenQuestionsReport(dir: string, now: Date = new Date()): O
   else readiness = 'ready'
 
   const suggested_assumptions = blockingOpen.map((q) => q.suggested_assumption!).filter(Boolean)
-  const recommended_next_step =
-    readiness === 'needs_decisions'
-      ? 'Confirm suggested assumptions with the user (resolve, assume or defer blocking open questions) before generating the roadmap.'
-      : readiness === 'ready'
-        ? 'No blocking open questions — you can proceed to the roadmap. Surfaced assumptions/deferred items are informational.'
-        : 'No open questions found. Run `kaddo bootstrap` to capture early questions, or proceed.'
+  let recommended_next_step = 'No open questions found. Run `kaddo bootstrap` to capture early questions, or proceed.'
+  if (readiness === 'needs_decisions') recommended_next_step = 'Confirm suggested assumptions with the user (resolve, assume or defer blocking open questions) before generating the roadmap.'
+  else if (readiness === 'ready') recommended_next_step = 'No blocking open questions — you can proceed to the roadmap. Surfaced assumptions/deferred items are informational.'
 
   return {
     generated_at: now.toISOString(),

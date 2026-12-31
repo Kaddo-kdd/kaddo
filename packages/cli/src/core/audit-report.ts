@@ -35,7 +35,9 @@ function hasCorrelation(f: AuditFinding | CorrelatedFinding): f is CorrelatedFin
 /** Render a single finding as a Markdown block. Deterministic; includes correlation when present. */
 export function renderFinding(f: AuditFinding | CorrelatedFinding): string {
   const lines: string[] = []
-  const loc = f.location?.file ? ` — \`${f.location.file}${typeof f.location.line === 'number' ? (':' + (f.location.line)) : ''}\`` : ''
+  let lineSuffix = ''
+  if (typeof f.location?.line === 'number') lineSuffix = ':' + f.location.line
+  const loc = f.location?.file ? ` — \`${f.location.file}${lineSuffix}\`` : ''
   lines.push(`#### [${f.severity.toUpperCase()}] ${f.title}${loc}`, '', `- **Category:** ${f.category}`, `- **Finding ID:** ${f.id}`, `- **Confidence:** ${f.confidence}`, `- **Evidence:** ${f.evidence}`, `- **Provenance:** ${f.provenance}`, `- **Recommendation:** ${f.recommendation}`)
   const refs: string[] = []
   if (f.references.workItems?.length) refs.push(`WIs: ${[...f.references.workItems].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`)

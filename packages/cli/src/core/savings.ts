@@ -276,6 +276,10 @@ export function buildSavingsReport(
       }
     : { available: false, reason: `Assumptions are marked as calibrated on ${a.calibrated_at}.`, opportunities: [] }
 
+  let assumptionsReason = 'Defaults are uncalibrated estimates.'
+  if (a.calibrated_at) assumptionsReason = `Project assumptions were calibrated on ${a.calibrated_at}.`
+  else if (source === 'file') assumptionsReason = 'Project-provided assumptions are not marked as calibrated.'
+
   return {
     generated_at: now.toISOString(),
     project: impact.project,
@@ -285,7 +289,7 @@ export function buildSavingsReport(
     evidence_classification: [
       { id: 'completed-work-items', label: 'Completed Work Items', classification: completed > 0 ? 'observed' : 'unknown', reason: completed > 0 ? 'Lifecycle state is recorded in Work Items.' : 'No completed Work Items were recorded.' },
       { id: 'guard-resolution', label: 'Resolved drift warnings', classification: guard.available ? 'observed' : 'unknown', reason: guard.available ? 'Derived from recorded Guard history.' : 'No Guard history was recorded.' },
-      { id: 'assumptions', label: 'Savings assumptions', classification: 'estimated', reason: a.calibrated_at ? `Project assumptions were calibrated on ${a.calibrated_at}.` : source === 'file' ? 'Project-provided assumptions are not marked as calibrated.' : 'Defaults are uncalibrated estimates.' },
+      { id: 'assumptions', label: 'Savings assumptions', classification: 'estimated', reason: assumptionsReason },
       { id: 'team-expectations', label: 'Future team activity', classification: 'projected', reason: 'Monthly contributor and Work Item expectations model a future scenario.' },
     ],
     currency: a.currency,

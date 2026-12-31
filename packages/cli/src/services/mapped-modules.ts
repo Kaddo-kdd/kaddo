@@ -70,10 +70,13 @@ export function loadMappedModules(dir: string): MappedModuleWithCoverage[] {
     const m = entry as Record<string, unknown>
     const id = typeof m.id === 'string' ? m.id : ''
     if (!id) continue
+    let repoPath = ''
+    if (typeof m.repoPath === 'string') repoPath = m.repoPath
+    else if (typeof m.path === 'string') repoPath = m.path
     modules.push({
       id,
       name: typeof m.name === 'string' ? m.name : undefined,
-      repoPath: typeof m.repoPath === 'string' ? m.repoPath : (typeof m.path === 'string' ? m.path : ''),
+      repoPath,
       type: typeof m.type === 'string' ? m.type : undefined,
       mainTechnology: typeof m.mainTechnology === 'string' ? m.mainTechnology : undefined,
       owner: typeof m.owner === 'string' ? m.owner : undefined,

@@ -111,7 +111,9 @@ export async function performAuditRun(opts: AuditRunOptions, deps: AuditRunDeps)
 
   let publishedPath: string | undefined
   if (opts.publish) {
-    const approved = opts.yes ? true : deps.hasTty ? await deps.confirm() : false
+    let approved = false
+    if (opts.yes) approved = true
+    else if (deps.hasTty) approved = await deps.confirm()
     if (approved) publishedPath = writeCanonicalReport(dir, run.id, report)
   }
 
@@ -250,7 +252,9 @@ function printRunList(runs: AuditRunSummary[]): void {
 function printFindings(run: AuditRun, findings: AuditFinding[]): void {
   process.stdout.write(`Audit ${run.id} — ${run.status} — showing ${findings.length} of ${run.findings.length} finding(s)\n`)
   for (const f of findings) {
-    const loc = f.location?.file ? ` ${f.location.file}${typeof f.location.line === 'number' ? (':' + (f.location.line)) : ''}` : ''
+    let lineSuffix = ''
+    if (typeof f.location?.line === 'number') lineSuffix = ':' + f.location.line
+    const loc = f.location?.file ? ` ${f.location.file}${lineSuffix}` : ''
     process.stdout.write(`  ${f.id} [${f.severity}/${f.confidence}] ${f.category}: ${f.title}${loc}\n`)
     const approved = (f as import('../core/audit-correlation.js').CorrelatedFinding).correlation?.confirmedWorkItems
     if (approved?.length) process.stdout.write(`    Approved Work Item links: ${approved.join(', ')}\n`)

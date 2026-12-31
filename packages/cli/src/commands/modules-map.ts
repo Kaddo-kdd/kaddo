@@ -324,10 +324,9 @@ export function runModulesList(dir: string = cwd()): void {
   for (const m of yml.modules) {
     const mPath = (m as Record<string, unknown>).path as string ?? (m as Record<string, unknown>).repoPath as string ?? ''
     const st = detectModuleStatus(dir, mPath)
-    const statusLabel =
-      st.status === 'configured' ? '✓ configured' :
-      st.status === 'not_configured' ? '○ not configured' :
-      '✗ invalid'
+    let statusLabel = '✗ invalid'
+    if (st.status === 'configured') statusLabel = '✓ configured'
+    else if (st.status === 'not_configured') statusLabel = '○ not configured'
     console.log(`  ${m.id.padEnd(16)} ${statusLabel.padEnd(18)} ${mPath}`)
     if (st.warning) console.log(`    ⚠ ${st.warning}`)
   }

@@ -97,7 +97,9 @@ function workItemRelations(fm: Record<string, unknown>): { id: string; role: str
   const dep = fm.deprecation_targets
   if (Array.isArray(dep)) {
     for (const d of dep) {
-      const s = typeof d === 'string' ? d : (d && typeof d === 'object' ? str((d as Record<string, unknown>).plan) : null)
+      let s: string | null = null
+      if (typeof d === 'string') s = d
+      else if (d && typeof d === 'object') s = str((d as Record<string, unknown>).plan)
       if (s) out.push({ id: s.includes('/') ? s.split('/')[0] : s, role: 'deprecates-via' })
     }
   }

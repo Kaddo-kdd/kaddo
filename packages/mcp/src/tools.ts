@@ -514,14 +514,13 @@ export function setTelemetryConsentTool(
   }
 
   if (!args.confirm) {
+    let effect: string
+    if (args.consent === 'enabled') effect = 'Anonymous usage telemetry will be activated. Kaddo will send command usage, version, and lifecycle events to telemetry.kaddo.org. No source code, knowledge, prompts or PII is ever transmitted.'
+    else if (args.consent === 'disabled') effect = 'Telemetry will be permanently disabled. No data will be sent. Kaddo will not ask again.'
+    else effect = 'Consent decision deferred for 24 hours. Telemetry remains inactive. Kaddo will remind again after the deferral expires.'
     const preview: Record<string, string> = {
       action: args.consent,
-      effect:
-        args.consent === 'enabled'
-          ? 'Anonymous usage telemetry will be activated. Kaddo will send command usage, version, and lifecycle events to telemetry.kaddo.org. No source code, knowledge, prompts or PII is ever transmitted.'
-          : args.consent === 'disabled'
-            ? 'Telemetry will be permanently disabled. No data will be sent. Kaddo will not ask again.'
-            : 'Consent decision deferred for 24 hours. Telemetry remains inactive. Kaddo will remind again after the deferral expires.',
+      effect,
       instruction: 'Call again with confirm=true to apply.',
     }
     return ok(preview)

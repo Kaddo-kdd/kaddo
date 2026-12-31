@@ -201,7 +201,9 @@ function ctxActiveWorkItemsSection(pack: ContextPack): string[] {
   if (knowledge.workItems.length > 0) {
     const lines = knowledge.workItems.map((wi) => {
       const level = wi.knowledgeLevel ? ` [${wi.knowledgeLevel}]` : ''
-      const status = wi.lifecycle ? ` (${wi.lifecycle})` : wi.status ? ` (${wi.status})` : ''
+      let status = ''
+      if (wi.lifecycle) status = ` (${wi.lifecycle})`
+      else if (wi.status) status = ` (${wi.status})`
       const domains = wi.domains.length > 0 ? ` · domains: ${wi.domains.join(', ')}` : ''
       const line = `- ${wi.id || wi.title} [${wi.type}]${level}${status} — ${wi.title}${domains}`
       const src = wi.source && wi.source.type !== 'unknown' ? `\n  - Source: ${renderSourceCompact(wi.source)}` : ''

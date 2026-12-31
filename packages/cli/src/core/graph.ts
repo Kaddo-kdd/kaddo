@@ -374,12 +374,9 @@ export function buildGraph(
     }
   }
 
-  const scopeReason =
-    scope === 'all'
-      ? 'All supported Work Item statuses are included.'
-      : activeWICount === 0
-        ? 'No active Work Items found. Completed Work Items are excluded from active scope.'
-        : 'Active Work Items only; completed and archived are excluded.'
+  let scopeReason = 'Active Work Items only; completed and archived are excluded.'
+  if (scope === 'all') scopeReason = 'All supported Work Item statuses are included.'
+  else if (activeWICount === 0) scopeReason = 'No active Work Items found. Completed Work Items are excluded from active scope.'
 
   return {
     generated_at: now.toISOString(),

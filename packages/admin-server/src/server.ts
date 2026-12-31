@@ -319,15 +319,26 @@ export async function createAdminServer(opts: AdminServerOptions) {
     if (!parsed.success) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Valid IDs, revision and explicit confirmation are required.' } })
     try { return linkAuditAdmin(projectDir, parsed.data) } catch (error) {
       const code = (error as { code?: string }).code
-      const status = code === 'WORK_ITEM_CONFLICT' || code === 'WORK_ITEM_NOT_EDITABLE' ? 409 : code === 'WORK_ITEM_NOT_FOUND' ? 404 : code === 'INVALID_INPUT' ? 400 : 500
-      return reply.code(status).send({ error: { code: code ?? 'AUDIT_LINK_FAILED', message: status === 500 ? 'Could not link audit finding.' : error instanceof Error ? error.message : 'Invalid link.' } })
+      let status = 500
+      if (code === 'WORK_ITEM_CONFLICT' || code === 'WORK_ITEM_NOT_EDITABLE') status = 409
+      else if (code === 'WORK_ITEM_NOT_FOUND') status = 404
+      else if (code === 'INVALID_INPUT') status = 400
+      let linkMessage = 'Invalid link.'
+      if (status === 500) linkMessage = 'Could not link audit finding.'
+      else if (error instanceof Error) linkMessage = error.message
+      return reply.code(status).send({ error: { code: code ?? 'AUDIT_LINK_FAILED', message: linkMessage } })
     }
   })
   app.post('/api/v1/admin/audits/run', async (request, reply) => {
     const parsed = z.object({ requestId: z.string().uuid(), confirmed: z.literal(true), module: z.array(z.string().min(1).max(200)).min(1).max(20).optional(), paths: z.array(z.string().min(1).max(500)).min(1).max(20).optional() }).strict().refine(v => !(v.module && v.paths)).safeParse(request.body)
     if (!parsed.success) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message: 'Explicit confirmation, request ID and a valid scope are required.' } })
     try { return await runAuditAdmin(projectDir, parsed.data, opts.auditRunner, opts.auditDiscovery) } catch (error) {
-      if (error instanceof AuditExecutionError) return reply.code(error.code === 'AUDIT_CONFLICT' ? 409 : error.code === 'AUDIT_ISOLATION_UNAVAILABLE' ? 503 : 400).send({ error: { code: error.code, message: error.message } })
+      if (error instanceof AuditExecutionError) {
+        let auditCode = 400
+        if (error.code === 'AUDIT_CONFLICT') auditCode = 409
+        else if (error.code === 'AUDIT_ISOLATION_UNAVAILABLE') auditCode = 503
+        return reply.code(auditCode).send({ error: { code: error.code, message: error.message } })
+      }
       const message = error instanceof Error ? error.message : ''
       if (/^(Unknown module|Ambiguous audit scope|Audit paths must|Unsupported package manager|Invalid generated audit ID)/.test(message)) return reply.code(400).send({ error: { code: 'INVALID_INPUT', message } })
       if (message === 'Audit execution is already running or requires recovery.' || message === 'Audit output already exists.') return reply.code(409).send({ error: { code: 'AUDIT_CONFLICT', message } })
@@ -541,7 +552,9 @@ export async function createAdminServer(opts: AdminServerOptions) {
       return getWorkItemDetail(projectDir, request.params.workItemId)
     } catch (err) {
       if (err instanceof CoreError) {
-        const code = err.code === 'WORK_ITEM_NOT_FOUND' ? 404 : err.code === 'INVALID_WORK_ITEM_ID' ? 400 : 500
+        let code = 500
+        if (err.code === 'WORK_ITEM_NOT_FOUND') code = 404
+        else if (err.code === 'INVALID_WORK_ITEM_ID') code = 400
         return reply.code(code).send({ error: { code: err.code, message: err.message } })
       }
       throw err
