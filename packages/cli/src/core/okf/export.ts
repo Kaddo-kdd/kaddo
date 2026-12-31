@@ -116,12 +116,12 @@ function renderIndex(title: string, concepts: OkfConcept[], childDirs: string[],
   if (childDirs.length > 0) {
     parts.push('## Sections')
     // childDirs are full bundle paths (e.g. "delivery/work-items"); link to each child's own index.
-    for (const d of [...childDirs].sort()) parts.push(`- [${d.split('/').pop()}/](${relLink(fromPath, `${d}/index.md`)})`)
+    for (const d of [...childDirs].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) parts.push(`- [${d.split('/').pop()}/](${relLink(fromPath, `${d}/index.md`)})`)
     parts.push('')
   }
   const byType = new Map<string, OkfConcept[]>()
   for (const c of concepts) { const l = byType.get(c.type) ?? []; l.push(c); byType.set(c.type, l) }
-  for (const type of [...byType.keys()].sort()) {
+  for (const type of [...byType.keys()].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) {
     parts.push(`## ${type}`)
     for (const c of byType.get(type)!.sort((a, b) => a.id.localeCompare(b.id))) {
       const d = c.description ? ` — ${c.description}` : ''
@@ -293,14 +293,14 @@ export function exportOkf(dir: string, opts: { output?: string; withReports?: bo
     fs.rmSync(staging, { recursive: true, force: true })
   }
 
-  const written = [...files.keys()].sort()
+  const written = [...files.keys()].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
   return {
     outputDir,
     conceptCount: concepts.length,
     indexCount,
     omitted: [...omittedCounts.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => a.type.localeCompare(b.type)),
     omittedConcepts: omittedConcepts.sort((a, b) => a.id.localeCompare(b.id)),
-    warnings: extraWarnings.sort(),
+    warnings: extraWarnings.sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
     files: written,
   }
 }

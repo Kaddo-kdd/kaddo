@@ -2,7 +2,7 @@
 type: initiative
 id: INI-004
 title: 'Codebase Maintainability: SonarQube Audit Remediation (#8)'
-status: planned
+status: in-progress
 knowledge_level: K2
 domains:
   - cli
@@ -315,6 +315,35 @@ sí; los codemods se aplican por lotes verificables.
 - ¿`jsx-a11y` como gate bloqueante en CI desde ya, o primero en modo aviso?
 - ¿Se agrupan los codemods mecánicos (MAINT-C7) en un solo WI por lotes, o uno
   por regla?
+
+## Implementation Status (2026-12-31)
+
+**Entregado** (branch `feat/ini-004-waves-4-5`, verificado byte-a-byte + suite
+completa 2497 tests verde):
+
+| ID | Commit | Resultado |
+|---|---|---|
+| MAINT-C1 | `0bc0f98` | `renderExplanationHuman` (210) → ~24 helpers de sección; `kaddo explain --for human` byte-idéntico. |
+| MAINT-C2 | `542b947` | `resolveNextStep` (132) → 3 resolvers por fase (poc/module/delivery); explain+understand byte-idénticos. |
+| MAINT-C3 | `70ca7a6` | `renderUnderstand` (129) → 13 helpers de sección; `.kaddo/understand.md` byte-idéntico. |
+| MAINT-C4 | `0c2637a` | Resto de hotspots: `context-pack-template`, `runUnderstand` (`printPhaseGuidance`) y `runGuard` (4 helpers extraídos); salidas byte-idénticas. |
+| MAINT-C6 | `93a2903` | Comparador explícito determinism-preserving en los 51 `sort()` (S2871) de cli/mcp/admin; replica `String(x)` por code-units — orden idéntico. |
+| MAINT-C8 | `9ee5498` | Factory `defineModule` deriva `configKey` de `name`; 14 módulos dejan de repetir la línea; configKeys idénticos. |
+
+**Diferido para su propio WI/PR revisado** (no apto para batch a ciegas antes de
+un publish a npm):
+
+- **MAINT-C5 (Admin a11y):** el lint del repo es `eslint packages --ext .ts` —
+  **no cubre `.tsx`**, así que el Admin nunca se ha lint-eado. Activar `jsx-a11y`
+  implica habilitar lint de `.tsx` por primera vez (puede exponer cientos de
+  hallazgos no-a11y), crear el `Drawer` compartido y migrar los drawers, y
+  reemplazar ~75 `key={i}` con juicio de id estable por lista. Es un esfuerzo de
+  UI grande con riesgo de regresión visual/funcional; debe ir como PR propio.
+- **MAINT-C7 (codemods ~1000 sitios):** la mayoría de reglas SonarJS
+  (S7778/S3358/S6759/…) **no** tienen autofix fiable; aplicarlas a mano o con
+  autofix parcial sobre ~1000 sitios no es verificable por lotes con seguridad en
+  esta tanda de release. Requiere instalar `eslint-plugin-sonarjs` y validar
+  batch por batch en su propio PR.
 
 ## Learning
 

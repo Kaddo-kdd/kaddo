@@ -192,7 +192,7 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
     out.push('_No high or critical confirmed risks in the evaluated scope._', '')
   } else {
     for (const f of riskFindings) out.push(`- [${f.severity.toUpperCase()}] ${f.title} (${f.id}) — ${dimensionForCategory(f.category) ?? 'Other / Uncategorized'}`)
-    for (const r of [...correlationRisks].sort()) out.push(`- Documented risk related to a finding: ${r}`)
+    for (const r of [...correlationRisks].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) out.push(`- Documented risk related to a finding: ${r}`)
     out.push('')
   }
 
@@ -211,12 +211,12 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
   out.push('## Not evaluated')
   out.push('')
   if (run.coverage.notEvaluated.length === 0) out.push('_All declared areas were evaluated._', '')
-  else { for (const area of [...run.coverage.notEvaluated].sort()) out.push(`- ${area}`); out.push('') }
+  else { for (const area of [...run.coverage.notEvaluated].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) out.push(`- ${area}`); out.push('') }
 
   out.push('## Assessment Limitations')
   out.push('')
   if (incomplete) out.push('- Coverage is incomplete; this assessment is partial and is not a clean result.')
-  const limitations = [...run.limitations].sort()
+  const limitations = [...run.limitations].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
   if (limitations.length === 0 && !incomplete) out.push('_None recorded._', '')
   else { for (const lim of limitations) out.push(`- ${lim}`); out.push('') }
 

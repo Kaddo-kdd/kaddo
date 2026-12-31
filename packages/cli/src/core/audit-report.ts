@@ -23,8 +23,8 @@ export function sortFindings<T extends AuditFinding>(findings: T[]): T[] {
 export function describeScope(scope: AuditScope): string {
   switch (scope.kind) {
     case 'project': return 'project'
-    case 'module': return `modules: ${[...scope.modules].sort().join(', ')}`
-    case 'paths': return `paths: ${[...scope.paths].sort().join(', ')}`
+    case 'module': return `modules: ${[...scope.modules].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`
+    case 'paths': return `paths: ${[...scope.paths].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`
   }
 }
 
@@ -45,16 +45,16 @@ export function renderFinding(f: AuditFinding | CorrelatedFinding): string {
   lines.push(`- **Provenance:** ${f.provenance}`)
   lines.push(`- **Recommendation:** ${f.recommendation}`)
   const refs: string[] = []
-  if (f.references.workItems?.length) refs.push(`WIs: ${[...f.references.workItems].sort().join(', ')}`)
-  if (f.references.adrs?.length) refs.push(`ADRs: ${[...f.references.adrs].sort().join(', ')}`)
-  if (f.references.capabilities?.length) refs.push(`Capabilities: ${[...f.references.capabilities].sort().join(', ')}`)
+  if (f.references.workItems?.length) refs.push(`WIs: ${[...f.references.workItems].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`)
+  if (f.references.adrs?.length) refs.push(`ADRs: ${[...f.references.adrs].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`)
+  if (f.references.capabilities?.length) refs.push(`Capabilities: ${[...f.references.capabilities].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`)
   if (refs.length) lines.push(`- **References:** ${refs.join('; ')}`)
   if (hasCorrelation(f)) {
     const c = f.correlation
     lines.push(`- **Correlation:** ${c.matchStrength}`)
     if (c.confirmedWorkItems?.length) lines.push(`- **Approved Work Item links:** ${c.confirmedWorkItems.join(', ')}`)
     if (c.owners.length) lines.push(`- **Owners:** ${c.owners.map((o) => `${o.domain} → ${o.owners.join('/')}`).join('; ')}`)
-    if (c.risks.length) lines.push(`- **Risks:** ${[...c.risks].sort().join(', ')}`)
+    if (c.risks.length) lines.push(`- **Risks:** ${[...c.risks].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`)
   }
   lines.push('')
   return lines.join('\n')
@@ -93,7 +93,7 @@ export function renderAuditReport(run: AuditRun, correlated?: CorrelatedFinding[
   out.push('## Coverage')
   out.push('')
   out.push(`- **Complete:** ${run.coverage.complete ? 'yes' : 'no'}`)
-  out.push(`- **Evaluated:** ${run.coverage.evaluated.length ? [...run.coverage.evaluated].sort().join(', ') : '—'}`)
+  out.push(`- **Evaluated:** ${run.coverage.evaluated.length ? [...run.coverage.evaluated].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ') : '—'}`)
   out.push(`- **Tools:** ${run.tools.map((t) => `${t.name}${t.version ? `@${t.version}` : ''} (${t.status})`).join(', ') || '—'}`)
   out.push('')
 
@@ -105,7 +105,7 @@ export function renderAuditReport(run: AuditRun, correlated?: CorrelatedFinding[
   if (run.coverage.notEvaluated.length === 0) {
     out.push('_All declared areas were evaluated._', '')
   } else {
-    for (const area of [...run.coverage.notEvaluated].sort()) out.push(`- ${area}`)
+    for (const area of [...run.coverage.notEvaluated].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) out.push(`- ${area}`)
     out.push('')
   }
 
@@ -114,7 +114,7 @@ export function renderAuditReport(run: AuditRun, correlated?: CorrelatedFinding[
   if (run.limitations.length === 0) {
     out.push('_None recorded._', '')
   } else {
-    for (const lim of [...run.limitations].sort()) out.push(`- ${lim}`)
+    for (const lim of [...run.limitations].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) out.push(`- ${lim}`)
     out.push('')
   }
 

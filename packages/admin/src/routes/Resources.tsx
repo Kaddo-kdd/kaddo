@@ -20,7 +20,7 @@ function groupByScope(resources: ResourceSummary[]): { label: string; items: Res
   }
   const groups: { label: string; items: ResourceSummary[] }[] = []
   if (system.length) groups.push({ label: 'System', items: system })
-  for (const [mod, items] of [...byModule.entries()].sort()) groups.push({ label: mod, items })
+  for (const [mod, items] of [...byModule.entries()].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) groups.push({ label: mod, items })
   return groups
 }
 

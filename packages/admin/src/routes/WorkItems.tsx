@@ -137,7 +137,7 @@ export function WorkItems() {
   const completed = filtered.filter((it) => it.status === 'completed')
   const archived = filtered.filter((it) => it.status === 'archived')
 
-  const people = [...new Set(items.flatMap((item) => [...item.owners, ...item.contributors]))].sort()
+  const people = [...new Set(items.flatMap((item) => [...item.owners, ...item.contributors]))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
   const hasFilters = q !== '' || statusFilter !== 'all' || moduleFilter !== 'all' || assignmentFilter !== 'all' || gitFilter !== 'all'
 
   return (

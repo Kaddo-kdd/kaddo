@@ -26,3 +26,15 @@ export type KaddoModule = {
   workItemTypes: ModuleWorkItemType[]
   configKey: string
 }
+
+/** A module definition with configKey optional — it is derived from `name` by defineModule. */
+export type ModuleDefinition = Omit<KaddoModule, 'configKey'> & { configKey?: string }
+
+/**
+ * Build a KaddoModule from a definition, deriving `configKey` from `name`
+ * (`module_<name with - replaced by _>`) unless given explicitly (MAINT-C8).
+ * Removes the repeated configKey line from every module file.
+ */
+export function defineModule(def: ModuleDefinition): KaddoModule {
+  return { ...def, configKey: def.configKey ?? `module_${def.name.replace(/-/g, '_')}` }
+}

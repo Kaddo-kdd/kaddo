@@ -1,9 +1,8 @@
-import type { KaddoModule } from './types.js'
+import { defineModule } from './types.js'
 
-export const incidentModule: KaddoModule = {
+export const incidentModule = defineModule({
   name: 'incident',
   description: 'Incident records — document incidents, learnings, and preventive actions',
-  configKey: 'module_incident',
   dirs: ['knowledge/incidents'],
   files: [
     {
@@ -59,4 +58,4 @@ export const incidentModule: KaddoModule = {
       },
     },
   ],
-}
+})

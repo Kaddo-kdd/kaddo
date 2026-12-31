@@ -183,7 +183,7 @@ function sortDeep(v: unknown): unknown {
   if (v && typeof v === 'object') {
     const o = v as Record<string, unknown>
     const out: Record<string, unknown> = {}
-    for (const k of Object.keys(o).sort()) out[k] = sortDeep(o[k])
+    for (const k of Object.keys(o).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) out[k] = sortDeep(o[k])
     return out
   }
   return v

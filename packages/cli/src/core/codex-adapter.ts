@@ -55,7 +55,7 @@ function discoverAgents(dir: string): string[] {
     }
   }
   walk(base)
-  return [...out].sort()
+  return [...out].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
 }
 
 /** Build the deterministic adapter context from existing project structure. */

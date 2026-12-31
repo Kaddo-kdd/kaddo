@@ -47,7 +47,7 @@ function toPosix(p: string): string {
 }
 
 function uniqSorted(values: string[]): string[] {
-  return [...new Set(values.filter(Boolean))].sort()
+  return [...new Set(values.filter(Boolean))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
 }
 
 /** Resolve the module a file belongs to: the module whose path is the longest prefix of the file. */

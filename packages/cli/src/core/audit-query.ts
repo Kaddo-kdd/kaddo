@@ -30,7 +30,7 @@ export function listAuditRuns(dir: string): AuditRunSummary[] {
     return []
   }
   const out: AuditRunSummary[] = []
-  for (const f of files.sort()) {
+  for (const f of files.sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) {
     const run = readAuditRun(dir, f.replace(/\.json$/, ''))
     if (!run) continue
     const confirmed = run.findings.filter((x) => x.confidence === 'confirmed').length

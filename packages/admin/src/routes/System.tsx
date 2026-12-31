@@ -59,7 +59,7 @@ function Canvas({ projection }: { projection: SystemMapProjection }) {
     system: true, knowledge: true, delivery: true, implementation: false, unknown: true,
   })
 
-  const types = useMemo(() => [...new Set(projection.nodes.map((n) => n.type))].sort(), [projection])
+  const types = useMemo(() => [...new Set(projection.nodes.map((n) => n.type))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)), [projection])
 
   const filtered = useMemo<SystemMapProjection>(() => {
     const nodes = projection.nodes.filter((n) =>

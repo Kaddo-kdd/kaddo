@@ -1,9 +1,8 @@
-import type { KaddoModule } from './types.js'
+import { defineModule } from './types.js'
 
-export const guardAdvancedModule: KaddoModule = {
+export const guardAdvancedModule = defineModule({
   name: 'guard-advanced',
   description: 'Advanced guard rules — CI blocking, critical artifact protection, domain-level thresholds',
-  configKey: 'module_guard_advanced',
   dirs: ['knowledge/guard-rules'],
   files: [
     {
@@ -75,4 +74,4 @@ export const guardAdvancedModule: KaddoModule = {
       },
     },
   ],
-}
+})

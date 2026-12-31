@@ -9,17 +9,17 @@ export function compareAuditRuns(before: AuditRun, after: AuditRun): { beforeId:
     if (!scope || typeof scope !== 'object') return undefined
     if (scope.kind === 'project') return 'project'
     const values = scope.kind === 'module' ? scope.modules : scope.kind === 'paths' ? scope.paths : undefined
-    return Array.isArray(values) && values.length > 0 && values.every(v => typeof v === 'string') ? JSON.stringify([scope.kind, [...values].sort()]) : undefined
+    return Array.isArray(values) && values.length > 0 && values.every(v => typeof v === 'string') ? JSON.stringify([scope.kind, [...values].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))]) : undefined
   }
   const beforeScope = normalize(before.scope), afterScope = normalize(after.scope)
   const sameScope = !!beforeScope && beforeScope === afterScope
   if (!sameScope) warnings.push('Audit scopes differ or are unavailable.')
   const complete = before.status === 'completed' && after.status === 'completed' && before.coverage?.complete === true && after.coverage?.complete === true && Array.isArray(before.coverage?.notEvaluated) && Array.isArray(after.coverage?.notEvaluated) && before.coverage.notEvaluated.length === 0 && after.coverage.notEvaluated.length === 0
   if (!complete) warnings.push('Coverage is incomplete, failed or unavailable.')
-  const areas = (r: AuditRun) => Array.isArray(r.coverage?.evaluated) && r.coverage.evaluated.every(v => typeof v === 'string') ? [...r.coverage.evaluated].sort() : []
+  const areas = (r: AuditRun) => Array.isArray(r.coverage?.evaluated) && r.coverage.evaluated.every(v => typeof v === 'string') ? [...r.coverage.evaluated].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)) : []
   const sameAreas = areas(before).length > 0 && JSON.stringify(areas(before)) === JSON.stringify(areas(after))
   if (!sameAreas) warnings.push('Evaluated areas differ or are unavailable.')
-  const tools = (r: AuditRun) => Array.isArray(r.tools) ? r.tools.filter(t => t && typeof t.name === 'string').map(t => `${t.name}\u0000${t.version ?? ''}\u0000${t.status}`).sort() : []
+  const tools = (r: AuditRun) => Array.isArray(r.tools) ? r.tools.filter(t => t && typeof t.name === 'string').map(t => `${t.name}\u0000${t.version ?? ''}\u0000${t.status}`).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)) : []
   const versionsKnown = (r: AuditRun) => Array.isArray(r.tools) && r.tools.length > 0 && r.tools.every(t => t && typeof t.version === 'string' && t.version.trim().length > 0)
   const sameTools = versionsKnown(before) && versionsKnown(after) && JSON.stringify(tools(before)) === JSON.stringify(tools(after))
   if (!sameTools) warnings.push('Tools, versions or tool status differ or are unavailable.')
@@ -27,7 +27,7 @@ export function compareAuditRuns(before: AuditRun, after: AuditRun): { beforeId:
   if (beforeFindings.length !== before.findings.length || afterFindings.length !== after.findings.length) warnings.push('Duplicate finding IDs were deduplicated; first occurrence retained.')
   const oldMap = new Map(beforeFindings.map(f => [f.id, f]))
   const newMap = new Map(afterFindings.map(f => [f.id, f]))
-  const ids = [...new Set([...oldMap.keys(), ...newMap.keys()])].sort()
+  const ids = [...new Set([...oldMap.keys(), ...newMap.keys()])].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
   const entries: AuditComparisonEntry[] = ids.map(id => {
     const old = oldMap.get(id), current = newMap.get(id)
     if (old && current) {

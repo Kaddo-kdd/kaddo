@@ -80,113 +80,7 @@ export function runUnderstand(): void {
   // VS-083.1: when bootstrap is the dominant recommendation, the terminal render already shows
   // the full bootstrap guidance. Skip the agent-specific phase output to avoid contradictions.
   if (earlyRec.id !== 'bootstrap') {
-    console.log('')
-    console.log(`Current phase: ${assessment.phase}`)
-    if (assessment.reasons.length > 0) {
-      console.log('Reason:')
-      for (const r of assessment.reasons) console.log(`  - ${r}`)
-    }
-    if (rec.agent) console.log(`Recommended: ${rec.agent}`)
-    if (rec.agent && rec.agentInstalled === false) {
-      console.log(`  ⚠ Agent not installed. Run: ${rec.installCommand ?? 'kaddo add agents'}`)
-    } else if (rec.agentPath) {
-      console.log(`  Agent prompt: ${rec.agentPath}`)
-    }
-    if (exp.deliverySummary) {
-      const ds = exp.deliverySummary
-      console.log('')
-      console.log('Previous delivery:')
-      console.log(`  - Completed Work Items: ${ds.completedWorkItems}`)
-      if (ds.implementationCompleted > 0) console.log(`  - Implementation completed: ${ds.implementationCompleted}`)
-      if (ds.releaseBlocked > 0) console.log(`  - Release blocked: ${ds.releaseBlocked}`)
-      if (ds.releaseReady > 0) console.log(`  - Release ready: ${ds.releaseReady}`)
-      console.log(`  - Current active work: ${ds.activeWorkItems > 0 ? ds.activeWorkItems : 'none'}`)
-    }
-
-    // Scope coverage (VS-095): surface material unknowns.
-    if (exp.scopeCoverage.length > 0) {
-      const withUnknowns = exp.scopeCoverage.filter((sc) => sc.unknownModules.length > 0)
-      if (withUnknowns.length > 0) {
-        console.log('')
-        console.log('Scope unknowns:')
-        for (const sc of withUnknowns) {
-          console.log(`  ${sc.id}: ${sc.unknownModules.join(', ')}`)
-        }
-      }
-      const lowConfidence = exp.scopeCoverage.filter((sc) => sc.scopeConfidence?.level === 'low')
-      if (lowConfidence.length > 0) {
-        console.log('')
-        console.log('Low scope confidence:')
-        for (const sc of lowConfidence) {
-          console.log(`  ${sc.id}`)
-        }
-      }
-    }
-
-    if (rec.skill) console.log(`Recommended skill: ${rec.skill}`)
-    console.log(`Next step: ${rec.label}`)
-    if (rec.reason) console.log(`Why: ${rec.reason}`)
-
-    // Parallel (secondary) recommendations (VS-079): ownership, ADRs, remaining candidates.
-    if (rec.secondary && rec.secondary.length > 0) {
-      console.log('Also:')
-      for (const s of rec.secondary) console.log(`  - ${s.label}`)
-    }
-
-    // Recommended reusable skills (VS-059) for the recommended agents, if any are installed.
-    const installedSkills = discoverInstalledSkills(dir)
-    if (installedSkills.length > 0 && assessment.recommendedAgents.length > 0) {
-      const recSkills = skillsForAgents(installedSkills, assessment.recommendedAgents)
-      if (recSkills.length > 0) {
-        console.log('Recommended skills:')
-        for (const s of recSkills) console.log(`  - ${s}`)
-      }
-    }
-
-    // 5b-decisions (VS-075): unmaterialized technical decisions — recommend ADRs before implementing.
-    const td = exp.techDecisions
-    if (td.candidates > 0 && td.adrs === 0) {
-      console.log('')
-      console.log(`Tech decisions: ${td.candidates} decision candidate(s) not yet materialized as ADRs.`)
-      console.log('  → Use the adr-writing skill to create ADR drafts from `knowledge/tech/decision-candidates.md`')
-      console.log('    into `knowledge/tech/decisions/` before implementing affected technical Work Items (`kaddo adr`).')
-    }
-
-    // 5b-roadmap (VS-077): if the roadmap has candidates that aren't grounded, recommend refinement
-    // before materializing Work Items.
-    const rqi = exp.roadmapQuality.initiatives
-    if (rqi.needs_refinement) {
-      console.log('')
-      console.log(`Roadmap quality: ${rqi.grounded}/${rqi.total} initiatives grounded.`)
-      console.log('  → Use roadmap-agent to ground roadmap initiatives in capability domains, gaps and source signals')
-      console.log('    before `kaddo create --from roadmap`.')
-    } else if (rqi.total > 0 && rqi.grounded === rqi.total && exp.roadmap.materialized_work_items === 0) {
-      console.log('')
-      console.log('Roadmap initiatives are grounded. → Run `kaddo create --from roadmap` to materialize the first Work Item.')
-    }
-
-    // 5b-assets (VS-074.2): warn if a recommended agent is outdated vs the current package version.
-    const ia = exp.installedAssets
-    const outdatedRecommended = ia.agents.items.filter(
-      (a) => (a.state === 'outdated' || a.state === 'unknown-version') && assessment.recommendedAgents.includes(a.name),
-    )
-    if (outdatedRecommended.length > 0) {
-      console.log('')
-      for (const a of outdatedRecommended) {
-        console.log(`Recommended agent ${a.name} is ${a.state} (installed ${a.installed ?? 'unknown'}, available ${a.available}).`)
-      }
-      console.log('  → Run `kaddo agents update` or review `kaddo agents status`.')
-    }
-
-    // 5b-ext. External Knowledge Capsules (VS-054) — remind the agent of external dependencies.
-    if (exp.externalCapsules.length > 0) {
-      console.log('')
-      console.log('External knowledge:')
-      for (const cap of exp.externalCapsules) {
-        console.log(`  - ${cap.system}${cap.owner ? ` (owner: ${cap.owner})` : ''}`)
-      }
-      console.log('  → Review the relevant capsule before changing integration behavior with it.')
-    }
+    printPhaseGuidance(dir, exp)
   }
 
   // 5b-graph. Graph hints (VS-056): only nudge during Active Delivery and only when hints affect
@@ -273,4 +167,118 @@ export function runUnderstand(): void {
 
   printCommandFooter('understand')
   outro('Handoff ready. CLI prepares context — your LLM creates the understanding.')
+}
+
+// State-aware phase guidance printed by `kaddo understand` when bootstrap is complete
+// (VS-047). Extracted from runUnderstand to keep that orchestrator readable (MAINT-C4).
+function printPhaseGuidance(dir: string, exp: ReturnType<typeof buildProjectExplanation>): void {
+  const assessment = assessPhase(exp)
+  const rec = exp.nextStepRecommendation
+  console.log('')
+  console.log(`Current phase: ${assessment.phase}`)
+  if (assessment.reasons.length > 0) {
+    console.log('Reason:')
+    for (const r of assessment.reasons) console.log(`  - ${r}`)
+  }
+  if (rec.agent) console.log(`Recommended: ${rec.agent}`)
+  if (rec.agent && rec.agentInstalled === false) {
+    console.log(`  ⚠ Agent not installed. Run: ${rec.installCommand ?? 'kaddo add agents'}`)
+  } else if (rec.agentPath) {
+    console.log(`  Agent prompt: ${rec.agentPath}`)
+  }
+  if (exp.deliverySummary) {
+    const ds = exp.deliverySummary
+    console.log('')
+    console.log('Previous delivery:')
+    console.log(`  - Completed Work Items: ${ds.completedWorkItems}`)
+    if (ds.implementationCompleted > 0) console.log(`  - Implementation completed: ${ds.implementationCompleted}`)
+    if (ds.releaseBlocked > 0) console.log(`  - Release blocked: ${ds.releaseBlocked}`)
+    if (ds.releaseReady > 0) console.log(`  - Release ready: ${ds.releaseReady}`)
+    console.log(`  - Current active work: ${ds.activeWorkItems > 0 ? ds.activeWorkItems : 'none'}`)
+  }
+
+  // Scope coverage (VS-095): surface material unknowns.
+  if (exp.scopeCoverage.length > 0) {
+    const withUnknowns = exp.scopeCoverage.filter((sc) => sc.unknownModules.length > 0)
+    if (withUnknowns.length > 0) {
+      console.log('')
+      console.log('Scope unknowns:')
+      for (const sc of withUnknowns) {
+        console.log(`  ${sc.id}: ${sc.unknownModules.join(', ')}`)
+      }
+    }
+    const lowConfidence = exp.scopeCoverage.filter((sc) => sc.scopeConfidence?.level === 'low')
+    if (lowConfidence.length > 0) {
+      console.log('')
+      console.log('Low scope confidence:')
+      for (const sc of lowConfidence) {
+        console.log(`  ${sc.id}`)
+      }
+    }
+  }
+
+  if (rec.skill) console.log(`Recommended skill: ${rec.skill}`)
+  console.log(`Next step: ${rec.label}`)
+  if (rec.reason) console.log(`Why: ${rec.reason}`)
+
+  // Parallel (secondary) recommendations (VS-079): ownership, ADRs, remaining candidates.
+  if (rec.secondary && rec.secondary.length > 0) {
+    console.log('Also:')
+    for (const s of rec.secondary) console.log(`  - ${s.label}`)
+  }
+
+  // Recommended reusable skills (VS-059) for the recommended agents, if any are installed.
+  const installedSkills = discoverInstalledSkills(dir)
+  if (installedSkills.length > 0 && assessment.recommendedAgents.length > 0) {
+    const recSkills = skillsForAgents(installedSkills, assessment.recommendedAgents)
+    if (recSkills.length > 0) {
+      console.log('Recommended skills:')
+      for (const s of recSkills) console.log(`  - ${s}`)
+    }
+  }
+
+  // 5b-decisions (VS-075): unmaterialized technical decisions — recommend ADRs before implementing.
+  const td = exp.techDecisions
+  if (td.candidates > 0 && td.adrs === 0) {
+    console.log('')
+    console.log(`Tech decisions: ${td.candidates} decision candidate(s) not yet materialized as ADRs.`)
+    console.log('  → Use the adr-writing skill to create ADR drafts from `knowledge/tech/decision-candidates.md`')
+    console.log('    into `knowledge/tech/decisions/` before implementing affected technical Work Items (`kaddo adr`).')
+  }
+
+  // 5b-roadmap (VS-077): if the roadmap has candidates that aren't grounded, recommend refinement
+  // before materializing Work Items.
+  const rqi = exp.roadmapQuality.initiatives
+  if (rqi.needs_refinement) {
+    console.log('')
+    console.log(`Roadmap quality: ${rqi.grounded}/${rqi.total} initiatives grounded.`)
+    console.log('  → Use roadmap-agent to ground roadmap initiatives in capability domains, gaps and source signals')
+    console.log('    before `kaddo create --from roadmap`.')
+  } else if (rqi.total > 0 && rqi.grounded === rqi.total && exp.roadmap.materialized_work_items === 0) {
+    console.log('')
+    console.log('Roadmap initiatives are grounded. → Run `kaddo create --from roadmap` to materialize the first Work Item.')
+  }
+
+  // 5b-assets (VS-074.2): warn if a recommended agent is outdated vs the current package version.
+  const ia = exp.installedAssets
+  const outdatedRecommended = ia.agents.items.filter(
+    (a) => (a.state === 'outdated' || a.state === 'unknown-version') && assessment.recommendedAgents.includes(a.name),
+  )
+  if (outdatedRecommended.length > 0) {
+    console.log('')
+    for (const a of outdatedRecommended) {
+      console.log(`Recommended agent ${a.name} is ${a.state} (installed ${a.installed ?? 'unknown'}, available ${a.available}).`)
+    }
+    console.log('  → Run `kaddo agents update` or review `kaddo agents status`.')
+  }
+
+  // 5b-ext. External Knowledge Capsules (VS-054) — remind the agent of external dependencies.
+  if (exp.externalCapsules.length > 0) {
+    console.log('')
+    console.log('External knowledge:')
+    for (const cap of exp.externalCapsules) {
+      console.log(`  - ${cap.system}${cap.owner ? ` (owner: ${cap.owner})` : ''}`)
+    }
+    console.log('  → Review the relevant capsule before changing integration behavior with it.')
+  }
 }

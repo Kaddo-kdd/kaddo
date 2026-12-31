@@ -1,4 +1,4 @@
-import type { KaddoModule, ModuleFile } from './types.js'
+import { defineModule, type ModuleFile } from './types.js'
 import { AGENT_PROMPTS } from '../agents/prompts.js'
 import { agentInstallPath, agentGroupOf } from '../agents/groups.js'
 import { KADDO_VERSION } from '../core/version.js'
@@ -98,10 +98,9 @@ const agentFiles: ModuleFile[] = AGENT_PROMPTS.map((a) => ({
   content: withAgentFrontMatter(a.fileName, a.content),
 }))
 
-export const agentsModule: KaddoModule = {
+export const agentsModule = defineModule({
   name: 'agents',
   description: 'Agent prompt packs — Markdown prompts to turn context packs into knowledge in your LLM',
-  configKey: 'module_agents',
   dirs: ['knowledge/agents'],
   files: [agentReadme, ...agentFiles],
   workItemTypes: [
@@ -144,4 +143,4 @@ export const agentsModule: KaddoModule = {
       },
     },
   ],
-}
+})

@@ -1,4 +1,4 @@
-import type { KaddoModule } from './types.js'
+import { defineModule } from './types.js'
 
 // Optional global knowledge artifacts (VS-017). These are NOT created during `kaddo init`
 // — they are installed on demand so knowledge stays progressive. Each ships a starter
@@ -158,41 +158,37 @@ const gitYml = [
   '',
 ].join('\n')
 
-export const standardsModule: KaddoModule = {
+export const standardsModule = defineModule({
   name: 'standards',
   description: 'Global standards starter — lightweight coding, docs and testing conventions',
-  configKey: 'module_standards',
   dirs: ['knowledge'],
   files: [{ path: 'knowledge/tech/standards.md', content: standardsTemplate }],
   workItemTypes: [],
-}
+})
 
-export const securityModule: KaddoModule = {
+export const securityModule = defineModule({
   name: 'security',
   description: 'Global security starter — document security considerations (no scanning)',
-  configKey: 'module_security',
   dirs: ['knowledge'],
   files: [{ path: 'knowledge/tech/security.md', content: securityTemplate }],
   workItemTypes: [],
-}
+})
 
-export const stackModule: KaddoModule = {
+export const stackModule = defineModule({
   name: 'stack',
   description: 'Global stack starter — document technologies and stack decisions',
-  configKey: 'module_stack',
   dirs: ['knowledge'],
   files: [{ path: 'knowledge/tech/stack.md', content: stackTemplate }],
   workItemTypes: [],
-}
+})
 
-export const gitStrategyModule: KaddoModule = {
+export const gitStrategyModule = defineModule({
   name: 'git-strategy',
   description: 'Git strategy starter — default GitHub Flow + Conventional Commits + SemVer',
-  configKey: 'module_git_strategy',
   dirs: ['knowledge'],
   files: [
     { path: 'knowledge/tech/git-strategy.md', content: gitStrategyTemplate },
     { path: '.kaddo/git.yml', content: gitYml },
   ],
   workItemTypes: [],
-}
+})

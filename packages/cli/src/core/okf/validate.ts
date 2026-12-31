@@ -21,7 +21,7 @@ function walk(root: string): string[] {
     }
   }
   if (fs.existsSync(root)) rec(root)
-  return out.sort()
+  return out.sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
 }
 
 /** Extract relative Markdown link targets (ignoring external URLs and anchors). */

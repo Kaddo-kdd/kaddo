@@ -216,8 +216,8 @@ export function ExternalWorkItems() {
     return mergedResults.flatMap((r) => r.items.map((item) => ({ ...item, _integrationId: r.integrationId, _integrationName: r.displayName, _icon: r.icon })))
   }, [mergedResults])
 
-  const uniqueTypes = useMemo(() => [...new Set(allItems.map((i) => i.type).filter(Boolean))].sort(), [allItems])
-  const uniqueStatuses = useMemo(() => [...new Set(allItems.map((i) => i.status).filter(Boolean))].sort(), [allItems])
+  const uniqueTypes = useMemo(() => [...new Set(allItems.map((i) => i.type).filter(Boolean))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)), [allItems])
+  const uniqueStatuses = useMemo(() => [...new Set(allItems.map((i) => i.status).filter(Boolean))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)), [allItems])
 
   async function loadMore(integrationId: string) {
     const cursor = cursors[integrationId]

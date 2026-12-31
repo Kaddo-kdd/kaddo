@@ -251,7 +251,7 @@ export function getWorkItems(dir: string, filters: WorkItemFilters = {}): WorkIt
     return a.id.localeCompare(b.id, undefined, { numeric: true })
   })
 
-  return { summary, items, modules: [...allModules].sort() }
+  return { summary, items, modules: [...allModules].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)) }
 }
 
 function toListItem(a: KnowledgeArtifact): WorkItemListItem {

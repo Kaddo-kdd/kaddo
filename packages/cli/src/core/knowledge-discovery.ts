@@ -134,7 +134,7 @@ export function discoverLayers(dir: string): LayerStatus[] {
   return (['Business', 'Product', 'Tech', 'Delivery'] as LayerName[]).map((layer) => ({
     layer,
     status: statusFor(layer, acc[layer]),
-    detected: [...acc[layer].detected].sort(),
+    detected: [...acc[layer].detected].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
   }))
 }
 
