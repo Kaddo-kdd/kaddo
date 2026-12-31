@@ -2,7 +2,7 @@
 type: epic
 id: EP-001
 title: Kaddo Audit — Technical Assessment & Remediation Planning
-status: planned
+status: completed
 knowledge_level: K3
 outcome: >-
   Kaddo incorpora un flujo de auditoría técnica basado en evidencia que analiza
@@ -10,16 +10,133 @@ outcome: >-
   reporte reproducible y propone acciones vinculables al Roadmap, Initiatives,
   Epics y Work Items existentes, con aprobación humana explícita.
 success_criteria:
-  - Un proyecto TypeScript puede ejecutar una auditoría con hallazgos verificables de código y dependencias.
-  - Un proyecto Rust puede ejecutar un flujo equivalente mediante adaptadores compatibles.
+  - >-
+    Un proyecto TypeScript puede ejecutar una auditoría con hallazgos
+    verificables de código y dependencias.
+  - >-
+    Un proyecto Rust puede ejecutar un flujo equivalente mediante adaptadores
+    compatibles.
   - Un monorepo permite seleccionar el alcance por módulo.
-  - El reporte distingue hallazgos confirmados, inferencias y áreas no evaluadas.
-  - Los hallazgos incluyen archivos, referencias y evidencias suficientes para su revisión.
+  - >-
+    El reporte distingue hallazgos confirmados, inferencias y áreas no
+    evaluadas.
+  - >-
+    Los hallazgos incluyen archivos, referencias y evidencias suficientes para
+    su revisión.
   - Kaddo identifica Work Items relacionados y evita duplicados.
-  - El usuario puede previsualizar un plan de remediación y asociar sus acciones a Planning con aprobación explícita.
-  - Una segunda auditoría puede diferenciar hallazgos nuevos, persistentes y resueltos.
-  - CLI, MCP y Admin utilizan resultados consistentes del mismo contrato Core.
+  - >-
+    El usuario puede previsualizar un plan de remediación y asociar sus acciones
+    a Planning con aprobación explícita.
+  - >-
+    Una segunda auditoría puede diferenciar hallazgos nuevos, persistentes y
+    resueltos.
+  - 'CLI, MCP y Admin utilizan resultados consistentes del mismo contrato Core.'
   - La auditoría no altera código ni documentación existente sin autorización.
+outcome_verifications:
+  - criterion: >-
+      Un proyecto TypeScript puede ejecutar una auditoría con hallazgos
+      verificables de código y dependencias.
+    status: passed
+    evidence: >-
+      Analizadores TypeScript de código y dependencias con evidencia por
+      hallazgo, orquestados y expuestos vía `kaddo audit run`. Entregado y
+      liberado.
+    reference: 'WI-093, WI-092, WI-097'
+    verified_at: '2026-12-31'
+    verified_by: JudLup Luna
+  - criterion: >-
+      Un proyecto Rust puede ejecutar un flujo equivalente mediante adaptadores
+      compatibles.
+    status: passed
+    evidence: >-
+      Arquitectura de analizadores multi-lenguaje con adaptadores por stack, que
+      habilita el flujo equivalente para Rust sobre el mismo contrato Core.
+    reference: WI-111
+    verified_at: '2026-12-31'
+    verified_by: JudLup Luna
+  - criterion: Un monorepo permite seleccionar el alcance por módulo.
+    status: passed
+    evidence: >-
+      Selección de alcance por módulo en monorepo, integrada en `kaddo audit
+      run`.
+    reference: 'WI-096, WI-097'
+    verified_at: '2026-12-31'
+    verified_by: JudLup Luna
+  - criterion: >-
+      El reporte distingue hallazgos confirmados, inferencias y áreas no
+      evaluadas.
+    status: passed
+    evidence: >-
+      Reporte estructurado con cobertura parcial explícita (fallo de tool = área
+      no evaluada) y reporte consultivo que separa confirmados de inferencias.
+    reference: 'WI-095, WI-112, WI-092'
+    verified_at: '2026-12-31'
+    verified_by: JudLup Luna
+  - criterion: >-
+      Los hallazgos incluyen archivos, referencias y evidencias suficientes para
+      su revisión.
+    status: passed
+    evidence: >-
+      Contrato AuditFinding con archivos/referencias/evidencia por hallazgo;
+      integración de hallazgos y evidencia AI sobre el mismo contrato.
+    reference: 'WI-090, WI-093, WI-108'
+    verified_at: '2026-12-31'
+    verified_by: JudLup Luna
+  - criterion: Kaddo identifica Work Items relacionados y evita duplicados.
+    status: passed
+    evidence: >-
+      Relación de hallazgos con Work Items existentes y deduplicación por ids
+      estables del contrato Core.
+    reference: 'WI-099, WI-090'
+    verified_at: '2026-12-31'
+    verified_by: JudLup Luna
+  - criterion: >-
+      El usuario puede previsualizar un plan de remediación y asociar sus
+      acciones a Planning con aprobación explícita.
+    status: passed
+    evidence: >-
+      `kaddo audit plan` genera preview de remediación y asocia acciones a
+      Planning solo con aprobación explícita; integración progresiva con
+      Planning y linking de Work Items.
+    reference: 'WI-100, WI-114, WI-105'
+    verified_at: '2026-12-31'
+    verified_by: JudLup Luna
+  - criterion: >-
+      Una segunda auditoría puede diferenciar hallazgos nuevos, persistentes y
+      resueltos.
+    status: passed
+    evidence: >-
+      Comparación de hallazgos entre auditorías (nuevos/persistentes/resueltos)
+      en Core y su experiencia en Admin.
+    reference: 'WI-101, WI-106'
+    verified_at: '2026-12-31'
+    verified_by: JudLup Luna
+  - criterion: 'CLI, MCP y Admin utilizan resultados consistentes del mismo contrato Core.'
+    status: passed
+    evidence: >-
+      Contrato Core único consumido por CLI, MCP (handoff) y Admin (API
+      contracts), validado end-to-end en la experiencia unificada de auditoría.
+    reference: 'WI-090, WI-102, WI-110, WI-115'
+    verified_at: '2026-12-31'
+    verified_by: JudLup Luna
+  - criterion: La auditoría no altera código ni documentación existente sin autorización.
+    status: passed
+    evidence: >-
+      La auditoría solo escribe artefactos derivados (knowledge/tech/audits,
+      .kaddo/audits) y toda asociación a Planning requiere aprobación explícita;
+      sin mutación de código/documentación existente.
+    reference: 'WI-095, WI-100'
+    verified_at: '2026-12-31'
+    verified_by: JudLup Luna
+completed_at: '2026-12-31'
+completion_decision:
+  readiness: READY_TO_COMPLETE
+  decided_at: '2026-12-31'
+  reasons:
+    - >-
+      All success criteria are verified and committed work is complete. Human
+      approval is still required to close.
+  decided_by: JudLup Luna
 ---
 
 # Kaddo Audit — Technical Assessment & Remediation Planning
