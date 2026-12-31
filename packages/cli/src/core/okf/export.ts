@@ -8,7 +8,6 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import matter from 'gray-matter'
 import { discoverKnowledge } from '../../services/knowledge-artifacts.js'
 import { buildConcept, isAgentInstruction } from './mapping.js'
 import { reportConcepts, externalCapsuleConcepts } from './extras.js'
@@ -27,7 +26,7 @@ function frontmatter(data: Record<string, unknown>): string {
         if (item && typeof item === 'object') {
           const entries = Object.entries(item as Record<string, unknown>).filter(([, x]) => x != null)
           if (entries.length === 0) continue
-          lines.push(`  - ${entries.map(([ik, iv]) => `${ik}: ${JSON.stringify(iv)}`).join('\n    ')}`)
+          lines.push(`  - ${entries.map(([ik, iv]) => ('' + (ik) + ': ' + (JSON.stringify(iv)))).join('\n    ')}`)
         } else {
           lines.push(`  - ${JSON.stringify(item)}`)
         }
@@ -58,7 +57,7 @@ function relLink(fromPath: string, toPath: string): string {
  */
 function rewriteBodyLinks(body: string, sourcePath: string, srcToBundle: Map<string, string>, selfBundlePath: string): string {
   const srcDir = path.posix.dirname(sourcePath)
-  return body.replace(/\]\(([^)]+)\)/g, (whole, href: string) => {
+  return body.replaceAll(/\]\(([^)]+)\)/g, (whole, href: string) => {
     const raw = href.trim()
     const bare = raw.split('#')[0].split(' ')[0]
     if (!bare || /^(https?:|mailto:|#)/.test(bare)) return whole
@@ -116,7 +115,7 @@ function renderIndex(title: string, concepts: OkfConcept[], childDirs: string[],
   if (childDirs.length > 0) {
     parts.push('## Sections')
     // childDirs are full bundle paths (e.g. "delivery/work-items"); link to each child's own index.
-    for (const d of [...childDirs].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) parts.push(`- [${d.split('/').pop()}/](${relLink(fromPath, `${d}/index.md`)})`)
+    for (const d of [...childDirs].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) parts.push(`- [${d.split('/').pop()}/](${relLink(fromPath, ('' + (d) + '/index.md'))})`)
     parts.push('')
   }
   const byType = new Map<string, OkfConcept[]>()

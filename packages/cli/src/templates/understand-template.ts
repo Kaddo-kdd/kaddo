@@ -133,7 +133,9 @@ function understandActiveWorkItemsSection(plan: UnderstandPlan): string[] {
     '## Active Work Items\n',
     plan.activeWorkItems
       .map((w) => {
-        const src = w.source && w.source.type !== 'unknown' ? `\n  - Source: ${w.source.type}${w.source.id ? ` · ${w.source.id}` : ''}` : ''
+        let srcIdSuffix = ''
+        if (w.source?.id) srcIdSuffix = ' · ' + w.source.id
+        const src = w.source && w.source.type !== 'unknown' ? `\n  - Source: ${w.source.type}${srcIdSuffix}` : ''
         return `- ${w.id} [${w.type}] ${w.lifecycle} — ${w.title}${src}`
       })
       .join('\n') + '\n',
@@ -158,13 +160,11 @@ function understandAgentPromptsSection(plan: UnderstandPlan): string[] {
   const agentMissing = rec && rec.agent && rec.agentInstalled === false
 
   if (agentMissing) {
-    parts.push('## Missing Agent\n')
-    parts.push(`${agentName(rec.agent!)} is not installed.\n`)
+    parts.push('## Missing Agent\n', `${agentName(rec.agent!)} is not installed.\n`)
     if (rec.installCommand) {
       parts.push(`Run \`${rec.installCommand}\` to install it.\n`)
     }
-    parts.push('Then run:\n')
-    parts.push('1. `kaddo context`\n2. `kaddo understand`\n')
+    parts.push('Then run:\n', '1. `kaddo context`\n2. `kaddo understand`\n')
   } else {
     const agentPaths: string[] = []
     if (plan.recommendedPaths && plan.recommendedPaths.length > 0) {
@@ -179,16 +179,14 @@ function understandAgentPromptsSection(plan: UnderstandPlan): string[] {
 
     parts.push('## Agent Prompts\n')
     if (agentPaths.length > 1) {
-      parts.push('Use:\n')
-      parts.push(agentPaths.map((p) => `- \`${p}\``).join('\n') + '\n')
+      parts.push('Use:\n', agentPaths.map((p) => `- \`${p}\``).join('\n') + '\n')
     } else {
       parts.push(`- \`${plan.contextPackPath}\`\n`)
     }
 
     // Expected Outputs — only render if there's content
     if (steps.length > 0) {
-      parts.push('## Expected Outputs\n')
-      parts.push(steps.map((s) => `- \`${s.output}\``).join('\n') + '\n')
+      parts.push('## Expected Outputs\n', steps.map((s) => `- \`${s.output}\``).join('\n') + '\n')
     } else if (rec) {
       parts.push('## Expected Outputs\n')
       const outputs: string[] = []
@@ -206,8 +204,7 @@ function understandAgentPromptsSection(plan: UnderstandPlan): string[] {
       if (rec.id === 'install-adapter' || rec.id === 'prepare-implementation')
         outputs.push('- An adapter configured and injected (`kaddo adapters list`).')
       if (outputs.length > 0) {
-        parts.push('The LLM should produce:\n')
-        parts.push(outputs.join('\n') + '\n')
+        parts.push('The LLM should produce:\n', outputs.join('\n') + '\n')
       } else {
         parts.push('_See the primary recommendation above._\n')
       }
@@ -229,8 +226,7 @@ function understandAgentPromptsSection(plan: UnderstandPlan): string[] {
         ].join('\n') + '\n'
       )
     } else if (agentPaths.length > 1) {
-      parts.push('Paste the following into your LLM chat:\n')
-      parts.push(agentPaths.map((p, i) => `${i + 1}. \`${p}\``).join('\n') + '\n')
+      parts.push('Paste the following into your LLM chat:\n', agentPaths.map((p, i) => `${i + 1}. \`${p}\``).join('\n') + '\n')
       if (rec?.agent) {
         parts.push(`Ask the LLM to follow the ${agentName(rec.agent)} instructions.\n`)
       }
@@ -286,7 +282,7 @@ function understandBranchStrategySection(plan: UnderstandPlan): string[] {
   if (moduledWIs.length === 0) return []
   const parts: string[] = ['## Branch Strategy\n']
   for (const w of moduledWIs) {
-    const branch = `${w.id.toLowerCase()}/${w.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`
+    const branch = `${w.id.toLowerCase()}/${w.title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').slice(0, 40)}`
     parts.push(`**${w.id}** affects: ${w.affectedModules!.join(', ')}\n`)
     for (const mod of w.affectedModules!) {
       parts.push(`- \`${mod}\`: branch \`${branch}\``)
@@ -332,30 +328,13 @@ export function renderUnderstandTerminal(plan: UnderstandPlan): string {
   const { project, steps } = plan
   const lines: string[] = []
 
-  lines.push('')
-  lines.push('Kaddo Understand')
-  lines.push('')
-  lines.push(`Project: ${project.name}`)
-  lines.push(`State: ${project.state}`)
-  lines.push(`Team: ${project.teamSize}`)
-  lines.push(`Structure: ${project.structure}`)
-  lines.push('')
+  lines.push('', 'Kaddo Understand', '', `Project: ${project.name}`, `State: ${project.state}`, `Team: ${project.teamSize}`, `Structure: ${project.structure}`, '')
 
   const rec = plan.nextStepRecommendation
   const isBootstrapIncomplete = rec && rec.id === 'bootstrap'
 
   if (isBootstrapIncomplete) {
-    lines.push('Current phase: Setup')
-    lines.push('Next step: Run `kaddo bootstrap` to create the project knowledge baseline.')
-    lines.push('Reason: The knowledge baseline is incomplete.')
-    lines.push('')
-    lines.push('Agent handoff is not ready yet.')
-    lines.push('')
-    lines.push('Run `kaddo bootstrap` first. Then run:')
-    lines.push('  1. kaddo add agents')
-    lines.push('  2. kaddo add skills')
-    lines.push('  3. kaddo context')
-    lines.push('  4. kaddo understand')
+    lines.push('Current phase: Setup', 'Next step: Run `kaddo bootstrap` to create the project knowledge baseline.', 'Reason: The knowledge baseline is incomplete.', '', 'Agent handoff is not ready yet.', '', 'Run `kaddo bootstrap` first. Then run:', '  1. kaddo add agents', '  2. kaddo add skills', '  3. kaddo context', '  4. kaddo understand')
   } else {
     const agentMissing = rec && rec.agent && rec.agentInstalled === false
 
@@ -364,9 +343,7 @@ export function renderUnderstandTerminal(plan: UnderstandPlan): string {
       if (rec.installCommand) {
         lines.push(`Run: ${rec.installCommand}`)
       }
-      lines.push('Then run:')
-      lines.push('  1. kaddo context')
-      lines.push('  2. kaddo understand')
+      lines.push('Then run:', '  1. kaddo context', '  2. kaddo understand')
     } else {
       const first = steps[0]
       if (first) {
@@ -375,16 +352,7 @@ export function renderUnderstandTerminal(plan: UnderstandPlan): string {
           const flag = s.installed ? '' : '  (not installed)'
           lines.push(`  ${i + 1}. ${agentName(s.agent)} → ${s.output}${flag}`)
         })
-        lines.push('')
-        lines.push(`First step: use ${agentName(first.agent)}.`)
-        lines.push('')
-        lines.push(`  Context:         ${plan.contextPackPath}`)
-        lines.push(`  Agent prompt:    ${agentInstallPath(first.agent)}`)
-        lines.push(`  Expected output: ${first.output}`)
-        lines.push('')
-        lines.push('Instructions:')
-        lines.push('  Open your preferred LLM chat, paste the context pack, then paste the agent')
-        lines.push('  prompt. Ask the LLM to generate the expected output and save it in the target file.')
+        lines.push('', `First step: use ${agentName(first.agent)}.`, '', `  Context:         ${plan.contextPackPath}`, `  Agent prompt:    ${agentInstallPath(first.agent)}`, `  Expected output: ${first.output}`, '', 'Instructions:', '  Open your preferred LLM chat, paste the context pack, then paste the agent', '  prompt. Ask the LLM to generate the expected output and save it in the target file.')
       } else {
         lines.push('Foundational knowledge looks complete — see the phase recommendation below.')
       }
@@ -399,8 +367,7 @@ export function renderUnderstandTerminal(plan: UnderstandPlan): string {
     lines.push('')
   }
 
-  lines.push('Kaddo does not call an LLM. You stay in control of the interpretation.')
-  lines.push('')
+  lines.push('Kaddo does not call an LLM. You stay in control of the interpretation.', '')
 
   return lines.join('\n')
 }

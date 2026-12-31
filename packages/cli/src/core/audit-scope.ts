@@ -22,7 +22,7 @@ export type ScopeSelection = {
 
 /** The short id of a module: the last segment of its path, or of its package name. */
 function shortIds(m: DiscoveredModuleRef): string[] {
-  const fromPath = m.path.replace(/\\/g, '/').split('/').filter(Boolean).pop()
+  const fromPath = m.path.replaceAll('\\', '/').split('/').filter(Boolean).pop()
   const fromName = m.name.split('/').filter(Boolean).pop()
   return [m.name, fromPath, fromName].filter((x): x is string => Boolean(x))
 }
@@ -40,7 +40,7 @@ export function resolveAuditScope(selection: ScopeSelection, modules: Discovered
   }
 
   if (hasPaths) {
-    const paths = [...new Set(selection.paths!.map((p) => p.replace(/\\/g, '/').trim()).filter(Boolean))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+    const paths = [...new Set(selection.paths!.map((p) => p.replaceAll('\\', '/').trim()).filter(Boolean))].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
     if (!paths.length || paths.some(p => path.posix.isAbsolute(p) || path.win32.isAbsolute(p) || /^[a-zA-Z]:/.test(p) || p.split('/').includes('..') || p.includes('\0'))) throw new Error('Audit paths must be relative and stay within the project.')
     return { kind: 'paths', paths }
   }

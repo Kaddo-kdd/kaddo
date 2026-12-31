@@ -25,7 +25,7 @@ function requireProject(dir: string): void {
 }
 
 function printJson(value: unknown): void {
-  // eslint-disable-next-line no-console
+   
   console.log(JSON.stringify(value, null, 2))
 }
 
@@ -66,7 +66,7 @@ export async function runIntegrationsStatus(dir: string, opts: { json?: boolean 
   if (opts.json) return printJson(results)
   intro('Integration status')
   for (const r of results) {
-    const line = `${r.id} · ${r.status}${r.message ? ` — ${r.message}` : ''}`
+    const line = `${r.id} · ${r.status}${r.message ? (' — ' + (r.message)) : ''}`
     if (r.status === 'available' || r.status === 'configured') log.info(line)
     else log.warn(line)
   }
@@ -79,7 +79,7 @@ export async function runIntegrationsVerify(dir: string, id: string, opts: { jso
     const v = await verifyIntegration(dir, id)
     if (opts.json) return printJson({ id: v.id, status: v.status, message: v.message, missingCredentials: v.missingCredentials })
     intro(`Verify ${id}`)
-    const line = `Status: ${v.status}${v.message ? ` — ${v.message}` : ''}`
+    const line = `Status: ${v.status}${v.message ? (' — ' + (v.message)) : ''}`
     if (v.status === 'available') log.info(line)
     else log.warn(line)
     if (v.missingCredentials.length) log.warn(`Missing credentials: ${v.missingCredentials.join(', ')}`)
@@ -104,7 +104,7 @@ export async function runIntegrationsWorkItems(
     })
     if (opts.json) return printJson(page)
     intro(`External work items · ${id}`)
-    for (const it of page.items) log.info(`${it.externalId} · ${it.title}${it.status ? ` [${it.status}]` : ''}`)
+    for (const it of page.items) log.info(`${it.externalId} · ${it.title}${it.status ? (' [' + (it.status) + ']') : ''}`)
     if (page.hasMore) log.message(`More available — next cursor: ${page.nextCursor}`)
     outro(`${page.items.length} item(s).`)
   } catch (err) { fail(err) }

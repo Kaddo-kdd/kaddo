@@ -26,10 +26,10 @@ export function branchPattern(dir: string): string {
 /** Build the branch name for a Work Item using the project's Git strategy pattern. */
 export function branchNameFor(dir: string, wi: ActiveWorkItem): string {
   return branchPattern(dir)
-    .replace(/\{type\}/g, branchPrefix(wi.type))
-    .replace(/\{workItemId\}/g, wi.id)
-    .replace(/\{id\}/g, wi.id)
-    .replace(/\{slug\}/g, wi.slug)
+    .replaceAll('{type}', branchPrefix(wi.type))
+    .replaceAll('{workItemId}', wi.id)
+    .replaceAll('{id}', wi.id)
+    .replaceAll('{slug}', wi.slug)
 }
 
 export type ActiveWorkItem = { id: string; title: string; type: string; slug: string }
@@ -38,8 +38,8 @@ function slugify(s: string): string {
   return s
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
 }
 
 function toActive(a: Artifact): ActiveWorkItem {

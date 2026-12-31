@@ -50,7 +50,7 @@ export class DeprecationWriteError extends Error {
 }
 
 function slug(s: string): string {
-  return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
+  return s.toLowerCase().trim().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-+|-+$/g, '').slice(0, 60)
 }
 
 function atomicWrite(filePath: string, content: string): void {

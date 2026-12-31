@@ -80,10 +80,10 @@ export function runPlanShow(id: string): void {
   log.info(`  Status: ${plan.status}`)
   if (plan.objective) log.info(`  Objective: ${plan.objective}`)
   log.info(`  Milestones: ${plan.milestones.length}`)
-  for (const m of plan.milestones) log.info(`    - ${m.id}: ${m.title}${m.exitCriteria.length ? ` (${m.exitCriteria.length} exit criteria)` : ''}`)
+  for (const m of plan.milestones) log.info(`    - ${m.id}: ${m.title}${m.exitCriteria.length ? (' (' + (m.exitCriteria.length) + ' exit criteria)') : ''}`)
   const epics = epicsInPlan(dir, plan.id)
   log.info(`  Epics: ${epics.length}`)
-  for (const e of epics) log.info(`    - ${e.id}: ${e.title} [${e.status}]${e.milestone ? ` · ${e.milestone}` : ''}`)
+  for (const e of epics) log.info(`    - ${e.id}: ${e.title} [${e.status}]${e.milestone ? (' · ' + (e.milestone)) : ''}`)
   if (plan.dependsOn.length) log.info(`  Depends on: ${plan.dependsOn.join(', ')}`)
   planFindings(dir, 'PLAN')
   outro(`Plan ${plan.id}.`)
@@ -139,7 +139,9 @@ export function runEpicList(): void {
   }
   for (const e of epics) {
     const prog = computeEpicProgress(dir, e)
-    log.info(`${e.id} — ${e.title}  [${e.status}]  ${e.plan ? `${e.plan}${e.milestone ? `/${e.milestone}` : ''} · ` : ''}delivery ${prog.delivery.completed}/${prog.delivery.total} completed`)
+    const milestoneSuffix = e.milestone ? ('/' + (e.milestone)) : ''
+    const planPrefix = e.plan ? ('' + (e.plan) + '' + milestoneSuffix + ' · ') : ''
+    log.info(`${e.id} — ${e.title}  [${e.status}]  ${planPrefix}delivery ${prog.delivery.completed}/${prog.delivery.total} completed`)
   }
   outro(`${epics.length} epic(s).`)
 }
@@ -153,12 +155,12 @@ export function runEpicShow(id: string): void {
   log.info(`  ${epic.id} — ${epic.title}`)
   log.info(`  Status: ${epic.status}`)
   if (epic.outcome) log.info(`  Outcome: ${epic.outcome}`)
-  if (epic.plan) log.info(`  Plan: ${epic.plan}${epic.milestone ? ` · milestone ${epic.milestone}` : ''}`)
+  if (epic.plan) log.info(`  Plan: ${epic.plan}${epic.milestone ? (' · milestone ' + (epic.milestone)) : ''}`)
   if (epic.relatedCapabilities.length) log.info(`  Capabilities: ${epic.relatedCapabilities.join(', ')}`)
   if (epic.dependsOn.length) log.info(`  Depends on: ${epic.dependsOn.join(', ')}`)
   const inis = initiativesInEpic(dir, epic.id)
   log.info(`  Initiatives: ${inis.length}`)
-  for (const i of inis) log.info(`    - ${i.id}: ${i.title} [${i.status}]${i.owners.length ? ` · owners ${i.owners.join(', ')}` : ''}`)
+  for (const i of inis) log.info(`    - ${i.id}: ${i.title} [${i.status}]${i.owners.length ? (' · owners ' + (i.owners.join(', '))) : ''}`)
   planFindings(dir, epic.id)
   outro(`Epic ${epic.id}.`)
 }
@@ -197,7 +199,7 @@ export async function runEpicCreate(): Promise<void> {
   if (typeof title !== 'string' || !title.trim()) { cancel('Cancelled.'); return }
   const plan = await text({ message: 'Related plan id (optional, Enter to skip)', placeholder: 'PLAN-001' })
   const planId = typeof plan === 'string' && plan.trim() ? plan.trim() : undefined
-  const ok = await confirm({ message: `Create epic "${title.trim()}"${planId ? ` in ${planId}` : ''}?` })
+  const ok = await confirm({ message: `Create epic "${title.trim()}"${planId ? (' in ' + (planId)) : ''}?` })
   if (ok !== true) { cancel('Cancelled.'); return }
   try {
     const epic = createEpic(dir, { title, plan: planId })
@@ -232,7 +234,7 @@ const EVIDENCE_STATUSES = ['passed', 'failed', 'not-verified', 'manual-review-re
 function printEvaluation(ev: EntityCompletionEvaluation): void {
   log.info(`  Readiness: ${ev.readiness}`)
   const o = ev.outcome
-  log.info(`  Outcome criteria: ${o.passed}/${o.total} passed${o.failed ? ` · ${o.failed} failed` : ''}${o.notVerified ? ` · ${o.notVerified} unverified` : ''}${o.ambiguous ? ` · ${o.ambiguous} ambiguous` : ''}`)
+  log.info(`  Outcome criteria: ${o.passed}/${o.total} passed${o.failed ? (' · ' + (o.failed) + ' failed') : ''}${o.notVerified ? (' · ' + (o.notVerified) + ' unverified') : ''}${o.ambiguous ? (' · ' + (o.ambiguous) + ' ambiguous') : ''}`)
   for (const c of o.criteria) log.info(`    [${c.status}${c.waived ? '/waived' : ''}${c.ambiguous ? '/ambiguous' : ''}] ${c.criterion}`)
   if (o.stale.length) log.warn(`  Stale evidence (criterion changed): ${o.stale.map((s) => s.criterion).join('; ')}`)
   if (ev.milestones) for (const m of ev.milestones) log.info(`  Milestone ${m.id}: ${m.outcome.passed}/${m.outcome.total} exit criteria verified`)

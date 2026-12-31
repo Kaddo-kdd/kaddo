@@ -330,14 +330,27 @@ completa 2497 tests verde):
 | MAINT-C6 | `93a2903` | Comparador explícito determinism-preserving en los 51 `sort()` (S2871) de cli/mcp/admin; replica `String(x)` por code-units — orden idéntico. |
 | MAINT-C8 | `9ee5498` | Factory `defineModule` deriva `configKey` de `name`; 14 módulos dejan de repetir la línea; configKeys idénticos. |
 
-**Diferido para su propio WI/PR revisado** (no apto para batch a ciegas antes de
-un publish a npm):
+**MAINT-C5 y MAINT-C7 — entregados posteriormente** en sus propios PRs (#25 y
+#27). Ya no queda nada diferido de esta iniciativa; el detalle de cada uno sigue
+abajo.
 
-- **MAINT-C7 (codemods ~1000 sitios):** la mayoría de reglas SonarJS
-  (S7778/S3358/S6759/…) **no** tienen autofix fiable; aplicarlas a mano o con
-  autofix parcial sobre ~1000 sitios no es verificable por lotes con seguridad en
-  esta tanda de release. Requiere instalar `eslint-plugin-sonarjs` y validar
-  batch por batch en su propio PR.
+**Entregado** (MAINT-C7, PR #27, branch `chore/ini-004-maint-c7-sonarjs-codemods`;
+suite completa 2497 passed / 7 skipped verde por lote, sin nuevos errores `tsc`):
+
+| Regla | Commit | Resultado |
+|---|---|---|
+| deps | `6f599a3` | `eslint-plugin-sonarjs` añadido como devDependency (detección). |
+| S7778 | `dd14624` | 586 `push()` consecutivos fusionados vía codemod AST (receptor Identifier/`this`/cadena; preserva orden de evaluación). |
+| S7781 | `b0bc3f2` | `replace(/…/g, …)` → `replaceAll` donde el patrón es global literal. |
+| S1128 | `fd504eb` | Imports/código muerto sin usar eliminados. |
+| S4624 | `fb910e7` | 71 template literals anidados → concatenación de strings (valor idéntico). |
+| S3358 | `2c2b2fa`, `7c0cbe1` | Ternarios anidados genuinos → `if/else`/helpers preservando valor y laziness; los 46 comparadores `sort()` de MAINT-C6 se dejan intactos (determinismo publicado). |
+
+Alcance acotado a `cli`/`mcp`/`admin-server`/`integrations` (`src`). **S6759**
+(`prefer-read-only-props`) es solo-React/`.tsx` → territorio de Admin (MAINT-C5),
+fuera de este PR. Reglas S7778/S7781 viven en `eslint-plugin-unicorn` (ESLint 9
+flat), aplicadas con tooling aislado no comiteado; S3358/S4624/S1128 vía
+`eslint-plugin-sonarjs`. No se bumpeó versión ni se publicó release.
 
 ### MAINT-C5 (Admin a11y) — Entregado (2026-12-31)
 

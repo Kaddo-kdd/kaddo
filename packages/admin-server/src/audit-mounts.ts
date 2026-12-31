@@ -9,7 +9,7 @@ export function nestedLinuxMounts(root: string, mountinfo: string): string[] {
     if (!line) continue
     const fields = line.split(' ')
     if (fields.length < 10 || !fields.includes('-')) throw new Error('Invalid mount table.')
-    const mount = fields[4].replace(/\\([0-7]{3})/g, (_, code: string) => String.fromCharCode(parseInt(code, 8)))
+    const mount = fields[4].replaceAll(/\\([0-7]{3})/g, (_, code: string) => String.fromCharCode(parseInt(code, 8)))
     if (!mount.startsWith('/')) throw new Error('Invalid mount table.')
     const rel = path.posix.relative(resolvedRoot, path.posix.resolve(mount))
     if (rel && rel !== '..' && !rel.startsWith('../') && !path.posix.isAbsolute(rel)) mounts.push(mount)

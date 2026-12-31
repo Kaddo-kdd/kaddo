@@ -43,8 +43,8 @@ const defaultDeps: WorkspaceGuardDeps = { isGitRepo, getModifiedFilesIn }
 
 /** Join a module repo path with a changed file path, normalized to POSIX separators. */
 export function normalizeModulePath(repoPath: string, changed: string): string {
-  const base = repoPath.replace(/\\/g, '/').replace(/\/+$/, '')
-  const file = changed.replace(/\\/g, '/').replace(/^\/+/, '')
+  const base = repoPath.replaceAll('\\', '/').replace(/\/+$/, '')
+  const file = changed.replaceAll('\\', '/').replace(/^\/+/, '')
   return base ? `${base}/${file}` : file
 }
 
@@ -91,7 +91,7 @@ export async function collectWorkspaceChanges(
       changedFiles.push({
         repoId: mod.id,
         repoPath,
-        path: f.replace(/\\/g, '/'),
+        path: f.replaceAll('\\', '/'),
         normalizedPath: normalizeModulePath(repoPath, f),
         source: 'workspace-module',
       })

@@ -47,7 +47,6 @@ import {
   type ImportPreview,
   type IntegrationStatus,
   type IntegrationConfigFinding,
-  type SchemaValidationFinding,
   mergeFilters,
   validateConfigAgainstSchema,
 } from '../../../integrations/src/index.js'

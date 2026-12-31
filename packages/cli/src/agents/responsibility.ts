@@ -464,8 +464,7 @@ export function renderResponsibilityMatrixMarkdown(): string {
     'audit-agent',
   ]
   const lines: string[] = []
-  lines.push('| Agent | Responsible for | Produces | May suggest | Must NOT suggest |')
-  lines.push('|---|---|---|---|---|')
+  lines.push('| Agent | Responsible for | Produces | May suggest | Must NOT suggest |', '|---|---|---|---|---|')
   for (const key of order) {
     const r = RESPONSIBILITY_MATRIX[key]
     if (!r) continue

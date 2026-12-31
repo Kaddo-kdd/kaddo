@@ -6,7 +6,7 @@
 import fs from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
-import { exists, readFile, writeFile, join, ensureDir } from '../utils/fs.js'
+import { readFile, writeFile, ensureDir } from '../utils/fs.js'
 import { loadConfig } from '../core/config.js'
 import { discoverWorkItems, type KnowledgeArtifact } from '../services/knowledge-artifacts.js'
 import { parseWorkItemSource, renderSourceCompact } from '../core/work-item-source.js'
@@ -87,7 +87,7 @@ export function transitionToReady(filePath: string): { newPath: string; newConte
 
   const newContent = matter.stringify(content, data)
 
-  const posix = filePath.replace(/\\/g, '/')
+  const posix = filePath.replaceAll('\\', '/')
   let newPath = filePath
   if (posix.includes('/work-items/draft/')) {
     const readyDir = path.dirname(filePath).replace(/[/\\]draft$/, path.sep + 'ready')

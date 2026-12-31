@@ -39,7 +39,7 @@ export function assertKaddoProject(root: string): void {
 }
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 /**

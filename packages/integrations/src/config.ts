@@ -121,9 +121,9 @@ function parseFilters(raw: unknown): ExternalWorkItemFilters | undefined {
 export function parseIntegrationsConfig(raw: unknown, opts: { adapterIds: Set<string> }): IntegrationsConfigResult {
   const findings: IntegrationConfigFinding[] = []
   const integrations: IntegrationConfig[] = []
-  const list = raw && typeof raw === 'object' && Array.isArray((raw as Record<string, unknown>).integrations)
-    ? ((raw as Record<string, unknown>).integrations as unknown[])
-    : Array.isArray(raw) ? (raw as unknown[]) : []
+  let list: unknown[] = []
+  if (raw && typeof raw === 'object' && Array.isArray((raw as Record<string, unknown>).integrations)) list = (raw as Record<string, unknown>).integrations as unknown[]
+  else if (Array.isArray(raw)) list = raw as unknown[]
 
   const seen = new Set<string>()
   for (const entry of list) {
@@ -143,7 +143,9 @@ export function parseIntegrationsConfig(raw: unknown, opts: { adapterIds: Set<st
     const credentials = parseCredentials(o.credentials, id, findings)
     const secrets = parseSecrets(o.secrets, id, findings)
     const filters = parseFilters(o.filters)
-    const timeoutMs = typeof o.timeout_ms === 'number' ? o.timeout_ms : typeof o.timeoutMs === 'number' ? o.timeoutMs : undefined
+    let timeoutMs: number | undefined
+  if (typeof o.timeout_ms === 'number') timeoutMs = o.timeout_ms
+  else if (typeof o.timeoutMs === 'number') timeoutMs = o.timeoutMs
     integrations.push({ id, adapter, enabled, config, credentials, secrets, filters, timeoutMs })
   }
   return { integrations, findings }

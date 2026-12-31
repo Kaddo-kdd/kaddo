@@ -15,7 +15,7 @@ import { resolvePlugins, runPlugins, type PluginSignal } from '../plugins/regist
 import { loadOwners, resolveAffectedOwners, collectMatchedDomains } from '../services/owners.js'
 import { loadConfig as loadKaddoConfig } from '../core/config.js'
 import { recordGuardRun, type GuardWarning } from '../core/guard-history.js'
-import { analyzeLegacyRiskIntersections, type LegacyRiskIntersection } from '../core/legacy-guard.js'
+import { analyzeLegacyRiskIntersections } from '../core/legacy-guard.js'
 
 const ARCH_DIR = 'knowledge'
 const CONFIG_PATH = '.kaddo/config.yml'
@@ -90,7 +90,9 @@ function printPluginSignals(signals: PluginSignal[]) {
   if (signals.length === 0) return
   console.log('Plugin signals:')
   for (const s of signals) {
-    const icon = s.severity === 'critical' ? '⚠' : s.severity === 'warn' ? '!' : 'i'
+    let icon = 'i'
+    if (s.severity === 'critical') icon = '⚠'
+    else if (s.severity === 'warn') icon = '!'
     console.log(`  [${s.plugin}] ${icon} ${s.file}`)
     console.log(`    ${s.message}`)
   }
@@ -483,7 +485,9 @@ function printCrossRepoEvidence(
     for (const s of evidenceSummaries) {
       console.log(`  ${s.id}:`)
       for (const f of s.findings) {
-        const icon = f.severity === 'blocking' ? '✗' : f.severity === 'warning' ? '!' : '·'
+        let icon = '·'
+        if (f.severity === 'blocking') icon = '✗'
+        else if (f.severity === 'warning') icon = '!'
         console.log(`    ${icon} ${f.message}`)
       }
     }
@@ -510,7 +514,9 @@ function printScopeCoverage(dir: string, artifacts: ReturnType<typeof discoverKn
   for (const s of scopeSummaries) {
     console.log(`  ${s.id}:`)
     for (const f of s.findings) {
-      const icon = f.severity === 'blocking' ? '✗' : f.severity === 'warning' ? '!' : '·'
+      let icon = '·'
+      if (f.severity === 'blocking') icon = '✗'
+      else if (f.severity === 'warning') icon = '!'
       console.log(`    ${icon} ${f.message}`)
     }
   }

@@ -57,8 +57,8 @@ export function slugify(name: string): string {
   return name
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
 }
 
 export function readModulesDescriptor(dir: string): ModulesDescriptor {
@@ -123,7 +123,7 @@ function frontMatter(lines: string[]): string {
 /** Fill the descriptive placeholder lines in a registry template body. */
 function interpolateBody(body: string, mod: MappedModule): string {
   return body
-    .replace(/<Module>/g, mod.name)
+    .replaceAll('<Module>', mod.name)
     .replace(/^\*\*Type:\*\*.*$/m, `**Type:** ${mod.type}`)
     .replace(/^\*\*Repository:\*\*.*$/m, `**Repository:** ${mod.repoPath}`)
     .replace(/^\*\*Main technology:\*\*.*$/m, `**Main technology:** ${mod.mainTechnology}`)
@@ -324,10 +324,9 @@ export function runModulesList(dir: string = cwd()): void {
   for (const m of yml.modules) {
     const mPath = (m as Record<string, unknown>).path as string ?? (m as Record<string, unknown>).repoPath as string ?? ''
     const st = detectModuleStatus(dir, mPath)
-    const statusLabel =
-      st.status === 'configured' ? '✓ configured' :
-      st.status === 'not_configured' ? '○ not configured' :
-      '✗ invalid'
+    let statusLabel = '✗ invalid'
+    if (st.status === 'configured') statusLabel = '✓ configured'
+    else if (st.status === 'not_configured') statusLabel = '○ not configured'
     console.log(`  ${m.id.padEnd(16)} ${statusLabel.padEnd(18)} ${mPath}`)
     if (st.warning) console.log(`    ⚠ ${st.warning}`)
   }

@@ -83,7 +83,7 @@ function setListOrDelete(data: Record<string, unknown>, key: string, list: strin
 }
 
 function slugify(s: string): string {
-  return s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'item'
+  return s.trim().toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-+|-+$/g, '').slice(0, 60) || 'item'
 }
 
 export type CreatePlanInput = { title: string; status?: PlanStatus; objective?: string }

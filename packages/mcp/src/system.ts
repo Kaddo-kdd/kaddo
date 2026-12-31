@@ -86,6 +86,9 @@ export function systemImpactCandidatesTool(
     relationshipTypes: args.relationshipTypes,
     moduleFilter: args.moduleId ? [args.moduleId] : undefined,
   })
+  let note: string
+  if (res.topologyStatus === 'unavailable') note = 'No semantic topology available — refine impact using the repository and Knowledge only.'
+  else note = `${CANDIDATE_NOTE}${res.truncated ? ' Traversal was bounded; some candidates may be missing.' : ''}`
   return ok({
     seeds: res.seeds,
     topologyStatus: res.topologyStatus,
@@ -101,9 +104,6 @@ export function systemImpactCandidatesTool(
       graphPath: c.graphPath ?? null,
       provenance: c.provenance,
     })),
-    note:
-      res.topologyStatus === 'unavailable'
-        ? 'No semantic topology available — refine impact using the repository and Knowledge only.'
-        : `${CANDIDATE_NOTE}${res.truncated ? ' Traversal was bounded; some candidates may be missing.' : ''}`,
+    note,
   })
 }

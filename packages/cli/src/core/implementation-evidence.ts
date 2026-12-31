@@ -126,7 +126,7 @@ export function filterSecretPaths(paths: string[]): string[] {
 // --- AC text normalization ---------------------------------------------------
 
 function normalizeAC(text: string): string {
-  return text.trim().toLowerCase().replace(/\s+/g, ' ')
+  return text.trim().toLowerCase().replaceAll(/\s+/g, ' ')
 }
 
 // --- Core functions ----------------------------------------------------------

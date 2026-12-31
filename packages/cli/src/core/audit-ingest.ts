@@ -97,7 +97,7 @@ function nonEmpty(v: unknown): v is string {
 }
 
 function normalizeTitleFingerprint(title: string): string {
-  return title.trim().toLowerCase().replace(/\s+/g, ' ')
+  return title.trim().toLowerCase().replaceAll(/\s+/g, ' ')
 }
 
 /** Validate one agent finding; return an error string, or null when valid. */

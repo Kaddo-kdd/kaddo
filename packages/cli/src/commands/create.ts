@@ -3,7 +3,7 @@ import { findWorkItemType } from '../modules/registry.js'
 import type { ModuleWorkItemType } from '../modules/types.js'
 import { exists, readFile, readDir, writeFile, join, cwd, isFile, ensureDir } from '../utils/fs.js'
 import { intro, outro, log, text, select, confirm } from '../utils/ui.js'
-import { loadConfig, createGuidanceForState, ConfigError, isCore } from '../core/config.js'
+import { loadConfig, createGuidanceForState, ConfigError } from '../core/config.js'
 import {
   parseRoadmapCandidates,
   normalizeCapabilityList,
@@ -36,7 +36,7 @@ function ensureWorkItemsDir(dir: string): void {
 async function collectAcceptanceCriteria(): Promise<string> {
   const criteria: string[] = []
 
-  // eslint-disable-next-line no-constant-condition
+   
   while (true) {
     const criterion = await text({
       message: criteria.length === 0 ? 'Acceptance criterion' : 'Another acceptance criterion (leave empty to finish)',
@@ -119,8 +119,8 @@ function nextWorkItemId(dir: string): string {
 function slugify(s: string): string {
   return s
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-|-$/g, '')
     .slice(0, 50)
 }
 
@@ -170,8 +170,7 @@ function buildBody(
 ): string {
   const sections: string[] = []
 
-  sections.push(`# ${title}\n`)
-  sections.push(`> Type: ${type} · Level: ${level}\n`)
+  sections.push(`# ${title}\n`, `> Type: ${type} · Level: ${level}\n`)
 
   if (answers.problem) {
     sections.push(`## Problem\n\n${answers.problem}\n`)
@@ -197,12 +196,11 @@ function buildBody(
     sections.push(`## Risks\n\n${answers.risks}\n`)
   }
 
-  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`)
-  sections.push(`## Validation\n\n_How will this be validated?_\n`)
+  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`, `## Validation\n\n_How will this be validated?_\n`)
 
   // Definition of Done
   if (qualityGate.length > 0) {
-    sections.push(`## Definition of Done\n\n${qualityGate.map((g) => `- [ ] ${g}`).join('\n')}\n`)
+    sections.push(`## Definition of Done\n\n${qualityGate.map((g) => ('- [ ] ' + (g))).join('\n')}\n`)
   }
 
   // Learning section — always present
@@ -244,25 +242,21 @@ function buildModuleFrontMatter(
 
 function buildModuleBody(modType: ModuleWorkItemType, title: string, answers: Record<string, string>): string {
   const sections: string[] = []
-  sections.push(`# ${title}\n`)
-  sections.push(`> Type: ${modType.name} · Level: ${modType.knowledgeLevel}\n`)
+  sections.push(`# ${title}\n`, `> Type: ${modType.name} · Level: ${modType.knowledgeLevel}\n`)
 
   for (const q of modType.questions) {
     const answer = answers[q.frontMatterField]
     if (answer) {
-      const heading = q.frontMatterField.replace(/_/g, ' ')
+      const heading = q.frontMatterField.replaceAll('_', ' ')
       sections.push(`## ${heading.charAt(0).toUpperCase() + heading.slice(1)}\n\n${answer}\n`)
     }
   }
 
   if (modType.qualityGate.length > 0) {
-    sections.push(`## Definition of Done\n\n${modType.qualityGate.map((g) => `- [ ] ${g}`).join('\n')}\n`)
+    sections.push(`## Definition of Done\n\n${modType.qualityGate.map((g) => ('- [ ] ' + (g))).join('\n')}\n`)
   }
 
-  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`)
-  sections.push(`## Validation\n\n_How will this be validated?_\n`)
-
-  sections.push(`## Learning\n\n_What did we learn from this change? Update after completion._\n`)
+  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`, `## Validation\n\n_How will this be validated?_\n`, `## Learning\n\n_What did we learn from this change? Update after completion._\n`)
   return sections.join('\n')
 }
 
@@ -306,9 +300,14 @@ export async function runCreate(type: string, opts: CreateOptions = {}): Promise
 
   ensureWorkItemsDir(dir)
 
+  let titleExample = 'Explore caching strategies for API responses'
+  if (workItemType === 'feature') titleExample = 'Add email verification to checkout'
+  else if (workItemType === 'hotfix') titleExample = 'Fix null pointer in payment handler'
+  else if (workItemType === 'bugfix') titleExample = 'Fix broken pagination on orders list'
+  else if (workItemType === 'chore') titleExample = 'Configure Vitest and CI pipeline'
   const title = await text({
     message: 'Title for this work item',
-    placeholder: `e.g. ${workItemType === 'feature' ? 'Add email verification to checkout' : workItemType === 'hotfix' ? 'Fix null pointer in payment handler' : workItemType === 'bugfix' ? 'Fix broken pagination on orders list' : workItemType === 'chore' ? 'Configure Vitest and CI pipeline' : 'Explore caching strategies for API responses'}`,
+    placeholder: `e.g. ${titleExample}`,
     validate: (v) => (v.trim().length === 0 ? 'Title is required.' : undefined),
   })
 
@@ -419,7 +418,7 @@ export function buildRoadmapFrontMatter(
   const today = new Date().toISOString().split('T')[0]
   const summary = (answers.problem?.split('.')[0] ?? candidate.expectedValue ?? title).trim()
   const initiative = candidate.initiative?.title ?? candidate.initiative?.id ?? ''
-  const q = (s: string) => s.replace(/"/g, "'")
+  const q = (s: string) => s.replaceAll('"', "'")
 
   // VS-078 normalization: fill `domains` from `related_domain`, split comma-joined capabilities into
   // a real list, and carry risks/dependencies/decision candidates as YAML block sequences. Never
@@ -455,7 +454,7 @@ export function buildRoadmapFrontMatter(
     `source_roadmap_initiative: ${candidate.initiative?.id ?? 'unknown'}`,
     `source_work_item_candidate: ${candidate.id}`,
     `source_title: "${q(candidate.title)}"`,
-    `source_context: "Materialized from roadmap candidate ${candidate.id}${candidate.initiative?.id ? ` under initiative ${candidate.initiative.id}` : ''}."`,
+    `source_context: "Materialized from roadmap candidate ${candidate.id}${candidate.initiative?.id ? (' under initiative ' + (candidate.initiative.id)) : ''}."`,
     ...(candidate.initiative?.title
       ? [`source_initiative_title: "${q(candidate.initiative.title)}"`]
       : []),
@@ -483,12 +482,12 @@ function buildRoadmapBody(
 ): string {
   const sections: string[] = []
 
-  sections.push(`# ${title}\n`)
-  sections.push(`> Type: ${type} · Level: ${level}\n`)
+  sections.push(`# ${title}\n`, `> Type: ${type} · Level: ${level}\n`)
 
   // Source traceability (VS-078): show initiative + work item candidate + related domain/capabilities.
+  const initiativeTitleSuffix = candidate.initiative?.title ? ' — ' + candidate.initiative.title : ''
   const initiativeLabel = candidate.initiative
-    ? `${candidate.initiative.id ?? ''}${candidate.initiative.title ? ` — ${candidate.initiative.title}` : ''}`.trim()
+    ? `${candidate.initiative.id ?? ''}${initiativeTitleSuffix}`.trim()
     : 'unknown'
   const relatedCapabilities = normalizeCapabilityList(candidate.relatedCapabilities)
   const sourceLines = [
@@ -547,11 +546,10 @@ function buildRoadmapBody(
   if (candidate.openQuestions?.length)
     sections.push(`## Open Questions\n\n${formatList(candidate.openQuestions)}\n`)
 
-  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`)
-  sections.push(`## Validation\n\n_How will this be validated?_\n`)
+  sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`, `## Validation\n\n_How will this be validated?_\n`)
 
   if (qualityGate.length > 0)
-    sections.push(`## Definition of Done\n\n${qualityGate.map((g) => `- [ ] ${g}`).join('\n')}\n`)
+    sections.push(`## Definition of Done\n\n${qualityGate.map((g) => ('- [ ] ' + (g))).join('\n')}\n`)
 
   sections.push(`## Learning\n\n_What did we learn from this change? Update after completion._\n`)
 
@@ -659,7 +657,7 @@ async function runCreateFromRoadmap(dir: string, cliType?: string): Promise<void
   writeFile(join(dir, DRAFT_DIR, fileName), content)
 
   log.success(`Created ${DRAFT_DIR}/${fileName}`)
-  log.info(`Traced to roadmap candidate ${candidate.id}${candidate.initiative?.id ? ` (initiative ${candidate.initiative.id})` : ''}.`)
+  log.info(`Traced to roadmap candidate ${candidate.id}${candidate.initiative?.id ? (' (initiative ' + (candidate.initiative.id) + ')') : ''}.`)
   log.info(`Add code globs to the front matter \`code:\` field to enable Guard Lite.`)
   outro(`Work item ${id} created from roadmap.`)
 }

@@ -277,7 +277,7 @@ function printPhaseGuidance(dir: string, exp: ReturnType<typeof buildProjectExpl
     console.log('')
     console.log('External knowledge:')
     for (const cap of exp.externalCapsules) {
-      console.log(`  - ${cap.system}${cap.owner ? ` (owner: ${cap.owner})` : ''}`)
+      console.log(`  - ${cap.system}${cap.owner ? (' (owner: ' + (cap.owner) + ')') : ''}`)
     }
     console.log('  → Review the relevant capsule before changing integration behavior with it.')
   }

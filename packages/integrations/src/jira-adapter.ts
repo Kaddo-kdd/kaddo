@@ -76,7 +76,7 @@ function normalizeDescription(field: unknown): string | undefined {
 // ---------------------------------------------------------------------------
 
 function escapeJql(value: string): string {
-  return '"' + value.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'
+  return '"' + value.replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"'
 }
 
 function buildJql(filters?: import('./contract.js').ExternalWorkItemFilters): string {

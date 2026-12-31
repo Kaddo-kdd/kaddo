@@ -12,14 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {
   discoverProject,
-  resolveAuditScope,
-  createDependencyAnalyzer,
-  createTypescriptAnalyzer,
   execaRunner,
-  runAudit,
-  correlateFindings,
-  renderAuditReport,
-  writeAuditArtifacts,
   serializeAuditRun,
   nextAuditRunId,
   readAuditRun,
@@ -44,7 +37,6 @@ import {
   type AuditRunSummary,
   type AuditFindingFilters,
   type CommandRunner,
-  type DiscoveredModuleRef,
   type FindingSeverity,
   type FindingConfidence,
 } from '../core.js'
@@ -62,8 +54,6 @@ export function runAuditLinkCommand(runId: string, findingId: string, workItemId
     process.exitCode = 2
   }
 }
-import { discoverKnowledge } from '../services/knowledge-artifacts.js'
-import { loadOwners } from '../services/owners.js'
 import { cwd } from '../utils/fs.js'
 import { confirm } from '../utils/ui.js'
 
@@ -121,7 +111,9 @@ export async function performAuditRun(opts: AuditRunOptions, deps: AuditRunDeps)
 
   let publishedPath: string | undefined
   if (opts.publish) {
-    const approved = opts.yes ? true : deps.hasTty ? await deps.confirm() : false
+    let approved = false
+    if (opts.yes) approved = true
+    else if (deps.hasTty) approved = await deps.confirm()
     if (approved) publishedPath = writeCanonicalReport(dir, run.id, report)
   }
 
@@ -260,7 +252,9 @@ function printRunList(runs: AuditRunSummary[]): void {
 function printFindings(run: AuditRun, findings: AuditFinding[]): void {
   process.stdout.write(`Audit ${run.id} — ${run.status} — showing ${findings.length} of ${run.findings.length} finding(s)\n`)
   for (const f of findings) {
-    const loc = f.location?.file ? ` ${f.location.file}${typeof f.location.line === 'number' ? `:${f.location.line}` : ''}` : ''
+    let lineSuffix = ''
+    if (typeof f.location?.line === 'number') lineSuffix = ':' + f.location.line
+    const loc = f.location?.file ? ` ${f.location.file}${lineSuffix}` : ''
     process.stdout.write(`  ${f.id} [${f.severity}/${f.confidence}] ${f.category}: ${f.title}${loc}\n`)
     const approved = (f as import('../core/audit-correlation.js').CorrelatedFinding).correlation?.confirmedWorkItems
     if (approved?.length) process.stdout.write(`    Approved Work Item links: ${approved.join(', ')}\n`)
@@ -352,7 +346,7 @@ export function runAuditCompareCommand(beforeId: string, afterId: string, opts: 
       process.stdout.write(`Audit comparison: ${beforeId} → ${afterId}\n`)
       for (const warning of comparison.warnings) process.stdout.write(`Warning: ${warning}\n`)
       for (const entry of comparison.entries) {
-        process.stdout.write(`  ${entry.id}: ${entry.classification}${entry.reason ? ` — ${entry.reason}` : ''}\n`)
+        process.stdout.write(`  ${entry.id}: ${entry.classification}${entry.reason ? (' — ' + (entry.reason)) : ''}\n`)
         for (const field of entry.changes ?? []) {
           const key = field as 'severity' | 'confidence' | 'status' | 'evidence'
           process.stdout.write(`    ${field}: ${entry.before?.[key]} → ${entry.after?.[key]}\n`)
@@ -421,8 +415,8 @@ export function runAuditIngestCommand(file: string, opts: AuditIngestOptions): v
       process.stdout.write([
         `Ingested agent findings into ${run.id} — ${run.status}${run.coverage.complete ? '' : ' (coverage incomplete)'}`,
         `Findings: ${run.findings.length} (confirmed: ${confirmed}, non-confirmed: ${run.findings.length - confirmed})`,
-        result.invalid.length ? `Invalid (skipped): ${result.invalid.length} — ${result.invalid.map((i) => `#${i.index}: ${i.reason}`).join('; ')}` : 'Invalid: none',
-        result.duplicates.length ? `Duplicates (kept first): ${result.duplicates.map((d) => `${d.id} (${d.droppedSource}→${d.keptSource})`).join(', ')}` : 'Duplicates: none',
+        result.invalid.length ? `Invalid (skipped): ${result.invalid.length} — ${result.invalid.map((i) => ('#' + (i.index) + ': ' + (i.reason))).join('; ')}` : 'Invalid: none',
+        result.duplicates.length ? `Duplicates (kept first): ${result.duplicates.map((d) => ('' + (d.id) + ' (' + (d.droppedSource) + '→' + (d.keptSource) + ')')).join(', ')}` : 'Duplicates: none',
         run.coverage.notEvaluated.length ? `Not evaluated: ${run.coverage.notEvaluated.join(', ')}` : 'Coverage: complete',
         `Report: ${result.reportPath}`,
         '',

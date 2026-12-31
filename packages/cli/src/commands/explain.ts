@@ -92,7 +92,7 @@ function explainForHuman(
   console.log('')
 
   if (opts.scope) {
-    console.log(`Scope: ${opts.scope}${opts.type ? ` · type: ${opts.type}` : ''}`)
+    console.log(`Scope: ${opts.scope}${opts.type ? (' · type: ' + (opts.type)) : ''}`)
     console.log(`Artifacts matched: ${artifacts.length}`)
     console.log('')
   }
@@ -106,7 +106,7 @@ function explainForHuman(
   // other artifacts are listed separately as "Related artifacts", never as Work Items.
   const workItems = artifacts.filter(
     (a) =>
-      a.filePath.replace(/\\/g, '/').includes('/delivery/work-items/') &&
+      a.filePath.replaceAll('\\', '/').includes('/delivery/work-items/') &&
       Boolean(a.type) &&
       a.status === 'in-progress'
   )

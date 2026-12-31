@@ -4,7 +4,7 @@
 // repos declared vs modified, validation per repo, migration status,
 // lifecycle/validation/release coherence. Deterministic, no LLM, no git.
 
-import type { ImplementationStatus, ValidationStatus, ReleaseStatus, ReleaseGate, CompletionException } from './lifecycle.js'
+import type { ReleaseGate, CompletionException } from './lifecycle.js'
 
 export type EvidenceFinding = {
   id: string

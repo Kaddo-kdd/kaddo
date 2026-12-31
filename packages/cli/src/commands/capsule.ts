@@ -12,7 +12,7 @@ import {
 } from '../core/capsule.js'
 
 function slug(s: string): string {
-  return s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'project'
+  return s.trim().toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-+|-+$/g, '') || 'project'
 }
 
 export type CapsuleExportOptions = { scope?: string; module?: string }

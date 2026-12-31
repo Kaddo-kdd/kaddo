@@ -8,7 +8,9 @@ export function compareAuditRuns(before: AuditRun, after: AuditRun): { beforeId:
   const normalize = (scope: AuditRun['scope'] | undefined): string | undefined => {
     if (!scope || typeof scope !== 'object') return undefined
     if (scope.kind === 'project') return 'project'
-    const values = scope.kind === 'module' ? scope.modules : scope.kind === 'paths' ? scope.paths : undefined
+    let values: readonly string[] | undefined
+    if (scope.kind === 'module') values = scope.modules
+    else if (scope.kind === 'paths') values = scope.paths
     return Array.isArray(values) && values.length > 0 && values.every(v => typeof v === 'string') ? JSON.stringify([scope.kind, [...values].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))]) : undefined
   }
   const beforeScope = normalize(before.scope), afterScope = normalize(after.scope)
@@ -35,15 +37,15 @@ export function compareAuditRuns(before: AuditRun, after: AuditRun): { beforeId:
       return { id, classification: 'persistent', before: old, after: current, changes }
     }
     if (current) {
-      const file = current.location?.file?.replace(/\\/g, '/')
+      const file = current.location?.file?.replaceAll('\\', '/')
       const sourceCovered = !!current.provenance && Array.isArray(before.tools) && before.tools.some(t => t?.name === current.provenance && t.status === 'ok')
-      const areaCovered = !!file && areas(before).some(area => area.replace(/\\/g, '/') === file)
+      const areaCovered = !!file && areas(before).some(area => area.replaceAll('\\', '/') === file)
       if (sameScope && complete && sameAreas && sameTools && sourceCovered && areaCovered) return { id, classification: 'new', after: current }
       return { id, classification: 'unverifiable', after: current, reason: 'Equivalent baseline coverage and successful matching source cannot be established.' }
     }
     const sourceCovered = !!old?.provenance && Array.isArray(after.tools) && after.tools.some(t => t?.name === old.provenance && t.status === 'ok')
-    const file = old?.location?.file?.replace(/\\/g, '/')
-    const areaCovered = !!file && areas(after).some(area => area.replace(/\\/g, '/') === file)
+    const file = old?.location?.file?.replaceAll('\\', '/')
+    const areaCovered = !!file && areas(after).some(area => area.replaceAll('\\', '/') === file)
     if (sameScope && complete && sameAreas && sameTools && sourceCovered && areaCovered) return { id, classification: 'resolved', before: old }
     return { id, classification: 'unverifiable', before: old, reason: 'Equivalent complete coverage and successful matching source cannot be established.' }
   })

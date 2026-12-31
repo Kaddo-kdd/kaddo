@@ -83,7 +83,10 @@ async function collaborationForWorkItems(dir: string, ids: string[]): Promise<Wo
     }
     const inspectedCommits = observations.reduce((total, observation) => total + observation.commits.length, 0)
     const available = observations.filter((observation) => observation.availability === 'available').length
-    const availability = available === observations.length ? 'available' : available > 0 ? 'partial' : observations.some((observation) => observation.availability === 'partial') ? 'partial' : 'unavailable'
+    let availability: 'available' | 'partial' | 'unavailable' = 'unavailable'
+    if (available === observations.length) availability = 'available'
+    else if (available > 0) availability = 'partial'
+    else if (observations.some((observation) => observation.availability === 'partial')) availability = 'partial'
     return {
     workItemId: wi.id,
     responsibility: { owners: wi.owners, contributors: wi.contributors },

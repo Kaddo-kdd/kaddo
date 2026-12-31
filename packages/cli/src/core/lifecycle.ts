@@ -53,7 +53,7 @@ export function isActiveState(s: LifecycleState): boolean {
 
 /** The lifecycle subfolder a file lives in under work-items/, or null. */
 export function lifecycleFolderOf(filePath: string): LifecycleState | null {
-  const p = filePath.replace(/\\/g, '/')
+  const p = filePath.replaceAll('\\', '/')
   const m = p.match(/\/delivery\/work-items\/([^/]+)\//)
   if (m && isLifecycleState(m[1])) return m[1]
   return null

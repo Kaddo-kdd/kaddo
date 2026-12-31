@@ -24,7 +24,7 @@ const SECRET_LINE = /(^|\s)(?:[A-Z][A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|API_KEY|PR
 const reportName = /^poc-report-v(\d{3,})\.md$/
 
 function sha(value: string): string { return createHash('sha256').update(value).digest('hex') }
-function posix(value: string): string { return value.replace(/\\/g, '/') }
+function posix(value: string): string { return value.replaceAll('\\', '/') }
 
 /** Redact values that look like credentials while retaining a safe reference name. */
 export function redactSecrets(value: string): string {
@@ -103,7 +103,9 @@ export function buildPocReportContext(dir: string): PocReportContext {
   }
   sources.sort((a, b) => a.path.localeCompare(b.path))
   const sourceFingerprint = sha(sources.map((item) => `${item.path}\0${item.digest}`).join('\n'))
-  const status: PocReportStatus = !latestReport ? 'missing' : latestReport.sourceFingerprint === sourceFingerprint ? 'current' : 'stale'
+  let status: PocReportStatus = 'stale'
+  if (!latestReport) status = 'missing'
+  else if (latestReport.sourceFingerprint === sourceFingerprint) status = 'current'
   const currentManifest = Object.fromEntries(sources.map((item) => [item.path, item.digest]))
   const changesSinceLatest = status === 'stale'
     ? [...new Set([...Object.keys(currentManifest), ...Object.keys(latestReport?.sourceManifest ?? {})])]

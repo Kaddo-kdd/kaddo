@@ -3,7 +3,7 @@ import path from 'path'
 import type { Artifact } from '../services/artifact-reader.js'
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 /**
@@ -54,7 +54,7 @@ export type GuardResult = {
 function normalizePath(p: string): string {
   // Always normalize Windows-style backslashes to POSIX separators, regardless of the
   // platform Guard runs on (CI is Linux, where path.sep would not convert them).
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 function fileMatchesGlob(file: string, glob: string): boolean {

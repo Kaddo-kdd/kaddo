@@ -16,7 +16,7 @@ const SCAN_PATH = '.kaddo/scan.json'
 
 /** Normalize a user-entered glob: `src/cli` → `src/cli/**`, `src/cli/` → `src/cli/**`. */
 export function normalizeGlob(input: string): string {
-  let g = input.trim().replace(/\\/g, '/')
+  let g = input.trim().replaceAll('\\', '/')
   if (!g) return g
   if (g.endsWith('/')) return `${g.slice(0, -1)}/**`
   if (!g.includes('*')) {
@@ -126,7 +126,7 @@ export function parseOwnershipArtifact(
     const codeGlobs = toStringArray(data.code)
     return {
       filePath,
-      relPath: relPath.split('\\').join('/'),
+      relPath: relPath.replaceAll('\\', '/'),
       id: String(data.id ?? ''),
       title: String(data.title ?? ''),
       type: String(data.type ?? ''),
@@ -191,8 +191,8 @@ function normalizeTerm(value: string): string {
   return value
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-|-$/g, '')
 }
 
 function termsFor(artifact: OwnershipArtifact): string[] {

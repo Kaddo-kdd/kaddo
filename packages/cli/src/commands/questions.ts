@@ -17,7 +17,7 @@ export function runQuestions(opts: QuestionsOpts = {}): void {
   if (opts.output) {
     intro('kaddo questions')
     writeFile(join(dir, opts.output), opts.json ? serializeOpenQuestionsJson(report) : renderOpenQuestionsMarkdown(report))
-    log.success(`Wrote ${opts.output.replace(/\\/g, '/')}`)
+    log.success(`Wrote ${opts.output.replaceAll('\\', '/')}`)
     printCommandFooter('questions')
     outro('Questions report written.')
     return

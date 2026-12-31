@@ -34,7 +34,7 @@ export function discoverInstalledSkills(dir: string): InstalledSkill[] {
         title: String(data.title ?? id),
         group: String(data.group ?? 'unknown'),
         appliesTo: Array.isArray(data.applies_to) ? data.applies_to.map(String).filter(Boolean) : [],
-        relPath: `${SKILLS_DIR.replace(/\\/g, '/')}/${entry}/skill.md`,
+        relPath: `${SKILLS_DIR.replaceAll('\\', '/')}/${entry}/skill.md`,
       })
     } catch {
       // skip unreadable skill

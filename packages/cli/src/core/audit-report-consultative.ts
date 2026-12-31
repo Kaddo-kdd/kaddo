@@ -34,7 +34,7 @@ export type AssessmentDimension = (typeof ASSESSMENT_REPORT_DIMENSIONS)[number]
 
 /** Normalize a free-form category/area token: lowercase, trim, collapse separators to single hyphens. */
 function normalizeToken(value: string): string {
-  return value.trim().toLowerCase().replace(/[\s_&]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+  return value.trim().toLowerCase().replaceAll(/[\s_&]+/g, '-').replaceAll(/-+/g, '-').replaceAll(/^-|-$/g, '')
 }
 
 /**
@@ -118,17 +118,10 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
   const severityCounts = SEVERITY_ORDER.map((s) => `${s} ${findings.filter((f) => f.severity === s).length}`).join(', ')
 
   const out: string[] = []
-  out.push(`# Consultative Technical Assessment — ${run.id}`)
-  out.push('')
+  out.push(`# Consultative Technical Assessment — ${run.id}`, '')
 
   // ── Executive Summary (deterministic synthesis; no LLM, no global grade) ──
-  out.push('## Executive Summary')
-  out.push('')
-  out.push(`- **Project state:** ${run.projectState ?? 'unknown'}`)
-  out.push(`- **Scope:** ${describeScope(run.scope)}`)
-  out.push(`- **Status:** ${run.status}${incomplete ? ' — ⚠️ coverage is incomplete; this is not a clean result' : ''}`)
-  out.push(`- **Findings:** ${findings.length} (confirmed: ${confirmed.length}, inferences: ${inferences.length})`)
-  out.push(`- **By severity:** ${severityCounts}`)
+  out.push('## Executive Summary', '', `- **Project state:** ${run.projectState ?? 'unknown'}`, `- **Scope:** ${describeScope(run.scope)}`, `- **Status:** ${run.status}${incomplete ? ' — ⚠️ coverage is incomplete; this is not a clean result' : ''}`, `- **Findings:** ${findings.length} (confirmed: ${confirmed.length}, inferences: ${inferences.length})`, `- **By severity:** ${severityCounts}`)
   const topConfirmed = sortFindings(confirmed).slice(0, 3)
   if (topConfirmed.length) {
     out.push('- **Top confirmed findings:**')
@@ -136,35 +129,30 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
   } else {
     out.push('- **Top confirmed findings:** none confirmed')
   }
-  out.push(`- **Coverage:** ${run.coverage.complete ? 'complete' : `incomplete — ${run.coverage.notEvaluated.length} area(s) not evaluated (see Assessment Limitations)`}`)
-  out.push('')
+  out.push(`- **Coverage:** ${run.coverage.complete ? 'complete' : ('incomplete — ' + (run.coverage.notEvaluated.length) + ' area(s) not evaluated (see Assessment Limitations)')}`, '')
 
   // ── Technical Assessment by Dimension (compact index per dimension; honest "not evaluated") ──
-  out.push('## Technical Assessment by Dimension')
-  out.push('')
+  out.push('## Technical Assessment by Dimension', '')
   for (const dim of ASSESSMENT_REPORT_DIMENSIONS) {
-    out.push(`### ${dim}`)
-    out.push('')
+    out.push(`### ${dim}`, '')
     const list = byDimension.get(dim) ?? []
     if (list.length === 0) {
       out.push(evaluatedDims.has(dim) ? '_Evaluated — no findings in scope._' : '_Not evaluated._', '')
       continue
     }
     const dimConfirmed = list.filter((f) => f.confidence === 'confirmed').length
-    out.push(`_Findings: ${list.length} (confirmed: ${dimConfirmed}, inferences: ${list.length - dimConfirmed})_`)
-    out.push('')
+    out.push(`_Findings: ${list.length} (confirmed: ${dimConfirmed}, inferences: ${list.length - dimConfirmed})_`, '')
     for (const f of sortFindings(list)) {
-      const loc = f.location?.file ? ` — \`${f.location.file}${typeof f.location.line === 'number' ? `:${f.location.line}` : ''}\`` : ''
+      let lineSuffix = ''
+      if (typeof f.location?.line === 'number') lineSuffix = ':' + f.location.line
+      const loc = f.location?.file ? ` — \`${f.location.file}${lineSuffix}\`` : ''
       out.push(`- [${f.severity.toUpperCase()}/${f.confidence}] ${f.title}${loc} (${f.id})`)
     }
     out.push('')
   }
   const other = byDimension.get('Other / Uncategorized') ?? []
   if (other.length) {
-    out.push('### Other / Uncategorized')
-    out.push('')
-    out.push(`_Findings whose category did not map to a known dimension: ${other.length}._`)
-    out.push('')
+    out.push('### Other / Uncategorized', '', `_Findings whose category did not map to a known dimension: ${other.length}._`, '')
     for (const f of sortFindings(other)) {
       out.push(`- [${f.severity.toUpperCase()}/${f.confidence}] (${f.category}) ${f.title} (${f.id})`)
     }
@@ -172,19 +160,16 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
   }
 
   // ── Facts and Inferences (full detail; reuses the existing finding renderer) ──
-  out.push('## Facts (confirmed findings)')
-  out.push('')
+  out.push('## Facts (confirmed findings)', '')
   if (confirmed.length === 0) out.push('_No confirmed findings._', '')
   else for (const f of sortFindings(confirmed)) out.push(renderFinding(f))
 
-  out.push('## Inferences')
-  out.push('')
+  out.push('## Inferences', '')
   if (inferences.length === 0) out.push('_No inferences._', '')
   else for (const f of sortFindings(inferences)) out.push(renderFinding(f))
 
   // ── Risks: confirmed high/critical + documented correlation risks (coverage-qualified) ──
-  out.push('## Risks')
-  out.push('')
+  out.push('## Risks', '')
   const riskFindings = sortFindings(confirmed.filter((f) => f.severity === 'critical' || f.severity === 'high'))
   const correlationRisks = new Set<string>()
   for (const f of findings) if (hasCorrelationRisks(f)) for (const r of f.correlation.risks) correlationRisks.add(r)
@@ -197,8 +182,7 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
   }
 
   // ── Strengths: ONLY coverage-backed (a dimension that was evaluated and has no findings) ──
-  out.push('## Strengths')
-  out.push('')
+  out.push('## Strengths', '')
   const strengths = ASSESSMENT_REPORT_DIMENSIONS.filter((d) => evaluatedDims.has(d) && (byDimension.get(d)?.length ?? 0) === 0)
   if (strengths.length === 0) {
     out.push('_No coverage-backed strengths to report (a strength is only claimed for an evaluated area with no findings)._', '')
@@ -208,19 +192,17 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
   }
 
   // ── Not evaluated + Assessment Limitations (honest coverage, never a clean result on a partial run) ──
-  out.push('## Not evaluated')
-  out.push('')
+  out.push('## Not evaluated', '')
   if (run.coverage.notEvaluated.length === 0) out.push('_All declared areas were evaluated._', '')
   else { for (const area of [...run.coverage.notEvaluated].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))) out.push(`- ${area}`); out.push('') }
 
-  out.push('## Assessment Limitations')
-  out.push('')
+  out.push('## Assessment Limitations', '')
   if (incomplete) out.push('- Coverage is incomplete; this assessment is partial and is not a clean result.')
   const limitations = [...run.limitations].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
   if (limitations.length === 0 && !incomplete) out.push('_None recorded._', '')
   else { for (const lim of limitations) out.push(`- ${lim}`); out.push('') }
 
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n'
+  return out.join('\n').replaceAll(/\n{3,}/g, '\n\n').trimEnd() + '\n'
 }
 
 export type ConsultativeReportResult = { run: AuditRun; report: string }

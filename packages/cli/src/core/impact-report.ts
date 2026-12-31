@@ -300,16 +300,16 @@ export function buildImpactReport(
   if (deliveryTraceable) { ctxScore++; ctxReasons.push('Delivery is traceable.') }
   if (exp.knowledge.hasContextPack) { ctxScore++; ctxReasons.push('Context pack is available.') }
   if (g.available && g.quality !== 'empty') { ctxScore++; ctxReasons.push(`Graph quality is ${g.quality}.`) }
-  const ctxLevel: Level = ctxScore >= 6 ? 'Very High' : ctxScore >= 4 ? 'High' : ctxScore >= 2 ? 'Medium' : 'Low'
+  let ctxLevel: Level = 'Low'
+  if (ctxScore >= 6) ctxLevel = 'Very High'
+  else if (ctxScore >= 4) ctxLevel = 'High'
+  else if (ctxScore >= 2) ctxLevel = 'Medium'
 
   // --- Impact signals ---
   const ambiguityRatio = total > 0 ? (withAcceptance + withDoD + withSource) / (3 * total) : 0
-  const aiReady: Level =
-    exp.knowledge.hasContextPack && g.available && g.quality !== 'empty' && skills.length > 0 && deliveryTraceable
-      ? 'High'
-      : exp.knowledge.hasContextPack && g.available && g.quality !== 'empty'
-        ? 'Medium'
-        : 'Low'
+  let aiReady: Level = 'Low'
+  if (exp.knowledge.hasContextPack && g.available && g.quality !== 'empty' && skills.length > 0 && deliveryTraceable) aiReady = 'High'
+  else if (exp.knowledge.hasContextPack && g.available && g.quality !== 'empty') aiReady = 'Medium'
   const onboarding = levelFromRatio(
     ([layerStatus('Business'), layerStatus('Product'), layerStatus('Tech'), layerStatus('Delivery')].filter((s) => s !== 'Missing').length / 4) *
       (exp.knowledge.hasContextPack ? 1 : 0.6)
@@ -526,11 +526,7 @@ function ratio(have: number, total: number): string {
 /** Render a compact report by default; `details` retains the complete Markdown inventory. */
 export function renderImpactMarkdown(r: ImpactReport, opts: { details?: boolean } = {}): string {
   const L: string[] = []
-  L.push('# Kaddo Knowledge Impact Report', '')
-  L.push(`Generated at: ${r.generated_at}`)
-  L.push(`Project: ${r.project}`)
-  L.push(`Project context: state=${r.project_context.state}; mode=${r.project_context.mode}; repositories=${r.project_context.repository_structure}`)
-  L.push(`Scope: ${r.scope}`)
+  L.push('# Kaddo Knowledge Impact Report', '', `Generated at: ${r.generated_at}`, `Project: ${r.project}`, `Project context: state=${r.project_context.state}; mode=${r.project_context.mode}; repositories=${r.project_context.repository_structure}`, `Scope: ${r.scope}`)
   if (r.score !== null) L.push(`Legacy Knowledge Impact Score: ${r.score}/100 (deprecated; use Evidence and Applicability)`)
   else L.push('Legacy Knowledge Impact Score: not available')
   if (r.scope_source === 'default') {
@@ -538,130 +534,60 @@ export function renderImpactMarkdown(r: ImpactReport, opts: { details?: boolean 
   } else if (r.scope === 'active' && r.graph_quality.available === false) {
     L.push('Tip: Run `kaddo impact --scope all` to inspect accumulated knowledge impact.')
   }
-  L.push('')
-
-  L.push('## Executive Summary', '')
+  L.push('', '## Executive Summary', '')
   for (const s of r.executive_summary) L.push(`- ${s}`)
-  L.push('')
-
-  L.push('## Key Findings', '')
+  L.push('', '## Key Findings', '')
   if (r.findings.length === 0) L.push('No current findings detected by the executed deterministic checks.')
   if (r.findings.length > 0) {
-    const cell = (value: string) => value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
-    L.push('| Classification | Priority | Status | Source | Affected | Finding | Suggested action |')
-    L.push('|---|---|---|---|---|---|---|')
+    const cell = (value: string) => value.replaceAll('|', '\\|').replaceAll(/\r?\n/g, ' ')
+    L.push('| Classification | Priority | Status | Source | Affected | Finding | Suggested action |', '|---|---|---|---|---|---|---|')
     for (const finding of r.findings) {
       L.push(`| ${finding.classification} | ${finding.priority} | ${finding.resolution_status} | ${cell(finding.source)} | ${cell(finding.affected_artifacts.join(', ') || 'not available')} | ${cell(finding.explanation)} Evidence: ${cell(finding.evidence)} | ${cell(finding.suggested_action)} |`)
     }
   }
-  L.push('')
-
-  L.push('## Delivery Evidence', '')
+  L.push('', '## Delivery Evidence', '')
   const de = r.delivery_evidence
-  L.push(`- Completed Work Items: ${de.completed}`)
-  L.push(`- Validation passed: ${de.validation_passed}`)
-  L.push(`- Validation failed: ${de.validation_failed}`)
-  L.push(`- Validation pending: ${de.validation_pending}`)
-  L.push(`- Validation not recorded: ${de.validation_not_recorded}`)
-  L.push(`- Completion with passed validation: ${de.completion_with_passed_validation_percent === null ? 'not available' : `${de.completion_with_passed_validation_percent}%`}`)
-  L.push('- “Not recorded” means persisted evidence is absent; it does not prove validation never happened.')
-  L.push('')
-
-  L.push('## Evidence and Applicability', '')
+  L.push(`- Completed Work Items: ${de.completed}`, `- Validation passed: ${de.validation_passed}`, `- Validation failed: ${de.validation_failed}`, `- Validation pending: ${de.validation_pending}`, `- Validation not recorded: ${de.validation_not_recorded}`, `- Completion with passed validation: ${de.completion_with_passed_validation_percent === null ? 'not available' : ('' + (de.completion_with_passed_validation_percent) + '%')}`, '- “Not recorded” means persisted evidence is absent; it does not prove validation never happened.', '', '## Evidence and Applicability', '')
   for (const item of r.evidence) L.push(`- ${item.label}: ${item.classification} — ${item.reason}`)
-  L.push('')
-
-  L.push('## Knowledge Health', '')
+  L.push('', '## Knowledge Health', '')
   for (const [k, v] of Object.entries(r.knowledge_health)) L.push(`- ${k}: ${v}`)
-  L.push('')
-
-  L.push('## Knowledge Coverage', '')
+  L.push('', '## Knowledge Coverage', '')
   for (const c of r.knowledge_coverage) L.push(`- ${c.label}: ${ratio(c.have, c.total)}`)
-  L.push('')
-
-  L.push('## Ownership Coverage', '')
-  L.push(`- Coverage: ${r.ownership_coverage.coverage_percent}%`)
-  L.push(`- Work Items with code ownership: ${r.ownership_coverage.work_items_with_ownership}`)
-  L.push(`- Owned code paths: ${r.ownership_coverage.owned_code_paths}`)
-  L.push(`- Broad globs detected: ${r.ownership_coverage.broad_globs}`)
-  L.push(`- Ownership overlaps: ${r.ownership_coverage.ownership_overlaps}`)
-  L.push('')
-
-  L.push('## Traceability', '')
+  L.push('', '## Ownership Coverage', '', `- Coverage: ${r.ownership_coverage.coverage_percent}%`, `- Work Items with code ownership: ${r.ownership_coverage.work_items_with_ownership}`, `- Owned code paths: ${r.ownership_coverage.owned_code_paths}`, `- Broad globs detected: ${r.ownership_coverage.broad_globs}`, `- Ownership overlaps: ${r.ownership_coverage.ownership_overlaps}`, '', '## Traceability', '')
   const t = r.traceability
-  L.push(`- Roadmap candidates: ${t.roadmap_candidates}`)
-  L.push(`- Materialized Work Items: ${t.materialized_work_items}`)
-  L.push(`- Remaining candidates: ${t.remaining_candidates}`)
-  L.push(`- Completed Work Items: ${t.completed_work_items}`)
-  L.push(`- Work Items connected to roadmap: ${t.work_items_connected_to_roadmap}`)
-  L.push(`- Work Items connected to code: ${t.work_items_connected_to_code}`)
-  L.push(`- Graph quality: ${t.graph_quality}`)
+  L.push(`- Roadmap candidates: ${t.roadmap_candidates}`, `- Materialized Work Items: ${t.materialized_work_items}`, `- Remaining candidates: ${t.remaining_candidates}`, `- Completed Work Items: ${t.completed_work_items}`, `- Work Items connected to roadmap: ${t.work_items_connected_to_roadmap}`, `- Work Items connected to code: ${t.work_items_connected_to_code}`, `- Graph quality: ${t.graph_quality}`)
   if (t.graph_nodes !== null) L.push(`- Graph nodes: ${t.graph_nodes}`)
   if (t.graph_edges !== null) L.push(`- Graph edges: ${t.graph_edges}`)
   if (t.graph_hints !== null) L.push(`- Graph hints: ${t.graph_hints}`)
-  L.push('')
-
-  L.push('## Context Readiness', '')
-  L.push(`Context Readiness: ${r.context_readiness.level}`)
+  L.push('', '## Context Readiness', '', `Context Readiness: ${r.context_readiness.level}`)
   if (r.context_readiness.reasons.length > 0) {
     L.push('', 'Reason:')
     for (const reason of r.context_readiness.reasons) L.push(`- ${reason}`)
   }
-  L.push('')
-
-  L.push('## Work Item Readiness', '')
+  L.push('', '## Work Item Readiness', '')
   const w = r.work_item_readiness
-  L.push(`- Draft: ${w.draft}`)
-  L.push(`- Ready: ${w.ready}`)
-  L.push(`- In Progress: ${w.in_progress}`)
-  L.push(`- Blocked: ${w.blocked}`)
-  L.push(`- Completed: ${w.completed}`)
-  L.push(`- Ready quality: ${w.ready_quality}`)
-  L.push('')
-
-  L.push('## Graph Quality', '')
+  L.push(`- Draft: ${w.draft}`, `- Ready: ${w.ready}`, `- In Progress: ${w.in_progress}`, `- Blocked: ${w.blocked}`, `- Completed: ${w.completed}`, `- Ready quality: ${w.ready_quality}`, '', '## Graph Quality', '')
   if (r.graph_quality.available) {
     const gq = r.graph_quality
-    L.push(`- Scope: ${gq.scope}`)
-    L.push(`- Quality: ${gq.quality}`)
-    L.push(`- Nodes: ${gq.nodes}`)
-    L.push(`- Edges: ${gq.edges}`)
-    L.push(`- Hints: ${gq.hints}`)
+    L.push(`- Scope: ${gq.scope}`, `- Quality: ${gq.quality}`, `- Nodes: ${gq.nodes}`, `- Edges: ${gq.edges}`, `- Hints: ${gq.hints}`)
     if (gq.reason) L.push(`- Reason: ${gq.reason}`)
     if (gq.last_exported) L.push(`- Last exported: ${gq.last_exported}`)
     if (gq.scope === 'active' && gq.quality === 'empty') {
       L.push('- Tip: Run `kaddo impact --scope all` to inspect accumulated knowledge impact.')
     }
   } else {
-    L.push('- Graph data not available.')
-    L.push(`- Tip: ${r.graph_quality.suggestion}`)
+    L.push('- Graph data not available.', `- Tip: ${r.graph_quality.suggestion}`)
   }
-  L.push('')
-
-  L.push('## Guard Activity', '')
+  L.push('', '## Guard Activity', '')
   if (r.guard_activity.available) {
     const ga = r.guard_activity
-    L.push('- Guard history: available')
-    L.push(`- Guard runs recorded: ${ga.runs_recorded}`)
-    L.push(`- Drift warnings detected: ${ga.detected}`)
-    L.push(`- Open warnings: ${ga.open}`)
-    L.push(`- Resolved warnings: ${ga.resolved}`)
-    L.push(`- Resolution rate: ${ga.resolution_rate}%`)
+    L.push('- Guard history: available', `- Guard runs recorded: ${ga.runs_recorded}`, `- Drift warnings detected: ${ga.detected}`, `- Open warnings: ${ga.open}`, `- Resolved warnings: ${ga.resolved}`, `- Resolution rate: ${ga.resolution_rate}%`)
   } else {
-    L.push('- Guard history: not available')
-    L.push(`- Note: ${r.guard_activity.note}`)
+    L.push('- Guard history: not available', `- Note: ${r.guard_activity.note}`)
   }
-  L.push('')
-
-  L.push('## Impact Signals', '')
+  L.push('', '## Impact Signals', '')
   const s = r.impact_signals
-  L.push(`- Ambiguity reduction: ${s.ambiguity_reduction}`)
-  L.push(`- Drift prevention evidence: ${s.drift_prevention}`)
-  L.push(`- Onboarding support: ${s.onboarding_support}`)
-  L.push(`- Delivery traceability: ${s.delivery_traceability}`)
-  L.push(`- AI context readiness: ${s.ai_context_readiness}`)
-  L.push(`- Maintenance readiness: ${s.maintenance_readiness}`)
-  L.push('')
+  L.push(`- Ambiguity reduction: ${s.ambiguity_reduction}`, `- Drift prevention evidence: ${s.drift_prevention}`, `- Onboarding support: ${s.onboarding_support}`, `- Delivery traceability: ${s.delivery_traceability}`, `- AI context readiness: ${s.ai_context_readiness}`, `- Maintenance readiness: ${s.maintenance_readiness}`, '')
 
   // --- Current actionable inventory + historical documentation completeness ---
   L.push('## Actionable Gaps', '')
@@ -670,9 +596,7 @@ export function renderImpactMarkdown(r: ImpactReport, opts: { details?: boolean 
     if (items.length === 0) return
     L.push(`### ${title}`, '')
     for (const it of items) {
-      L.push(`- ${it.id} — ${it.title}`)
-      L.push(`  - Path: ${it.path}`)
-      L.push(`  - Suggested action: ${it.suggested_action}`)
+      L.push(`- ${it.id} — ${it.title}`, `  - Path: ${it.path}`, `  - Suggested action: ${it.suggested_action}`)
     }
     L.push('')
   }
@@ -681,9 +605,7 @@ export function renderImpactMarkdown(r: ImpactReport, opts: { details?: boolean 
   if (opts.details && gp.broad_ownership_globs.length > 0) {
     L.push('### Broad ownership globs', '')
     for (const b of gp.broad_ownership_globs) {
-      L.push(`- ${b.id} — ${b.title}`)
-      L.push(`  - Glob: \`${b.glob}\``)
-      L.push(`  - Suggested action: ${b.suggested_action}`)
+      L.push(`- ${b.id} — ${b.title}`, `  - Glob: \`${b.glob}\``, `  - Suggested action: ${b.suggested_action}`)
     }
     L.push('')
   }
@@ -691,9 +613,7 @@ export function renderImpactMarkdown(r: ImpactReport, opts: { details?: boolean 
     L.push('### Shared code-path history (review only)', '')
     if (opts.details) {
       for (const o of gp.ownership_overlaps) {
-        L.push(`- \`${o.code_path}\``)
-        L.push(`  - Owned by: ${o.work_items.join(', ')}`)
-        L.push(`  - Suggested action: ${o.suggested_action}`)
+        L.push(`- \`${o.code_path}\``, `  - Owned by: ${o.work_items.join(', ')}`, `  - Suggested action: ${o.suggested_action}`)
       }
     } else {
       L.push(`- ${gp.ownership_overlaps.length} shared path declaration(s) detected. These are historical relationships, not necessarily ownership conflicts.`)
@@ -709,8 +629,7 @@ export function renderImpactMarkdown(r: ImpactReport, opts: { details?: boolean 
   if (anyGaps === 0) {
     L.push('No actionable knowledge gaps detected. 🎉', '')
   } else if (!opts.details) {
-    L.push('- Current actionable items are listed in Key Findings. Run `kaddo impact --details` for the full artifact inventory.')
-    L.push('')
+    L.push('- Current actionable items are listed in Key Findings. Run `kaddo impact --details` for the full artifact inventory.', '')
   }
 
   const historical = [
@@ -727,20 +646,13 @@ export function renderImpactMarkdown(r: ImpactReport, opts: { details?: boolean 
   if (!historical.some(([, items]) => items.some((item) => item.status === 'completed'))) {
     L.push('No historical documentation completeness gaps were detected.')
   }
-  L.push('- This is an inventory for review, not a recommendation to rewrite historical Work Items merely to increase a metric.')
-  L.push('')
+  L.push('- This is an inventory for review, not a recommendation to rewrite historical Work Items merely to increase a metric.', '')
 
   // --- Score Breakdown ---
   if (r.score_breakdown) {
     L.push('## Score Breakdown', '')
     const b = r.score_breakdown
-    L.push(`- Knowledge Health: ${b.knowledge_health.points}/${b.knowledge_health.max}`)
-    L.push(`- Knowledge Coverage: ${b.knowledge_coverage.points}/${b.knowledge_coverage.max}`)
-    L.push(`- Ownership Coverage: ${b.ownership_coverage.points}/${b.ownership_coverage.max}`)
-    L.push(`- Traceability: ${b.traceability.points}/${b.traceability.max}`)
-    L.push(`- Graph Quality: ${b.graph_quality.points}/${b.graph_quality.max}`)
-    L.push(`- Context Readiness: ${b.context_readiness.points}/${b.context_readiness.max}`)
-    L.push('')
+    L.push(`- Knowledge Health: ${b.knowledge_health.points}/${b.knowledge_health.max}`, `- Knowledge Coverage: ${b.knowledge_coverage.points}/${b.knowledge_coverage.max}`, `- Ownership Coverage: ${b.ownership_coverage.points}/${b.ownership_coverage.max}`, `- Traceability: ${b.traceability.points}/${b.traceability.max}`, `- Graph Quality: ${b.graph_quality.points}/${b.graph_quality.max}`, `- Context Readiness: ${b.context_readiness.points}/${b.context_readiness.max}`, '')
   }
 
   L.push('## Suggested Actions', '')

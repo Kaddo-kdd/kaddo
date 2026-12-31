@@ -143,7 +143,7 @@ export function getSystemMapProjection(dir: string): SystemMapProjection {
   // relPath → { knowledge artifact id, layer } for Knowledge navigation.
   const knowledgeByPath = new Map<string, { id: string; layer: string }>()
   for (const a of discoverKnowledge(dir).filter((a) => !a.isWorkItem)) {
-    const id = a.id || a.relPath.replace(/[/\\]/g, '-').replace(/\.md$/, '')
+    const id = a.id || a.relPath.replaceAll(/[/\\]/g, '-').replace(/\.md$/, '')
     const layer = a.layer === 'module' ? 'tech' : a.layer
     knowledgeByPath.set(a.relPath, { id, layer })
   }
@@ -162,7 +162,7 @@ export function getSystemMapProjection(dir: string): SystemMapProjection {
     source: e.from,
     target: e.to,
     type: e.type,
-    label: EDGE_LABELS[e.type] ?? e.type.replace(/_/g, ' '),
+    label: EDGE_LABELS[e.type] ?? e.type.replaceAll('_', ' '),
   }))
 
   // --- Declared semantic topology (VS-100.2) ---
@@ -195,7 +195,7 @@ export function getSystemMapProjection(dir: string): SystemMapProjection {
     }
   }
   for (const r of topology.relationships) {
-    relationships.push({ id: `sys:${r.from}~${r.type}~sys:${r.to}`, source: `sys:${r.from}`, target: `sys:${r.to}`, type: r.type, label: r.type.replace(/-/g, ' ') })
+    relationships.push({ id: `sys:${r.from}~${r.type}~sys:${r.to}`, source: `sys:${r.from}`, target: `sys:${r.to}`, type: r.type, label: r.type.replaceAll('-', ' ') })
   }
 
   // Groups: mapped-module / core boundaries. Show a group when it holds a node, or when the module
@@ -216,10 +216,9 @@ export function getSystemMapProjection(dir: string): SystemMapProjection {
   const technicalRelationshipCount = relationships.filter((r) => TECHNICAL_RELATIONSHIP_TYPES.has(r.type)).length
   // Honest status: unavailable when no semantic entities; available when there are entities AND at
   // least one technical relationship among them; otherwise partial. Never a fabricated percentage.
-  const topologyStatus: 'unavailable' | 'partial' | 'available' =
-    semanticEntityCount === 0 ? 'unavailable'
-      : topology.relationships.length > 0 ? 'available'
-        : 'partial'
+  let topologyStatus: 'unavailable' | 'partial' | 'available' = 'partial'
+  if (semanticEntityCount === 0) topologyStatus = 'unavailable'
+  else if (topology.relationships.length > 0) topologyStatus = 'available'
 
   return {
     system: { name: config.project.name },
@@ -295,7 +294,13 @@ const DEFAULT_MAX_NODES = 50
 export function searchSystemNodes(dir: string, query: string): SystemMapNode[] {
   const q = query.trim().toLowerCase()
   if (!q) return []
-  const rank = (n: SystemMapNode) => (n.dimension === 'system' ? 0 : n.dimension === 'knowledge' ? 1 : n.dimension === 'delivery' ? 2 : n.dimension === 'unknown' ? 3 : 4)
+  const rank = (n: SystemMapNode) => {
+    if (n.dimension === 'system') return 0
+    if (n.dimension === 'knowledge') return 1
+    if (n.dimension === 'delivery') return 2
+    if (n.dimension === 'unknown') return 3
+    return 4
+  }
   return getSystemMapProjection(dir).nodes
     .filter((n) =>
       n.label.toLowerCase().includes(q) ||
@@ -333,7 +338,9 @@ export function getSystemNeighbors(dir: string, nodeId: string, opts: TraversalO
     for (const current of frontier) {
       for (const r of projection.relationships) {
         if (relTypes && !relTypes.has(r.type)) continue
-        const other = r.source === current ? r.target : r.target === current ? r.source : null
+        let other: string | null = null
+        if (r.source === current) other = r.target
+        else if (r.target === current) other = r.source
         if (!other) continue
         const otherNode = byId.get(other)
         if (!otherNode || !includeNode(otherNode)) continue

@@ -41,7 +41,7 @@ type PersistedACVerification = {
 }
 
 function normalizeAC(text: string): string {
-  return text.trim().toLowerCase().replace(/\s+/g, ' ')
+  return text.trim().toLowerCase().replaceAll(/\s+/g, ' ')
 }
 
 function storedACVerifications(value: unknown): Map<string, PersistedACVerification> {
@@ -235,7 +235,10 @@ export async function runVerify(workItemId: string, opts: { json?: boolean; yes?
   if (verification.acVerifications.length > 0) {
     console.log('Acceptance Criteria:')
     for (const ac of verification.acVerifications) {
-      const icon = ac.status === 'passed' ? '✓' : ac.status === 'failed' ? '✗' : ac.status === 'manual-review-required' ? '?' : '·'
+      let icon = '·'
+      if (ac.status === 'passed') icon = '✓'
+      else if (ac.status === 'failed') icon = '✗'
+      else if (ac.status === 'manual-review-required') icon = '?'
       console.log(`  ${icon} [${ac.status}] ${ac.criterion}`)
     }
     console.log(`  Summary: ${verification.acSummary.passed}/${verification.acSummary.total} passed`)
@@ -246,7 +249,9 @@ export async function runVerify(workItemId: string, opts: { json?: boolean; yes?
   if (verification.releaseGates.length > 0) {
     console.log('Release Gates:')
     for (const gate of verification.releaseGates) {
-      const icon = gate.status === 'passed' ? '✓' : gate.status === 'failed' || gate.status === 'blocked' ? '✗' : '·'
+      let icon = '·'
+      if (gate.status === 'passed') icon = '✓'
+      else if (gate.status === 'failed' || gate.status === 'blocked') icon = '✗'
       console.log(`  ${icon} [${gate.status}] ${gate.id}${gate.reason ? ' — ' + gate.reason : ''}`)
     }
     console.log('')
@@ -256,7 +261,9 @@ export async function runVerify(workItemId: string, opts: { json?: boolean; yes?
   if (verification.completionExceptions.length > 0) {
     console.log('Completion Exceptions:')
     for (const ex of verification.completionExceptions) {
-      const icon = ex.status === 'accepted' || ex.status === 'resolved' ? '✓' : ex.status === 'rejected' ? '✗' : '·'
+      let icon = '·'
+      if (ex.status === 'accepted' || ex.status === 'resolved') icon = '✓'
+      else if (ex.status === 'rejected') icon = '✗'
       console.log(`  ${icon} [${ex.status}] ${ex.id}${ex.reason ? ' — ' + ex.reason : ''}`)
     }
     console.log('')
@@ -266,7 +273,9 @@ export async function runVerify(workItemId: string, opts: { json?: boolean; yes?
   if (verification.findings.length > 0) {
     console.log('Findings:')
     for (const f of verification.findings) {
-      const icon = f.severity === 'blocking' ? '✗' : f.severity === 'warning' ? '!' : '·'
+      let icon = '·'
+      if (f.severity === 'blocking') icon = '✗'
+      else if (f.severity === 'warning') icon = '!'
       console.log(`  ${icon} [${f.severity}] ${f.message}`)
     }
     console.log('')
@@ -284,9 +293,9 @@ export async function runVerify(workItemId: string, opts: { json?: boolean; yes?
   }
 
   // Completion decision
-  const readinessIcon = evaluation.readiness === 'READY_TO_COMPLETE' ? '✓'
-    : evaluation.readiness === 'READY_WITH_EXCEPTIONS' ? '!'
-    : '✗'
+  let readinessIcon = '✗'
+  if (evaluation.readiness === 'READY_TO_COMPLETE') readinessIcon = '✓'
+  else if (evaluation.readiness === 'READY_WITH_EXCEPTIONS') readinessIcon = '!'
   console.log(`Completion Decision: ${readinessIcon} ${evaluation.readiness}`)
   for (const r of evaluation.reasons) console.log(`  ${r}`)
   if (evaluation.blockers.length > 0) {

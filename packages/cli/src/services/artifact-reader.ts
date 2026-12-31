@@ -96,6 +96,10 @@ function parseArtifact(filePath: string, raw: string): Artifact | null {
     const { data } = matter(raw)
     const globs: string[] = Array.isArray(data.code) ? data.code.filter(Boolean) : []
 
+    let source = ''
+    if (data.source && typeof data.source === 'object') source = String((data.source as Record<string, unknown>).type ?? '')
+    else if (data.source) source = String(data.source)
+
     return {
       filePath,
       id: String(data.id ?? ''),
@@ -109,7 +113,7 @@ function parseArtifact(filePath: string, raw: string): Artifact | null {
       status: String(data.status ?? ''),
       phase: String(data.phase ?? ''),
       initiative: String(data.initiative ?? data.source_initiative ?? ''),
-      source: data.source && typeof data.source === 'object' ? String((data.source as Record<string, unknown>).type ?? '') : (data.source ? String(data.source) : ''),
+      source,
       sourceId: String(data.source_id ?? ''),
       rawFrontmatter: data as Record<string, unknown>,
       decisions: Array.isArray(data.decisions) ? data.decisions.map(String).filter(Boolean) : [],

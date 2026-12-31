@@ -56,7 +56,7 @@ function stringValue(value: unknown): string | null {
 }
 
 function slug(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'production-change'
+  return value.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-|-$/g, '') || 'production-change'
 }
 
 function nextRunbookNumber(dir: string): number {
@@ -136,7 +136,7 @@ function renderRunbook(context: ProductionRunbookContext): string {
   const resource = context.resource
   const dependencies = context.dependencies.length > 0 ? context.dependencies.map((item) => `- ${item.id}: ${item.title ?? item.locator ?? item.id}`).join('\n') : '- None declared.'
   const evidence = Object.entries(target.usageEvidence)
-    .map(([signal, value]) => `- ${signal}: ${value.status} (${value.quality})${value.detail ? ` — ${value.detail}` : ''}`)
+    .map(([signal, value]) => `- ${signal}: ${value.status} (${value.quality})${value.detail ? (' — ' + (value.detail)) : ''}`)
     .join('\n') || '- No usage evidence declared. Do not infer no usage.'
   const observation = observationStatus(target)
   const resourceBoundary = resource
@@ -156,7 +156,7 @@ function renderRunbook(context: ProductionRunbookContext): string {
     '## Validation', '', '- [ ] Validate the expected result using the linked resource/interface.', '- [ ] Confirm no unexpected errors or consumer regressions.', '',
     '## Rollback', '', '- [ ] Stop the change and apply the documented recovery procedure if validation fails.', '- [ ] Record the rollback result in Evidence.', '',
     '## Abort Conditions', '', '- Abort if the backup/recovery point is missing or cannot be restored.', '- Abort if approval is absent, the production window changes, or validation reveals unexpected impact.', '',
-    '## Observation Window', '', `- ${observation.declared ? `Existing observation: ${observation.reasons.join(' ')}` : 'After the production change, declare the observation window and exit criteria.'}`, '- After manual validation, progress the target through production-changed → observing → completed only when the declared criteria are met. Kaddo never advances this lifecycle automatically.', '',
+    '## Observation Window', '', `- ${observation.declared ? ('Existing observation: ' + (observation.reasons.join(' '))) : 'After the production change, declare the observation window and exit criteria.'}`, '- After manual validation, progress the target through production-changed → observing → completed only when the declared criteria are met. Kaddo never advances this lifecycle automatically.', '',
     '## Evidence', '', evidence, '',
     '## Approval', '', '- Required: human approval before manual execution.', '- Status: pending.', '- Approved by: not recorded.', '- Approved at: not recorded.', '',
   ].join('\n')

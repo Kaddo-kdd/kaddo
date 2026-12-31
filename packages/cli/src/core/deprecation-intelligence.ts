@@ -251,7 +251,7 @@ export function proposeWorkItemCandidates(plan: DeprecationPlanDetail): WorkItem
       candidates.push({
         wave,
         module: key,
-        title: `${plan.id} wave ${wave}${key ? ` (${key})` : ''}: retire ${targets.map((t) => t.id).join(', ')}`,
+        title: `${plan.id} wave ${wave}${key ? (' (' + (key) + ')') : ''}: retire ${targets.map((t) => t.id).join(', ')}`,
         deprecationTargets: targets.map((t) => t.id),
         resources,
       })

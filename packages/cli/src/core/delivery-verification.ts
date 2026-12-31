@@ -78,7 +78,7 @@ export type EntityCompletionEvaluation = {
 
 /** Stable identity for a criterion: trimmed, lower-cased, whitespace-collapsed. Order never matters. */
 export function normalizeCriterion(text: string): string {
-  return text.trim().toLowerCase().replace(/\s+/g, ' ')
+  return text.trim().toLowerCase().replaceAll(/\s+/g, ' ')
 }
 
 const STATUSES: CriterionStatus[] = ['passed', 'failed', 'not-verified', 'manual-review-required']

@@ -72,8 +72,8 @@ export class InitiativeConflictError extends InitiativeWriteError {
 function slugify(s: string): string {
   return s
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-|-$/g, '')
     .slice(0, 50)
 }
 
@@ -338,7 +338,7 @@ export function replaceBodySection(body: string, heading: string, newContent: st
   }
   const before = lines.slice(0, start).join('\n').replace(/\s+$/, '')
   const after = lines.slice(end).join('\n').replace(/^\s+/, '')
-  return [before, before ? '' : null, block.trimEnd(), after ? '' : null, after].filter((x) => x !== null).join('\n').replace(/\n{3,}/g, '\n\n')
+  return [before, before ? '' : null, block.trimEnd(), after ? '' : null, after].filter((x) => x !== null).join('\n').replaceAll(/\n{3,}/g, '\n\n')
 }
 
 /**

@@ -11,14 +11,16 @@ export function runSavings(opts: SavingsOpts = {}): void {
   const dir = cwd()
   requireConfig(dir)
 
-  const scope = opts.scope === 'active' ? 'active' : opts.scope === 'all' ? 'all' : undefined
+  let scope: 'active' | 'all' | undefined
+  if (opts.scope === 'active') scope = 'active'
+  else if (opts.scope === 'all') scope = 'all'
   const report = buildSavingsReport(dir, { scope })
   const content = opts.json ? serializeSavingsJson(report) : renderSavingsMarkdown(report)
 
   if (opts.output) {
     intro('kaddo savings')
     writeFile(join(dir, opts.output), content)
-    log.success(`Wrote ${opts.output.replace(/\\/g, '/')}`)
+    log.success(`Wrote ${opts.output.replaceAll('\\', '/')}`)
     printCommandFooter('savings')
     outro('Savings report written.')
     return

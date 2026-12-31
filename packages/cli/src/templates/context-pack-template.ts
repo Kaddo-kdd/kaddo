@@ -27,8 +27,7 @@ function ctxProjectMetadataSection(pack: ContextPack): string[] {
     ].join('\n') + '\n',
   ]
   if (pack.poc) {
-    out.push('## Proof of Concept\n')
-    out.push([
+    out.push('## Proof of Concept\n', [
       `- Hypothesis: ${pack.poc.hypothesisDefined ? 'defined' : 'missing'}`,
       `- Success criteria: ${pack.poc.successCriteriaCount}`,
       `- Constraints: ${pack.poc.constraintsDefined ? 'defined' : 'missing'}`,
@@ -44,8 +43,7 @@ function ctxCurrentPhaseSection(pack: ContextPack): string[] {
   // 1a. Current phase + recommended next agent (VS-047) — state-aware, not just project.state.
   const out: string[] = ['## Current Phase\n', `Phase: ${pack.phase.phase}\n`]
   if (pack.phase.reasons.length > 0) {
-    out.push('Reason:\n')
-    out.push(pack.phase.reasons.map((r) => `- ${r}`).join('\n') + '\n')
+    out.push('Reason:\n', pack.phase.reasons.map((r) => `- ${r}`).join('\n') + '\n')
   }
   if (pack.phase.recommendedAgents.length > 0) {
     out.push(`Recommended next: ${pack.phase.recommendedAgents.join(', ')}\n`)
@@ -70,17 +68,15 @@ function ctxDeliveryStateSection(pack: ContextPack): string[] {
       `- In-progress Work Items: ${ds.in_progress_work_items}`,
       `- Ownership coverage: ${ds.ownership_coverage}`,
       `- Remaining Work Item candidates: ${ds.remaining_work_item_candidates}`,
-    ].join('\n') + '\n'
+    ].join('\n') + '\n', '## Next Step Recommendation\n'
   )
-  out.push('## Next Step Recommendation\n')
   const recLines = [`- ${rec.label}`, `  - id: ${rec.id}`, `  - reason: ${rec.reason}`]
   if (rec.agent) recLines.push(`  - agent: ${rec.agent}`)
   if (rec.skill) recLines.push(`  - skill: ${rec.skill}`)
   if (rec.command) recLines.push(`  - command: \`${rec.command}\``)
   out.push(recLines.join('\n') + '\n')
   if (rec.secondary && rec.secondary.length > 0) {
-    out.push('Also (secondary):\n')
-    out.push(rec.secondary.map((s) => `- ${s.label}`).join('\n') + '\n')
+    out.push('Also (secondary):\n', rec.secondary.map((s) => `- ${s.label}`).join('\n') + '\n')
   }
   return out
 }
@@ -128,8 +124,7 @@ function ctxTechnicalInventorySection(pack: ContextPack): string[] {
   }
   // 2b. Scan Signals (VS-081)
   if (pack.scanSignals && signalCount(pack.scanSignals) > 0) {
-    out.push('## Scan Signals\n')
-    out.push(renderSignalsCompact(pack.scanSignals))
+    out.push('## Scan Signals\n', renderSignalsCompact(pack.scanSignals))
   }
   return out
 }
@@ -138,8 +133,7 @@ function ctxRoadmapSection(pack: ContextPack): string[] {
   const { project, knowledge } = pack
   const out: string[] = []
   // 3. Current Knowledge
-  out.push('## Current Knowledge\n')
-  out.push((knowledge.summary || 'No project knowledge summary found yet.') + '\n')
+  out.push('## Current Knowledge\n', (knowledge.summary || 'No project knowledge summary found yet.') + '\n')
 
   // 4. Roadmap Status (VS-077.1) — a POC intentionally does not require a roadmap.
   if (project.mode !== 'poc') {
@@ -207,7 +201,9 @@ function ctxActiveWorkItemsSection(pack: ContextPack): string[] {
   if (knowledge.workItems.length > 0) {
     const lines = knowledge.workItems.map((wi) => {
       const level = wi.knowledgeLevel ? ` [${wi.knowledgeLevel}]` : ''
-      const status = wi.lifecycle ? ` (${wi.lifecycle})` : wi.status ? ` (${wi.status})` : ''
+      let status = ''
+      if (wi.lifecycle) status = ` (${wi.lifecycle})`
+      else if (wi.status) status = ` (${wi.status})`
       const domains = wi.domains.length > 0 ? ` · domains: ${wi.domains.join(', ')}` : ''
       const line = `- ${wi.id || wi.title} [${wi.type}]${level}${status} — ${wi.title}${domains}`
       const src = wi.source && wi.source.type !== 'unknown' ? `\n  - Source: ${renderSourceCompact(wi.source)}` : ''
@@ -221,8 +217,7 @@ function ctxActiveWorkItemsSection(pack: ContextPack): string[] {
   // 5b. Delivery Mix — active Work Items by type (VS-045)
   const mixEntries = Object.entries(pack.deliveryMix).sort((a, b) => b[1] - a[1])
   if (mixEntries.length > 0) {
-    out.push('## Delivery Mix\n')
-    out.push('Active Work Items by type:\n')
+    out.push('## Delivery Mix\n', 'Active Work Items by type:\n')
     const label = (t: string) => {
       const c = t.charAt(0).toUpperCase() + t.slice(1)
       return c.endsWith('s') ? c : `${c}s`
@@ -248,8 +243,7 @@ function ctxArtifactsAndModulesSection(pack: ContextPack): string[] {
 
   // 6b. Mapped Modules (multirepo)
   if (pack.mappedModules.length > 0) {
-    out.push('## Mapped Modules\n')
-    out.push('This project has mapped modules registered in `.kaddo/modules.yml`.\n')
+    out.push('## Mapped Modules\n', 'This project has mapped modules registered in `.kaddo/modules.yml`.\n')
     const header = '| Module | Type | Repo path | Owner | Capabilities | Artifacts |'
     const sep = '|---|---|---|---|---|---|'
     const rows = pack.mappedModules.map((m) => {
@@ -257,11 +251,8 @@ function ctxArtifactsAndModulesSection(pack: ContextPack): string[] {
       const arts = presentArtifacts(m.artifacts)
       return `| ${m.id} | ${m.type ?? '—'} | ${m.repoPath || '—'} | ${m.owner ?? '—'} | ${caps} | ${arts.length > 0 ? arts.join(', ') : 'none'} |`
     })
-    out.push([header, sep, ...rows].join('\n') + '\n')
-    out.push(
-      'Note: Kaddo does not scan secondary repositories during `context`. Mapped modules ' +
-        'come from `.kaddo/modules.yml` and module artifacts only.\n'
-    )
+    out.push([header, sep, ...rows].join('\n') + '\n', 'Note: Kaddo does not scan secondary repositories during `context`. Mapped modules ' +
+        'come from `.kaddo/modules.yml` and module artifacts only.\n')
     // VS-091: module configuration status warnings.
     const statuses = pack.moduleStatuses ?? {}
     const warnings = Object.entries(statuses).filter(([, s]) => s.warning)
@@ -277,11 +268,9 @@ function ctxArtifactsAndModulesSection(pack: ContextPack): string[] {
   const affectedCtx = pack.affectedModuleContexts ?? {}
   const affectedIds = Object.keys(affectedCtx)
   if (affectedIds.length > 0) {
-    out.push('## Affected Module Contexts\n')
-    out.push('The following module contexts are included because active Work Items reference them via `affected_modules`.\n')
+    out.push('## Affected Module Contexts\n', 'The following module contexts are included because active Work Items reference them via `affected_modules`.\n')
     for (const id of affectedIds) {
-      out.push(`### Module: ${id}\n`)
-      out.push(affectedCtx[id] + '\n')
+      out.push(`### Module: ${id}\n`, affectedCtx[id] + '\n')
     }
   }
   return out
@@ -291,10 +280,7 @@ function ctxExternalAndGraphSection(pack: ContextPack): string[] {
   const out: string[] = []
   // 6c. External Knowledge — imported Knowledge Capsules (VS-054).
   if (pack.external.length > 0) {
-    out.push('## External Knowledge\n')
-    out.push(
-      'Imported Knowledge Capsules — minimal context about external systems (not their source).\n'
-    )
+    out.push('## External Knowledge\n', 'Imported Knowledge Capsules — minimal context about external systems (not their source).\n')
     for (const cap of pack.external) {
       const lines = [`### ${cap.system}`, '']
       if (cap.purpose) lines.push(`- Purpose: ${cap.purpose}`)
@@ -308,9 +294,7 @@ function ctxExternalAndGraphSection(pack: ContextPack): string[] {
 
   // 6d. Knowledge Graph — a summary only (the full graph lives in .kaddo/graph.json/.mmd). VS-055.
   if (pack.graph) {
-    out.push('## Knowledge Graph\n')
-    out.push(
-      [
+    out.push('## Knowledge Graph\n', [
         '- Available: yes',
         `- Scope: ${pack.graph.scope}`,
         `- Nodes: ${pack.graph.nodes}`,
@@ -318,22 +302,17 @@ function ctxExternalAndGraphSection(pack: ContextPack): string[] {
         ...(pack.graphHints ? [`- Quality: ${pack.graphHints.quality}`] : []),
         `- Active Work Items connected to code: ${pack.graph.activeWorkItemsConnectedToCode}`,
         ...(pack.graph.scopeReason ? [`- Reason: ${pack.graph.scopeReason}`] : []),
-      ].join('\n') + '\n'
-    )
-    out.push('Full graph: `.kaddo/graph.json` / `.kaddo/graph.mmd` (run `kaddo graph export` to refresh).\n')
+      ].join('\n') + '\n', 'Full graph: `.kaddo/graph.json` / `.kaddo/graph.mmd` (run `kaddo graph export` to refresh).\n')
   }
 
   // 6e. Graph Hints — relationship-quality summary (VS-056). Short by design: a few messages
   // only, not the whole graph-hints.md file.
   if (pack.graphHints && pack.graphHints.totalHints > 0) {
-    out.push('## Graph Hints\n')
-    out.push(
-      [
+    out.push('## Graph Hints\n', [
         `Graph relationship quality: ${pack.graphHints.quality}`,
         `Active hints: ${pack.graphHints.activeWorkItemHints}`,
         'Suggested agent: graph-agent',
-      ].join('\n') + '\n'
-    )
+      ].join('\n') + '\n')
     const shown = pack.graphHints.messages.slice(0, 3)
     out.push(shown.map((m) => `- ${m}`).join('\n') + '\n')
     if (pack.graphHints.totalHints > shown.length) {
@@ -343,10 +322,7 @@ function ctxExternalAndGraphSection(pack: ContextPack): string[] {
 
   // 6f. Skills — reusable capabilities (VS-059). Summary only: list ids, not full content.
   if (pack.skills.length > 0) {
-    out.push('## Skills\n')
-    out.push('Available reusable skills (agents apply these; content is not inlined):\n')
-    out.push(pack.skills.map((s) => `- ${s}`).join('\n') + '\n')
-    out.push('Read full skill definitions in `knowledge/skills/` or via the Kaddo MCP server (`kaddo://skills`).\n')
+    out.push('## Skills\n', 'Available reusable skills (agents apply these; content is not inlined):\n', pack.skills.map((s) => `- ${s}`).join('\n') + '\n', 'Read full skill definitions in `knowledge/skills/` or via the Kaddo MCP server (`kaddo://skills`).\n')
   }
   return out
 }
@@ -391,15 +367,11 @@ function ctxAgentHandoffSection(pack: ContextPack): string[] {
   const isBootstrapIncomplete = rec.id === 'bootstrap'
   const out: string[] = ['## Recommended Agent Handoff\n']
   if (pack.isModuleRepo && handoff.recommendedAgents.length === 0) {
-    out.push('No local agent action is required.\n')
-    out.push('This module is ready for core orchestration.\n')
-    out.push('Business, Product, Delivery, Agents and Skills are managed by the core repository.\n')
+    out.push('No local agent action is required.\n', 'This module is ready for core orchestration.\n', 'Business, Product, Delivery, Agents and Skills are managed by the core repository.\n')
   } else if (isBootstrapIncomplete) {
-    out.push('No agent handoff yet.\n')
-    out.push('Run `kaddo bootstrap` first to create the baseline files.\n')
+    out.push('No agent handoff yet.\n', 'Run `kaddo bootstrap` first to create the baseline files.\n')
   } else if (rec.agent && rec.agentInstalled === false) {
-    out.push(`Recommended agent: ${rec.agent.replace(/\.md$/, '')}\n`)
-    out.push('**Agent is not installed.**\n')
+    out.push(`Recommended agent: ${rec.agent.replace(/\.md$/, '')}\n`, '**Agent is not installed.**\n')
     if (rec.installCommand) {
       out.push(`Run \`${rec.installCommand}\` to install it.\n`)
     }
@@ -411,14 +383,12 @@ function ctxAgentHandoffSection(pack: ContextPack): string[] {
     }
     out.push(handoff.recommendedAgents.map((a, i) => `${i + 1}. ${a}`).join('\n') + '\n')
     if (handoff.nextSteps.length > 0) {
-      out.push('Next step:\n')
-      out.push(handoff.nextSteps.map((s) => `- ${s}`).join('\n') + '\n')
+      out.push('Next step:\n', handoff.nextSteps.map((s) => `- ${s}`).join('\n') + '\n')
     }
   }
 
   // 9. Instructions for the LLM — phase-specific (VS-052).
-  out.push('## Instructions for the LLM\n')
-  out.push(handoff.instructions.map((i) => `- ${i}`).join('\n') + '\n')
+  out.push('## Instructions for the LLM\n', handoff.instructions.map((i) => `- ${i}`).join('\n') + '\n')
   return out
 }
 

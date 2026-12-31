@@ -17,7 +17,7 @@ export function runDrift(opts: DriftOpts = {}): void {
   if (opts.output) {
     intro('kaddo drift')
     writeFile(join(dir, opts.output), content)
-    log.success(`Wrote ${opts.output.replace(/\\/g, '/')}`)
+    log.success(`Wrote ${opts.output.replaceAll('\\', '/')}`)
     printCommandFooter('drift')
     outro('Drift report written.')
     return

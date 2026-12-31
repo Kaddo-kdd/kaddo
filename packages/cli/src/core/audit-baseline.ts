@@ -88,8 +88,10 @@ export function baselineUnknowns(input: {
   const out: BaselineUnknown[] = []
 
   // For `new`, absences are expected: everything is an aspirational `unknown`, never a `risk`.
-  const riskWhen = (legacyOrPreAi: boolean): 'unknown' | 'risk' =>
-    state === 'new' ? 'unknown' : legacyOrPreAi ? 'risk' : 'unknown'
+  const riskWhen = (legacyOrPreAi: boolean): 'unknown' | 'risk' => {
+    if (state === 'new') return 'unknown'
+    return legacyOrPreAi ? 'risk' : 'unknown'
+  }
 
   const hasDecisions = has(knowledge, (k) => k.type === 'adr' || k.type === 'decision' || k.path.includes('tech/decisions'))
   const hasCapabilities = has(knowledge, (k) => k.type === 'capability' || k.path.includes('product/capabilities'))

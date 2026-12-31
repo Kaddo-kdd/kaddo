@@ -138,7 +138,7 @@ export function discoverModules(dir: string): DiscoveredModule[] {
       if (!isDir(candidateAbs)) continue
       if (candidateAbs === coreAbsPath) continue
 
-      const relPath = path.relative(dir, candidateAbs).replace(/\\/g, '/')
+      const relPath = path.relative(dir, candidateAbs).replaceAll('\\', '/')
       const repoConfig = readRepoConfig(candidateAbs)
 
       if (!repoConfig) {
@@ -302,14 +302,9 @@ function updateModulesMd(dir: string, yml: ModulesYml): void {
     lines.push('_No modules mapped yet. Run `kaddo modules discover` to find sibling modules._')
   } else {
     for (const m of yml.modules) {
-      lines.push(`## ${m.id}`)
-      lines.push('')
-      lines.push(`- Repository: \`${m.path}\``)
-      lines.push(`- Status: ${m.status}`)
-      lines.push(`- Parent system: ${m.parent_system}`)
+      lines.push(`## ${m.id}`, '', `- Repository: \`${m.path}\``, `- Status: ${m.status}`, `- Parent system: ${m.parent_system}`)
       const ctxPaths = m.context ?? {}
-      lines.push(`- Module context: ${ctxPaths.module ? 'available' : 'missing'}`)
-      lines.push('')
+      lines.push(`- Module context: ${ctxPaths.module ? 'available' : 'missing'}`, '')
     }
   }
 
@@ -415,12 +410,11 @@ export async function runModulesDiscover(opts: { apply?: boolean } = {}): Promis
   console.log('')
 
   for (const d of discovered) {
-    const icon =
-      d.status === 'configured' ? '✓' :
-      d.status === 'not_configured' ? '○' :
-      d.status === 'foreign_system' ? '!' :
-      d.status === 'duplicate' ? '!' :
-      '✗'
+    let icon = '✗'
+    if (d.status === 'configured') icon = '✓'
+    else if (d.status === 'not_configured') icon = '○'
+    else if (d.status === 'foreign_system') icon = '!'
+    else if (d.status === 'duplicate') icon = '!'
     console.log(`${icon} ${d.id}`)
     console.log(`  ${d.path}`)
     console.log(`  status: ${d.status}`)

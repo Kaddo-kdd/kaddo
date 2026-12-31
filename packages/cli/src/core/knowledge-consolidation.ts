@@ -109,7 +109,7 @@ export type ConsolidationOptions = {
 // ---------------------------------------------------------------------------
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 function relFromDir(dir: string, filePath: string): string {
@@ -144,9 +144,9 @@ const MIN_SHARED_RUN = 6 // ≈ an 11+ word passage repeated verbatim
 /** Remove fenced code, inline code and URLs so they never contribute words or trigger NL rules. */
 function stripNoise(text: string): string {
   return text
-    .replace(/```[\s\S]*?```/g, ' ') // fenced code blocks
-    .replace(/`[^`]*`/g, ' ') // inline code spans / identifiers
-    .replace(/https?:\/\/\S+|www\.\S+/gi, ' ') // URLs
+    .replaceAll(/```[\s\S]*?```/g, ' ') // fenced code blocks
+    .replaceAll(/`[^`]*`/g, ' ') // inline code spans / identifiers
+    .replaceAll(/https?:\/\/\S+|www\.\S+/gi, ' ') // URLs
 }
 
 /**
@@ -254,7 +254,7 @@ const EXPERIMENT_RE = /(experiment\w*|experiment[oa]\w*|prototyp\w*|prototip\w*|
 /** Split a block of prose into sentences (keeps it simple and deterministic). */
 function splitSentences(text: string): string[] {
   return text
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .split(/(?<=[.!?;])\s+/)
     .map((s) => s.trim())
     .filter(Boolean)
@@ -613,58 +613,24 @@ const CATEGORY_LABELS: Record<ConsolidationCategory, string> = {
 
 export function renderConsolidationMarkdown(plan: ConsolidationPlan): string {
   const lines: string[] = []
-  lines.push('# Knowledge Consolidation Plan')
-  lines.push('')
-  lines.push('> Derived, review-only projection. No canonical knowledge was modified by this analysis.')
-  lines.push('')
-  lines.push(`- Generated at: ${plan.generated_at}`)
-  lines.push(`- Scope: ${plan.scope}`)
-  lines.push(`- Project: state=${plan.project_context.state}, mode=${plan.project_context.mode}, structure=${plan.project_context.repository_structure}`)
-  lines.push('')
-  lines.push('## Coverage')
-  lines.push('')
-  lines.push(`- Layers evaluated: ${plan.coverage.layers_evaluated.join(', ') || '—'}`)
-  lines.push(`- Artifacts evaluated: ${plan.coverage.artifacts_evaluated}`)
-  lines.push(`- Work Items evaluated: ${plan.coverage.work_items_evaluated}`)
+  lines.push('# Knowledge Consolidation Plan', '', '> Derived, review-only projection. No canonical knowledge was modified by this analysis.', '', `- Generated at: ${plan.generated_at}`, `- Scope: ${plan.scope}`, `- Project: state=${plan.project_context.state}, mode=${plan.project_context.mode}, structure=${plan.project_context.repository_structure}`, '', '## Coverage', '', `- Layers evaluated: ${plan.coverage.layers_evaluated.join(', ') || '—'}`, `- Artifacts evaluated: ${plan.coverage.artifacts_evaluated}`, `- Work Items evaluated: ${plan.coverage.work_items_evaluated}`)
   if (plan.coverage.excluded_sources.length > 0) {
     lines.push(`- Excluded from this scope: ${plan.coverage.excluded_sources.length} artifact(s)`)
   }
-  lines.push('')
-  lines.push('## Findings')
-  lines.push('')
+  lines.push('', '## Findings', '')
   if (plan.summary.total === 0) {
-    lines.push('No consolidation opportunities were detected by the available deterministic analyses within this scope.')
-    lines.push('')
-    lines.push('This is not a claim that the knowledge is perfect — only that no opportunity was found with the current signals.')
-    lines.push('')
+    lines.push('No consolidation opportunities were detected by the available deterministic analyses within this scope.', '', 'This is not a claim that the knowledge is perfect — only that no opportunity was found with the current signals.', '')
     return lines.join('\n') + '\n'
   }
   for (const cat of CONSOLIDATION_CATEGORIES) {
     const n = plan.summary.by_category[cat]
     if (n > 0) lines.push(`- ${n} × ${CATEGORY_LABELS[cat]}`)
   }
-  lines.push('')
-  lines.push(`${plan.summary.requires_semantic_review} finding(s) require semantic (agent/human) review before acting.`)
-  lines.push('')
-  lines.push('## Opportunities')
-  lines.push('')
+  lines.push('', `${plan.summary.requires_semantic_review} finding(s) require semantic (agent/human) review before acting.`, '', '## Opportunities', '')
   for (const o of plan.opportunities) {
-    lines.push(`### ${o.title}`)
-    lines.push('')
-    lines.push(`- Id: \`${o.id}\``)
-    lines.push(`- Category: ${o.category}`)
-    lines.push(`- Classification: **${o.classification}**${o.requires_semantic_review ? ' (requires semantic review)' : ''}`)
-    lines.push(`- Confidence: ${o.confidence}`)
-    lines.push(`- Source: ${o.source_artifacts.join(', ') || '—'}`)
-    lines.push(
-      `- Suggested target: ${o.target_artifacts.length > 0 ? o.target_artifacts.join(', ') : '(unresolved — to be determined in semantic review)'}`
-    )
-    lines.push(`- Evidence:`)
+    lines.push(`### ${o.title}`, '', `- Id: \`${o.id}\``, `- Category: ${o.category}`, `- Classification: **${o.classification}**${o.requires_semantic_review ? ' (requires semantic review)' : ''}`, `- Confidence: ${o.confidence}`, `- Source: ${o.source_artifacts.join(', ') || '—'}`, `- Suggested target: ${o.target_artifacts.length > 0 ? o.target_artifacts.join(', ') : '(unresolved — to be determined in semantic review)'}`, `- Evidence:`)
     for (const e of o.evidence) lines.push(`  - ${e}`)
-    lines.push(`- Rationale: ${o.rationale}`)
-    lines.push(`- Possible impact: ${o.possible_impact}`)
-    lines.push(`- Suggested action: ${o.suggested_action}`)
-    lines.push('')
+    lines.push(`- Rationale: ${o.rationale}`, `- Possible impact: ${o.possible_impact}`, `- Suggested action: ${o.suggested_action}`, '')
   }
   return lines.join('\n') + '\n'
 }

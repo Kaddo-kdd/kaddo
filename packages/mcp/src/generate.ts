@@ -57,7 +57,7 @@ function requireKnowledge(root: string): void {
 }
 
 function slug(s: string): string {
-  return s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'project'
+  return s.trim().toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-+|-+$/g, '') || 'project'
 }
 
 /** kaddo_generate_context — regenerate the context pack. */
@@ -198,7 +198,7 @@ export function generateImpactReport(
   writeDerived(root, out, content) // allowlist enforces .kaddo/reports/
   return {
     status: 'ok',
-    files_written: [out.replace(/\\/g, '/')],
+    files_written: [out.replaceAll('\\', '/')],
     summary: `Impact report generated (${format}, ${report.scope} scope).`,
     warnings: report.score === null ? ['Impact score not available — add Work Items to compute it.'] : [],
     next_suggested_resources: ['kaddo://impact-report'],
@@ -219,7 +219,7 @@ export function generateSavingsReport(
   writeDerived(root, out, content) // allowlist enforces .kaddo/reports/
   return {
     status: 'ok',
-    files_written: [out.replace(/\\/g, '/')],
+    files_written: [out.replaceAll('\\', '/')],
     summary: `Savings report generated (${format}, ${report.scope} scope, ~${report.total.estimated_hours_saved}h).`,
     warnings: report.assumptions_source === 'default' ? ['Using default assumptions — run `kaddo savings init` to calibrate.'] : [],
     next_suggested_resources: ['kaddo://savings-report'],
@@ -239,7 +239,7 @@ export function generateDriftReport(
   writeDerived(root, out, content) // allowlist enforces .kaddo/reports/
   return {
     status: 'ok',
-    files_written: [out.replace(/\\/g, '/')],
+    files_written: [out.replaceAll('\\', '/')],
     summary: report.guard_history.available
       ? `Drift report generated (${report.drift_warnings.open} open, ${report.drift_warnings.resolved} resolved).`
       : 'Drift report generated (no guard history yet — run `kaddo guard --record`).',
@@ -261,7 +261,7 @@ export function generateQuestionsReport(
   writeDerived(root, out, content) // allowlist enforces .kaddo/reports/
   return {
     status: 'ok',
-    files_written: [out.replace(/\\/g, '/')],
+    files_written: [out.replaceAll('\\', '/')],
     summary: `Open questions report generated (readiness: ${report.summary.roadmap_readiness}, ${report.summary.blocking} blocking).`,
     warnings: report.summary.blocking > 0 ? [`${report.summary.blocking} blocking question(s) before the roadmap.`] : [],
     next_suggested_resources: ['kaddo://open-questions', 'kaddo://roadmap-readiness'],

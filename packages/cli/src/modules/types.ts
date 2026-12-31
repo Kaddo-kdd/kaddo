@@ -36,5 +36,5 @@ export type ModuleDefinition = Omit<KaddoModule, 'configKey'> & { configKey?: st
  * Removes the repeated configKey line from every module file.
  */
 export function defineModule(def: ModuleDefinition): KaddoModule {
-  return { ...def, configKey: def.configKey ?? `module_${def.name.replace(/-/g, '_')}` }
+  return { ...def, configKey: def.configKey ?? `module_${def.name.replaceAll('-', '_')}` }
 }

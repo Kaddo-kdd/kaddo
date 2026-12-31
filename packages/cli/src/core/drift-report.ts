@@ -95,9 +95,28 @@ export function buildDriftReport(dir: string, now: Date = new Date()): DriftRepo
     actions.push('Start recording Guard runs at relevant delivery checkpoints with `kaddo guard --record`; one run creates an observation, while multiple comparable runs are needed for a historical trend.')
   } else {
     if (h.open > 0) actions.push('Review open drift warnings and update related Work Items or ownership.')
-    actions.push('Run `kaddo guard --record` before important commits.')
-    actions.push('Use this report to calibrate estimated drift-prevention savings.')
+    actions.push('Run `kaddo guard --record` before important commits.', 'Use this report to calibrate estimated drift-prevention savings.')
   }
+
+  let depClassification: EvidenceItem['classification'] = 'observed'
+  if (plans.length === 0) depClassification = 'not_applicable'
+  else if (plansWithTargets.length === 0) depClassification = 'unknown'
+  else if (deprecationFindings.length === 0) depClassification = 'derived'
+  let depReason = `${deprecationFindings.length} deterministic deprecation consistency finding(s) were detected.`
+  if (plans.length === 0) depReason = 'No deprecation plans exist in this project.'
+  else if (plansWithTargets.length === 0) depReason = `${plansWithoutTargets.length} plan(s) have no targets, so target consistency was not evaluated.`
+  else if (deprecationFindings.length === 0)
+    depReason = `${plansWithTargets.length} plan(s) with targets passed deterministic target consistency checks; ${plansWithoutTargets.length} plan(s) remain unevaluated because they have no targets.`
+  let topoClassification: EvidenceItem['classification'] = 'observed'
+  if (topology === null) topoClassification = 'unknown'
+  else if (topologyHints === 0) topoClassification = 'derived'
+  let topoReason = `The in-memory topology has ${topologyHints} open deterministic hint(s).`
+  if (topology === null) topoReason = 'No project configuration is available to construct the topology.'
+  else if (topologyHints === 0) topoReason = `The in-memory topology has ${topology.nodes.length} node(s) and no open deterministic hints.`
+  let depTargetChecks: 'not_applicable' | 'not_evaluated' | 'passed' | 'findings_detected' = 'findings_detected'
+  if (plans.length === 0) depTargetChecks = 'not_applicable'
+  else if (plansWithTargets.length === 0) depTargetChecks = 'not_evaluated'
+  else if (deprecationFindings.length === 0) depTargetChecks = 'passed'
 
   return {
     generated_at: now.toISOString(),
@@ -106,12 +125,12 @@ export function buildDriftReport(dir: string, now: Date = new Date()): DriftRepo
     consistency_evidence: [
       { id: 'guard-current-consistency', label: 'Current Guard consistency', classification: h.available ? 'observed' : 'unknown', reason: h.available ? `${h.total_runs} recorded Guard run(s) provide deterministic consistency evidence.` : 'No recorded Guard history is available.' },
       { id: 'lifecycle-consistency', label: 'Lifecycle evidence consistency', classification: verificationEvidence.length > 0 ? 'observed' : 'unknown', reason: verificationEvidence.length > 0 ? `${verificationEvidence.length} Work Item(s) persist an implementation validation status.` : 'No persisted Work Item validation status is available.' },
-      { id: 'deprecation-consistency', label: 'Deprecation consistency', classification: plans.length === 0 ? 'not_applicable' : plansWithTargets.length === 0 ? 'unknown' : deprecationFindings.length === 0 ? 'derived' : 'observed', reason: plans.length === 0 ? 'No deprecation plans exist in this project.' : plansWithTargets.length === 0 ? `${plansWithoutTargets.length} plan(s) have no targets, so target consistency was not evaluated.` : deprecationFindings.length === 0 ? `${plansWithTargets.length} plan(s) with targets passed deterministic target consistency checks; ${plansWithoutTargets.length} plan(s) remain unevaluated because they have no targets.` : `${deprecationFindings.length} deterministic deprecation consistency finding(s) were detected.` },
-      { id: 'topology-consistency', label: 'Knowledge topology consistency', classification: topology === null ? 'unknown' : topologyHints === 0 ? 'derived' : 'observed', reason: topology === null ? 'No project configuration is available to construct the topology.' : topologyHints === 0 ? `The in-memory topology has ${topology.nodes.length} node(s) and no open deterministic hints.` : `The in-memory topology has ${topologyHints} open deterministic hint(s).` },
+      { id: 'deprecation-consistency', label: 'Deprecation consistency', classification: depClassification, reason: depReason },
+      { id: 'topology-consistency', label: 'Knowledge topology consistency', classification: topoClassification, reason: topoReason },
     ],
     current_consistency_findings: currentConsistencyFindings,
     structural_consistency: {
-      deprecation_target_checks: plans.length === 0 ? 'not_applicable' : plansWithTargets.length === 0 ? 'not_evaluated' : deprecationFindings.length === 0 ? 'passed' : 'findings_detected',
+      deprecation_target_checks: depTargetChecks,
       plans_discovered: plans.length,
       plans_without_targets: plansWithoutTargets.length,
       plans_with_targets_evaluated: plansWithTargets.length,
@@ -139,13 +158,7 @@ export function buildDriftReport(dir: string, now: Date = new Date()): DriftRepo
 
 export function renderDriftMarkdown(r: DriftReport): string {
   const L: string[] = []
-  L.push('# Kaddo Drift Trend Report', '')
-  L.push(`Generated at: ${r.generated_at}`)
-  L.push(`Project: ${r.project}`)
-  L.push(`Project context: state=${r.project_context.state}; mode=${r.project_context.mode}; repositories=${r.project_context.repository_structure}`)
-  L.push('')
-
-  L.push('## Consistency Evidence', '')
+  L.push('# Kaddo Drift Trend Report', '', `Generated at: ${r.generated_at}`, `Project: ${r.project}`, `Project context: state=${r.project_context.state}; mode=${r.project_context.mode}; repositories=${r.project_context.repository_structure}`, '', '## Consistency Evidence', '')
   for (const item of r.consistency_evidence) L.push(`- ${item.label}: ${item.classification} — ${item.reason}`)
   L.push('')
 
@@ -161,101 +174,50 @@ export function renderDriftMarkdown(r: DriftReport): string {
     const unavailable = group.classification === 'historical_drift' && !r.guard_history.available
     L.push(`- ${group.title}: ${unavailable ? 'not available — no recorded Guard runs' : count}`)
   }
-  L.push('')
-
-  L.push('## Current Consistency Findings', '')
+  L.push('', '## Current Consistency Findings', '')
   if (r.current_consistency_findings.length === 0) L.push('No findings detected by the executed consistency checks.', '')
-  const cell = (value: string) => value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
+  const cell = (value: string) => value.replaceAll('|', '\\|').replaceAll(/\r?\n/g, ' ')
   for (const group of findingGroups) {
     const findings = r.current_consistency_findings.filter((finding) => finding.classification === group.classification)
     if (findings.length === 0) continue
-    L.push(`### ${group.title}`, '')
-    L.push('| Classification | Priority | Status | Source | Affected | Finding | Suggested action |')
-    L.push('|---|---|---|---|---|---|---|')
+    L.push(`### ${group.title}`, '', '| Classification | Priority | Status | Source | Affected | Finding | Suggested action |', '|---|---|---|---|---|---|---|')
     for (const finding of findings) {
       L.push(`| ${finding.classification} | ${finding.priority} | ${finding.resolution_status} | ${cell(finding.source)} | ${cell(finding.affected_artifacts.join(', ') || 'not available')} | ${cell(finding.explanation)} Evidence: ${cell(finding.evidence)} | ${cell(finding.suggested_action)} |`)
     }
     L.push('')
   }
 
-  L.push('## Structural Consistency Boundaries', '')
-  L.push(`- Deprecation target checks: ${r.structural_consistency.deprecation_target_checks}`)
-  L.push(`- Plans discovered: ${r.structural_consistency.plans_discovered}`)
-  L.push(`- Plans without targets: ${r.structural_consistency.plans_without_targets}`)
-  L.push(`- Plans with targets evaluated: ${r.structural_consistency.plans_with_targets_evaluated}`)
-  L.push(`- Structural findings: ${r.structural_consistency.structural_findings}`)
-  L.push(`- Plans without structural findings: ${r.structural_consistency.plans_without_structural_findings}`)
+  L.push('## Structural Consistency Boundaries', '', `- Deprecation target checks: ${r.structural_consistency.deprecation_target_checks}`, `- Plans discovered: ${r.structural_consistency.plans_discovered}`, `- Plans without targets: ${r.structural_consistency.plans_without_targets}`, `- Plans with targets evaluated: ${r.structural_consistency.plans_with_targets_evaluated}`, `- Structural findings: ${r.structural_consistency.structural_findings}`, `- Plans without structural findings: ${r.structural_consistency.plans_without_structural_findings}`)
   if (r.structural_consistency.plans_without_targets > 0) L.push('- Target consistency for plans without targets: not evaluated — no targets defined.')
-  L.push(`- Note: ${r.structural_consistency.note}`)
-  L.push('')
+  L.push(`- Note: ${r.structural_consistency.note}`, '')
 
   if (!r.guard_history.available) {
-    L.push('## Guard History', '')
-    L.push('No guard history recorded yet.')
-    L.push('')
-    L.push('## Historical Drift Trend', '')
-    L.push('Not available — no recorded Guard runs.')
-    L.push('')
-    L.push('Run `kaddo guard --record` to start recording drift evidence.')
-    L.push('')
-    L.push('## Suggested Actions', '')
+    L.push('## Guard History', '', 'No guard history recorded yet.', '', '## Historical Drift Trend', '', 'Not available — no recorded Guard runs.', '', 'Run `kaddo guard --record` to start recording drift evidence.', '', '## Suggested Actions', '')
     r.suggested_actions.forEach((a, i) => L.push(`${i + 1}. ${a}`))
     L.push('')
     return L.join('\n')
   }
 
   const w = r.drift_warnings
-  L.push('## Executive Summary', '')
-  L.push(`- Guard runs recorded: ${r.guard_history.total_runs}`)
-  L.push(`- Drift warnings detected: ${w.detected}`)
-  L.push(`- Open warnings: ${w.open}`)
-  L.push(`- Resolved warnings: ${w.resolved}`)
-  L.push(`- Resolution rate: ${w.resolution_rate}%`)
+  L.push('## Executive Summary', '', `- Guard runs recorded: ${r.guard_history.total_runs}`, `- Drift warnings detected: ${w.detected}`, `- Open warnings: ${w.open}`, `- Resolved warnings: ${w.resolved}`, `- Resolution rate: ${w.resolution_rate}%`)
   if (r.hotspots.length > 0) L.push(`- Most affected area: ${r.hotspots[0].path}`)
-  L.push('')
-
-  L.push('## Guard History', '')
-  L.push(`- First run: ${r.guard_history.first_run}`)
-  L.push(`- Last run: ${r.guard_history.last_run}`)
-  L.push(`- Runs with warnings: ${r.guard_history.runs_with_warnings}/${r.guard_history.total_runs}`)
-  L.push(`- Runs clean: ${r.guard_history.runs_clean}/${r.guard_history.total_runs}`)
-  L.push('')
-
-  L.push('## Drift Warnings', '')
+  L.push('', '## Guard History', '', `- First run: ${r.guard_history.first_run}`, `- Last run: ${r.guard_history.last_run}`, `- Runs with warnings: ${r.guard_history.runs_with_warnings}/${r.guard_history.total_runs}`, `- Runs clean: ${r.guard_history.runs_clean}/${r.guard_history.total_runs}`, '', '## Drift Warnings', '')
   const open = r.threads.filter((t) => t.status === 'open')
   const resolved = r.threads.filter((t) => t.status === 'resolved')
   L.push('### Open', '')
   if (open.length === 0) L.push('_None._', '')
   for (const t of open) {
-    L.push(`- ${t.code_path}`)
-    L.push(`  - Related artifacts: ${t.related_artifacts.join(', ') || '—'}`)
-    L.push(`  - First detected: ${t.first_detected}`)
-    L.push(`  - Last seen: ${t.last_seen}`)
-    L.push('  - Status: open')
+    L.push(`- ${t.code_path}`, `  - Related artifacts: ${t.related_artifacts.join(', ') || '—'}`, `  - First detected: ${t.first_detected}`, `  - Last seen: ${t.last_seen}`, '  - Status: open')
   }
-  L.push('')
-  L.push('### Resolved', '')
+  L.push('', '### Resolved', '')
   if (resolved.length === 0) L.push('_None._', '')
   for (const t of resolved) {
-    L.push(`- ${t.code_path}`)
-    L.push(`  - Related artifacts: ${t.related_artifacts.join(', ') || '—'}`)
-    L.push(`  - First detected: ${t.first_detected}`)
-    L.push(`  - Resolved at: ${t.resolved_at}`)
-    L.push('  - Status: resolved')
+    L.push(`- ${t.code_path}`, `  - Related artifacts: ${t.related_artifacts.join(', ') || '—'}`, `  - First detected: ${t.first_detected}`, `  - Resolved at: ${t.resolved_at}`, '  - Status: resolved')
   }
-  L.push('')
-
-  L.push('## Hotspots', '')
+  L.push('', '## Hotspots', '')
   if (r.hotspots.length === 0) L.push('_None._')
   for (const h of r.hotspots) L.push(`- ${h.path}: ${h.warnings} warning(s)`)
-  L.push('')
-
-  L.push('## Trend', '')
-  L.push(`- Recent direction: ${r.trend.direction}`)
-  L.push(`- Reason: ${r.trend.reason}`)
-  L.push('')
-
-  L.push('## Suggested Actions', '')
+  L.push('', '## Trend', '', `- Recent direction: ${r.trend.direction}`, `- Reason: ${r.trend.reason}`, '', '## Suggested Actions', '')
   r.suggested_actions.forEach((a, i) => L.push(`${i + 1}. ${a}`))
   L.push('')
 

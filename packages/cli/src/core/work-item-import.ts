@@ -138,11 +138,9 @@ function extractTitle(fields: Record<string, unknown>, body: string): string {
 }
 
 function extractType(fields: Record<string, unknown>): string | undefined {
-  const raw = (typeof fields.work_type === 'string' && fields.work_type.trim())
-    ? fields.work_type.trim()
-    : (typeof fields.type === 'string' && fields.type.trim() && fields.type !== 'work-item')
-      ? fields.type.trim()
-      : undefined
+  let raw: string | undefined
+  if (typeof fields.work_type === 'string' && fields.work_type.trim()) raw = fields.work_type.trim()
+  else if (typeof fields.type === 'string' && fields.type.trim() && fields.type !== 'work-item') raw = fields.type.trim()
   if (!raw) return undefined
   return normalizeType(raw) ?? undefined
 }
@@ -194,7 +192,7 @@ function deriveShortSummary(parsed: ParsedContent): string {
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .find((p) => p && !/^#{1,6}\s/.test(p) && !/^>/.test(p) && p !== parsed.title)
-  const base = paragraph ? paragraph.replace(/\s+/g, ' ') : parsed.title
+  const base = paragraph ? paragraph.replaceAll(/\s+/g, ' ') : parsed.title
   return base.length > 280 ? `${base.slice(0, 277).trimEnd()}…` : base
 }
 

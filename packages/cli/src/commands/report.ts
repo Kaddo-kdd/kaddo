@@ -12,7 +12,9 @@ export function runReportImpact(opts: ReportOpts = {}): void {
   requireConfig(dir)
 
   // Impact reports default to `all` (accumulated knowledge impact); `--scope active` is explicit.
-  const scope = opts.scope === 'active' ? 'active' : opts.scope === 'all' ? 'all' : undefined
+  let scope: 'active' | 'all' | undefined
+  if (opts.scope === 'active') scope = 'active'
+  else if (opts.scope === 'all') scope = 'all'
   const report = buildImpactReport(dir, { scope })
   const content = opts.json ? serializeImpactJson(report) : renderImpactMarkdown(report, { details: opts.details })
 
@@ -21,7 +23,7 @@ export function runReportImpact(opts: ReportOpts = {}): void {
     intro('kaddo report impact')
     const rel = opts.output
     writeFile(join(dir, rel), content)
-    log.success(`Wrote ${rel.replace(/\\/g, '/')}`)
+    log.success(`Wrote ${rel.replaceAll('\\', '/')}`)
     printCommandFooter('report impact')
     outro('Impact report written.')
     return

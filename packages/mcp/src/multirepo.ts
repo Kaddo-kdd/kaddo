@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
-import { readYaml, readText, writeDerived, assertMcpDerivedWritePath } from './project.js'
+import { readYaml, readText, writeDerived } from './project.js'
 import { listWorkItems, type WorkItemSummary } from './workitems.js'
 import type { ToolResult } from './tools.js'
 
@@ -126,13 +126,13 @@ function firstParagraph(md: string): string {
   const body = md.replace(/^---[\s\S]*?---\n?/, '')
   for (const block of body.split(/\n\s*\n/)) {
     const t = block.trim()
-    if (t && !t.startsWith('#') && !t.startsWith('>') && !t.startsWith('_')) return t.replace(/\s+/g, ' ')
+    if (t && !t.startsWith('#') && !t.startsWith('>') && !t.startsWith('_')) return t.replaceAll(/\s+/g, ' ')
   }
   return ''
 }
 
 function slugify(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
+  return s.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-|-$/g, '').slice(0, 40)
 }
 
 // --- Tool 1: kaddo_modules_list ----------------------------------------------
@@ -581,7 +581,7 @@ export function modulesDiscoverTool(root: string, args: { apply?: boolean; confi
       if (!fs.statSync(candidateAbs).isDirectory()) continue
       if (candidateAbs === coreAbs) continue
 
-      const relPath = path.relative(root, candidateAbs).replace(/\\/g, '/')
+      const relPath = path.relative(root, candidateAbs).replaceAll('\\', '/')
       const cfgPath = path.join(candidateAbs, '.kaddo', 'config.yml')
       if (!fs.existsSync(cfgPath)) {
         discovered.push({ id: entry, path: relPath, status: 'not_configured', eligibleForMapping: false })

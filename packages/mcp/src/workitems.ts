@@ -95,7 +95,7 @@ function lifecycleOf(data: Record<string, unknown>, relPath: string): string {
 function firstParagraph(body: string): string {
   for (const block of body.split(/\n\s*\n/)) {
     const t = block.trim()
-    if (t && !t.startsWith('#') && !t.startsWith('>')) return t.replace(/\s+/g, ' ')
+    if (t && !t.startsWith('#') && !t.startsWith('>')) return t.replaceAll(/\s+/g, ' ')
   }
   return ''
 }

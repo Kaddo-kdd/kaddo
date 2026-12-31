@@ -105,11 +105,11 @@ export function scopeStatuses(scope: GraphScope): { included: string[]; excluded
 }
 
 function toPosix(p: string): string {
-  return p.replace(/\\/g, '/')
+  return p.replaceAll('\\', '/')
 }
 
 function slug(s: string): string {
-  return s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return s.trim().toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replaceAll(/^-+|-+$/g, '')
 }
 
 function isAdr(a: KnowledgeArtifact): boolean {
@@ -374,12 +374,9 @@ export function buildGraph(
     }
   }
 
-  const scopeReason =
-    scope === 'all'
-      ? 'All supported Work Item statuses are included.'
-      : activeWICount === 0
-        ? 'No active Work Items found. Completed Work Items are excluded from active scope.'
-        : 'Active Work Items only; completed and archived are excluded.'
+  let scopeReason = 'Active Work Items only; completed and archived are excluded.'
+  if (scope === 'all') scopeReason = 'All supported Work Item statuses are included.'
+  else if (activeWICount === 0) scopeReason = 'No active Work Items found. Completed Work Items are excluded from active scope.'
 
   return {
     generated_at: now.toISOString(),
@@ -428,7 +425,7 @@ export function renderGraphMermaid(graph: KnowledgeGraph): string {
   const safe = (id: string): string => {
     const existing = safeIds.get(id)
     if (existing) return existing
-    let base = id.replace(/[^a-zA-Z0-9]/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '')
+    let base = id.replaceAll(/[^a-zA-Z0-9]/g, '_').replaceAll(/_+/g, '_').replaceAll(/^_+|_+$/g, '')
     if (!base) base = 'n'
     let candidate = base
     let i = 1
@@ -438,7 +435,7 @@ export function renderGraphMermaid(graph: KnowledgeGraph): string {
     return candidate
   }
   const escapeLabel = (s: string): string =>
-    s.replace(/"/g, "'").replace(/\[/g, '(').replace(/\]/g, ')').replace(/\n/g, ' ')
+    s.replaceAll('"', "'").replaceAll('[', '(').replaceAll(']', ')').replaceAll('\n', ' ')
 
   // Filter out nodes with empty id or label (VS-094).
   const validNodes = graph.nodes.filter(

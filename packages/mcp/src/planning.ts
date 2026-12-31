@@ -133,7 +133,7 @@ export function createPlanTool(root: string, args: { title: string; objective?: 
 
 export function createEpicTool(root: string, args: { title: string; plan?: string; milestone?: string; outcome?: string; confirm?: boolean }): ToolResult {
   if (!args.title?.trim()) return fail('title is required.')
-  return previewOrApply(args.confirm, 'create-epic', `A new Epic "${args.title.trim()}"${args.plan ? ` in ${args.plan}` : ''} will be created under knowledge/delivery/epics/.`,
+  return previewOrApply(args.confirm, 'create-epic', `A new Epic "${args.title.trim()}"${args.plan ? (' in ' + (args.plan)) : ''} will be created under knowledge/delivery/epics/.`,
     () => createEpic(root, { title: args.title, plan: args.plan, milestone: args.milestone, outcome: args.outcome }))
 }
 

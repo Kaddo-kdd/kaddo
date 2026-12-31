@@ -94,9 +94,15 @@ export function deliveryCapabilityEvidence(dir: string, context: ReportingProjec
   const initiatives = discoverInitiatives(dir)
   const resources = getResources(dir)
   const modules = loadMappedModules(dir)
+  const isMultirepo = context.repository_structure === 'multirepo'
+  let multirepoClassification: EvidenceItem['classification'] = 'not_applicable'
+  if (isMultirepo) multirepoClassification = modules.length ? 'observed' : 'unknown'
+  let multirepoReason = 'The project is configured as a monorepo.'
+  if (isMultirepo)
+    multirepoReason = modules.length ? `${modules.length} module mapping(s) were discovered.` : 'Project is multirepo but no module mappings were found.'
   return [
     { id: 'initiatives', label: 'Initiatives', classification: initiatives.length ? 'observed' : 'not_applicable', reason: initiatives.length ? `${initiatives.length} optional Initiative artifact(s) were discovered.` : 'Initiatives are optional and no Initiative artifacts were discovered.' },
     { id: 'resources', label: 'Project Resources', classification: resources.length ? 'observed' : 'not_applicable', reason: resources.length ? `${resources.length} Project Resource artifact(s) were discovered.` : 'Resources are optional and no Resource artifacts were discovered.' },
-    { id: 'multirepo', label: 'Multirepo mapping', classification: context.repository_structure === 'multirepo' ? (modules.length ? 'observed' : 'unknown') : 'not_applicable', reason: context.repository_structure === 'multirepo' ? (modules.length ? `${modules.length} module mapping(s) were discovered.` : 'Project is multirepo but no module mappings were found.') : 'The project is configured as a monorepo.' },
+    { id: 'multirepo', label: 'Multirepo mapping', classification: multirepoClassification, reason: multirepoReason },
   ]
 }

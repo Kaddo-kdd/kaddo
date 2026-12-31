@@ -16,7 +16,7 @@ const WORK_ITEMS_DIR = 'knowledge/delivery/work-items'
  * subdirectory (legacy flat layout), so nothing moves.
  */
 export function completedPathFor(filePath: string): string {
-  const posix = filePath.replace(/\\/g, '/')
+  const posix = filePath.replaceAll('\\', '/')
   const m = posix.match(/\/work-items\/(draft|ready|in-progress|blocked)\//)
   if (!m) return filePath
   const completedDir = path.dirname(filePath).replace(
@@ -186,7 +186,7 @@ export async function runLearn(artifactId?: string, opts: { force?: boolean } = 
   const finalPath = completeWorkItem(dir, targetId, enrichedLearning).path
 
   log.success(`${targetId} marked as completed`)
-  log.success(`Learning recorded in ${finalPath.replace(dir + path.sep, '').replace(/\\/g, '/')}`)
+  log.success(`Learning recorded in ${finalPath.replace(dir + path.sep, '').replaceAll('\\', '/')}`)
   if (hasExceptions) {
     log.warn('Learning captured from a Work Item completed with validation exceptions.')
   }
