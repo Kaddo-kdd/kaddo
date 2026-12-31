@@ -425,7 +425,7 @@ export function mapCargoAuditFindings(stdout: string): AuditFinding[] {
       title,
       description: (typeof adv.description === 'string' && adv.description) ? adv.description : title,
       location: { symbol: pkgName },
-      evidence: `${advId} advisory for ${pkgName}${pkgVersion ? ` ${pkgVersion}` : ''}`
+      evidence: `${advId} advisory for ${pkgName}${pkgVersion ? (' ' + (pkgVersion)) : ''}`
         + (patched.length ? ` (patched: ${patched.join(', ')})` : '')
         + (url ? ` — ${url}` : ''),
       provenance: 'cargo audit',

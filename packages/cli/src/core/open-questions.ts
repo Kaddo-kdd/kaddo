@@ -279,7 +279,7 @@ export function renderOpenQuestionsMarkdown(r: OpenQuestionsReport): string {
   const renderStatusList = (title: string, items: OpenQuestion[]) => {
     L.push(`## ${title}`, '')
     if (items.length === 0) L.push('_None._')
-    for (const q of items) L.push(`- ${q.question} — \`${q.sourcePath}:${q.line}\`${q.note ? ` — _${q.note}_` : ''}`)
+    for (const q of items) L.push(`- ${q.question} — \`${q.sourcePath}:${q.line}\`${q.note ? (' — _' + (q.note) + '_') : ''}`)
     L.push('')
   }
   renderStatusList('Resolved', r.resolved_questions)

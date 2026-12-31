@@ -18,7 +18,7 @@ export function runOkfExport(opts: { output?: string; withReports?: boolean; wit
   if (opts.json) { console.log(JSON.stringify(res, null, 2)); return }
   intro('kaddo okf export')
   log.success(`Exported ${res.conceptCount} concept(s) + ${res.indexCount} index(es) to ${res.outputDir}`)
-  if (res.omitted.length > 0) log.info(`Omitted by type: ${res.omitted.map((o) => `${o.count}× ${o.type}`).join(', ')}`)
+  if (res.omitted.length > 0) log.info(`Omitted by type: ${res.omitted.map((o) => ('' + (o.count) + '× ' + (o.type))).join(', ')}`)
   if (res.omittedConcepts.length > 0) {
     log.warn(`Omitted ${res.omittedConcepts.length} concept(s) with potentially sensitive content:`)
     for (const o of res.omittedConcepts) console.log(`    · ${o.id} — ${o.reason}`)

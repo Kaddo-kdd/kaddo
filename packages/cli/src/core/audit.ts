@@ -158,7 +158,7 @@ export function buildAuditRun(input: {
   const status: AuditRunStatus = allFailed ? 'failed' : failed.length > 0 || (input.notEvaluated?.length ?? 0) > 0 ? 'partial' : 'completed'
   const notEvaluated = [
     ...(input.notEvaluated ?? []),
-    ...failed.map((t) => `${t.name}${t.version ? `@${t.version}` : ''} (${t.status}${t.reason ? `: ${t.reason}` : ''})`),
+    ...failed.map((t) => `${t.name}${t.version ? ('@' + (t.version)) : ''} (${t.status}${t.reason ? (': ' + (t.reason)) : ''})`),
   ]
   const findings = dedupeFindings(input.findings.map((f) => ({ ...f, status: f.status ?? 'open' })))
   return {

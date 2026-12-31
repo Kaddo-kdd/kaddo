@@ -280,7 +280,7 @@ export function renderGraphHintsMarkdown(report: GraphHintsReport): string {
 
   lines.push('## Hints', '')
   for (const h of report.hints) {
-    lines.push(`### ${h.artifact_id}${h.path ? ` — \`${h.path}\`` : ''}`, '', 'Missing metadata:', '')
+    lines.push(`### ${h.artifact_id}${h.path ? (' — `' + (h.path) + '`') : ''}`, '', 'Missing metadata:', '')
     for (const m of h.missing) lines.push(`- \`${m}\``)
     lines.push('')
     if (h.suggested_front_matter) {

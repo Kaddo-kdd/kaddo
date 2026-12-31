@@ -204,7 +204,7 @@ export function buildImplementationHandoff(dir: string, workItemId: string): Imp
       }
       lines.push('', `- ${res.id} — ${res.title} (role: ${rel.role})`)
       if (res.resourceType || res.provider) {
-        lines.push(`    type: ${res.resourceType ?? '—'}${res.provider ? ` · provider: ${res.provider}` : ''}`)
+        lines.push(`    type: ${res.resourceType ?? '—'}${res.provider ? (' · provider: ' + (res.provider)) : ''}`)
       }
       if (res.purpose) lines.push(`    purpose: ${res.purpose}`)
       if (res.environments.length > 0) lines.push(`    environments: ${res.environments.join(', ')}`)
@@ -237,7 +237,7 @@ export function buildImplementationHandoff(dir: string, workItemId: string): Imp
     for (const ref of wiDeprecationRefs) {
       const resolved = resolveTarget(ref)
       if (!resolved) {
-        lines.push('', `- ${ref.target}${ref.plan ? ` (plan ${ref.plan})` : ''} — target not found in any Deprecation Plan.`)
+        lines.push('', `- ${ref.target}${ref.plan ? (' (plan ' + (ref.plan) + ')') : ''} — target not found in any Deprecation Plan.`)
         continue
       }
       const { planId, target: t } = resolved
@@ -254,7 +254,7 @@ export function buildImplementationHandoff(dir: string, workItemId: string): Imp
         const res = getResource(dir, t.resource)
         if (res) {
           const bounds = Object.entries(res.boundaries).map(([env, ops]) => `${env}: ${ops.join('/')}`).join(' · ')
-          lines.push(`    resource: ${res.id} — ${res.title}${bounds ? ` (boundaries — ${bounds})` : ''}`)
+          lines.push(`    resource: ${res.id} — ${res.title}${bounds ? (' (boundaries — ' + (bounds) + ')') : ''}`)
         } else {
           lines.push(`    resource: ${t.resource} — definition not found under knowledge/tech/resources/.`)
         }

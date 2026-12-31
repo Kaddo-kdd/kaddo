@@ -35,7 +35,7 @@ function hasCorrelation(f: AuditFinding | CorrelatedFinding): f is CorrelatedFin
 /** Render a single finding as a Markdown block. Deterministic; includes correlation when present. */
 export function renderFinding(f: AuditFinding | CorrelatedFinding): string {
   const lines: string[] = []
-  const loc = f.location?.file ? ` — \`${f.location.file}${typeof f.location.line === 'number' ? `:${f.location.line}` : ''}\`` : ''
+  const loc = f.location?.file ? ` — \`${f.location.file}${typeof f.location.line === 'number' ? (':' + (f.location.line)) : ''}\`` : ''
   lines.push(`#### [${f.severity.toUpperCase()}] ${f.title}${loc}`, '', `- **Category:** ${f.category}`, `- **Finding ID:** ${f.id}`, `- **Confidence:** ${f.confidence}`, `- **Evidence:** ${f.evidence}`, `- **Provenance:** ${f.provenance}`, `- **Recommendation:** ${f.recommendation}`)
   const refs: string[] = []
   if (f.references.workItems?.length) refs.push(`WIs: ${[...f.references.workItems].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`)
@@ -46,7 +46,7 @@ export function renderFinding(f: AuditFinding | CorrelatedFinding): string {
     const c = f.correlation
     lines.push(`- **Correlation:** ${c.matchStrength}`)
     if (c.confirmedWorkItems?.length) lines.push(`- **Approved Work Item links:** ${c.confirmedWorkItems.join(', ')}`)
-    if (c.owners.length) lines.push(`- **Owners:** ${c.owners.map((o) => `${o.domain} → ${o.owners.join('/')}`).join('; ')}`)
+    if (c.owners.length) lines.push(`- **Owners:** ${c.owners.map((o) => ('' + (o.domain) + ' → ' + (o.owners.join('/')))).join('; ')}`)
     if (c.risks.length) lines.push(`- **Risks:** ${[...c.risks].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ')}`)
   }
   lines.push('')
@@ -77,7 +77,7 @@ export function renderAuditReport(run: AuditRun, correlated?: CorrelatedFinding[
   if (run.commit) out.push(`- **Commit:** ${run.commit}`)
   out.push(`- **Scope:** ${describeScope(run.scope)}`)
   if (run.projectState) out.push(`- **Project state:** ${run.projectState}`)
-  out.push(`- **Status:** ${run.status}${run.status !== 'completed' ? ' — ⚠️ coverage is incomplete; this is not a clean result' : ''}`, `- **Findings:** ${findings.length} (confirmed: ${confirmed.length}, inferences: ${inferences.length})`, '', '## Coverage', '', `- **Complete:** ${run.coverage.complete ? 'yes' : 'no'}`, `- **Evaluated:** ${run.coverage.evaluated.length ? [...run.coverage.evaluated].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ') : '—'}`, `- **Tools:** ${run.tools.map((t) => `${t.name}${t.version ? `@${t.version}` : ''} (${t.status})`).join(', ') || '—'}`, '', renderSection('Confirmed findings', confirmed, '_No confirmed findings._'), renderSection('Inferences', inferences, '_No inferences._'), '## Not evaluated', '')
+  out.push(`- **Status:** ${run.status}${run.status !== 'completed' ? ' — ⚠️ coverage is incomplete; this is not a clean result' : ''}`, `- **Findings:** ${findings.length} (confirmed: ${confirmed.length}, inferences: ${inferences.length})`, '', '## Coverage', '', `- **Complete:** ${run.coverage.complete ? 'yes' : 'no'}`, `- **Evaluated:** ${run.coverage.evaluated.length ? [...run.coverage.evaluated].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(', ') : '—'}`, `- **Tools:** ${run.tools.map((t) => ('' + (t.name) + '' + (t.version ? ('@' + (t.version)) : '') + ' (' + (t.status) + ')')).join(', ') || '—'}`, '', renderSection('Confirmed findings', confirmed, '_No confirmed findings._'), renderSection('Inferences', inferences, '_No inferences._'), '## Not evaluated', '')
   if (run.coverage.notEvaluated.length === 0) {
     out.push('_All declared areas were evaluated._', '')
   } else {

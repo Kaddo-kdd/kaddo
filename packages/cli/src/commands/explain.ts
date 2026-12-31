@@ -92,7 +92,7 @@ function explainForHuman(
   console.log('')
 
   if (opts.scope) {
-    console.log(`Scope: ${opts.scope}${opts.type ? ` · type: ${opts.type}` : ''}`)
+    console.log(`Scope: ${opts.scope}${opts.type ? (' · type: ' + (opts.type)) : ''}`)
     console.log(`Artifacts matched: ${artifacts.length}`)
     console.log('')
   }

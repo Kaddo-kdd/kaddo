@@ -129,7 +129,7 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
   } else {
     out.push('- **Top confirmed findings:** none confirmed')
   }
-  out.push(`- **Coverage:** ${run.coverage.complete ? 'complete' : `incomplete — ${run.coverage.notEvaluated.length} area(s) not evaluated (see Assessment Limitations)`}`, '')
+  out.push(`- **Coverage:** ${run.coverage.complete ? 'complete' : ('incomplete — ' + (run.coverage.notEvaluated.length) + ' area(s) not evaluated (see Assessment Limitations)')}`, '')
 
   // ── Technical Assessment by Dimension (compact index per dimension; honest "not evaluated") ──
   out.push('## Technical Assessment by Dimension', '')
@@ -143,7 +143,7 @@ export function renderConsultativeReport(run: AuditRun, correlated?: CorrelatedF
     const dimConfirmed = list.filter((f) => f.confidence === 'confirmed').length
     out.push(`_Findings: ${list.length} (confirmed: ${dimConfirmed}, inferences: ${list.length - dimConfirmed})_`, '')
     for (const f of sortFindings(list)) {
-      const loc = f.location?.file ? ` — \`${f.location.file}${typeof f.location.line === 'number' ? `:${f.location.line}` : ''}\`` : ''
+      const loc = f.location?.file ? ` — \`${f.location.file}${typeof f.location.line === 'number' ? (':' + (f.location.line)) : ''}\`` : ''
       out.push(`- [${f.severity.toUpperCase()}/${f.confidence}] ${f.title}${loc} (${f.id})`)
     }
     out.push('')

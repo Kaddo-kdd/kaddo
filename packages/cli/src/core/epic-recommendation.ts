@@ -94,7 +94,7 @@ export function recommendEpicNextStep(dir: string, epic: Epic): EpicRecommendati
       ...base, scenario: 'active-work', recommendationId: 'continue-active-work',
       primary: {
         action: 'Continue the Work Items in progress and resolve any blockers',
-        reason: `${inProgress} Work Item(s) in progress${blocked > 0 ? ` and ${blocked} blocked by an unfinished dependency` : ''}. Finish active work and unblock dependencies before adding new scope.`,
+        reason: `${inProgress} Work Item(s) in progress${blocked > 0 ? (' and ' + (blocked) + ' blocked by an unfinished dependency') : ''}. Finish active work and unblock dependencies before adding new scope.`,
         target: epic.id, agent: 'work-item-agent', mcpAction: 'kaddo_get_epic_progress',
       },
       alternatives: inis.length === 0 && candidates === 0

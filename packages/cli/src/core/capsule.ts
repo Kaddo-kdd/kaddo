@@ -148,7 +148,7 @@ export function buildModuleCapsule(dir: string, moduleId: string, config: KaddoC
 
 function section(title: string, items: string[], placeholder: string): string {
   if (items.length === 0) return `## ${title}\n\n_${placeholder}_\n`
-  return `## ${title}\n\n${items.map((i) => `- ${i}`).join('\n')}\n`
+  return `## ${title}\n\n${items.map((i) => ('- ' + (i))).join('\n')}\n`
 }
 
 /** Render a capsule as portable Markdown. */

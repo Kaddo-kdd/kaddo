@@ -191,7 +191,7 @@ export function assessPhase(input: PhaseInput): PhaseAssessment {
     case 'Delivery Preparation': {
       recommendedAgents = ['kaddo create --from roadmap', 'work-item-agent']
       const n = input.roadmap.remaining || input.roadmap.candidates
-      nextStep = `Run \`kaddo create --from roadmap\`${n ? ` (${n} candidate(s))` : ''}, then refine with work-item-agent`
+      nextStep = `Run \`kaddo create --from roadmap\`${n ? (' (' + (n) + ' candidate(s))') : ''}, then refine with work-item-agent`
       llmInstructions = [
         'Materialize roadmap candidates with `kaddo create --from roadmap`.',
         'Use the work-item-agent to refine them.',

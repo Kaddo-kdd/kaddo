@@ -688,7 +688,7 @@ export function renderRouteCompact(route: ProjectRoute): string {
   if (warnings.length > 0) {
     lines.push('Warnings:')
     for (const w of warnings) {
-      lines.push(`- ${w.label}${w.reason ? ` — ${w.reason}` : ''}`)
+      lines.push(`- ${w.label}${w.reason ? (' — ' + (w.reason)) : ''}`)
     }
     lines.push('')
   }

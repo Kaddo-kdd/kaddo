@@ -250,7 +250,7 @@ function printRunList(runs: AuditRunSummary[]): void {
 function printFindings(run: AuditRun, findings: AuditFinding[]): void {
   process.stdout.write(`Audit ${run.id} — ${run.status} — showing ${findings.length} of ${run.findings.length} finding(s)\n`)
   for (const f of findings) {
-    const loc = f.location?.file ? ` ${f.location.file}${typeof f.location.line === 'number' ? `:${f.location.line}` : ''}` : ''
+    const loc = f.location?.file ? ` ${f.location.file}${typeof f.location.line === 'number' ? (':' + (f.location.line)) : ''}` : ''
     process.stdout.write(`  ${f.id} [${f.severity}/${f.confidence}] ${f.category}: ${f.title}${loc}\n`)
     const approved = (f as import('../core/audit-correlation.js').CorrelatedFinding).correlation?.confirmedWorkItems
     if (approved?.length) process.stdout.write(`    Approved Work Item links: ${approved.join(', ')}\n`)
@@ -342,7 +342,7 @@ export function runAuditCompareCommand(beforeId: string, afterId: string, opts: 
       process.stdout.write(`Audit comparison: ${beforeId} → ${afterId}\n`)
       for (const warning of comparison.warnings) process.stdout.write(`Warning: ${warning}\n`)
       for (const entry of comparison.entries) {
-        process.stdout.write(`  ${entry.id}: ${entry.classification}${entry.reason ? ` — ${entry.reason}` : ''}\n`)
+        process.stdout.write(`  ${entry.id}: ${entry.classification}${entry.reason ? (' — ' + (entry.reason)) : ''}\n`)
         for (const field of entry.changes ?? []) {
           const key = field as 'severity' | 'confidence' | 'status' | 'evidence'
           process.stdout.write(`    ${field}: ${entry.before?.[key]} → ${entry.after?.[key]}\n`)
@@ -411,8 +411,8 @@ export function runAuditIngestCommand(file: string, opts: AuditIngestOptions): v
       process.stdout.write([
         `Ingested agent findings into ${run.id} — ${run.status}${run.coverage.complete ? '' : ' (coverage incomplete)'}`,
         `Findings: ${run.findings.length} (confirmed: ${confirmed}, non-confirmed: ${run.findings.length - confirmed})`,
-        result.invalid.length ? `Invalid (skipped): ${result.invalid.length} — ${result.invalid.map((i) => `#${i.index}: ${i.reason}`).join('; ')}` : 'Invalid: none',
-        result.duplicates.length ? `Duplicates (kept first): ${result.duplicates.map((d) => `${d.id} (${d.droppedSource}→${d.keptSource})`).join(', ')}` : 'Duplicates: none',
+        result.invalid.length ? `Invalid (skipped): ${result.invalid.length} — ${result.invalid.map((i) => ('#' + (i.index) + ': ' + (i.reason))).join('; ')}` : 'Invalid: none',
+        result.duplicates.length ? `Duplicates (kept first): ${result.duplicates.map((d) => ('' + (d.id) + ' (' + (d.droppedSource) + '→' + (d.keptSource) + ')')).join(', ')}` : 'Duplicates: none',
         run.coverage.notEvaluated.length ? `Not evaluated: ${run.coverage.notEvaluated.join(', ')}` : 'Coverage: complete',
         `Report: ${result.reportPath}`,
         '',

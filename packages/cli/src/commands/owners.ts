@@ -202,7 +202,7 @@ export async function runOwnersSuggest(): Promise<void> {
   }
 
   // 4. Preview.
-  log.info(`Preview:\n\ncode:\n${globs.map((g) => `  - ${g}`).join('\n')}`)
+  log.info(`Preview:\n\ncode:\n${globs.map((g) => ('  - ' + (g))).join('\n')}`)
   const ok = await confirm({
     message: `Update ${artifact.relPath}?`,
     initialValue: true,

@@ -130,7 +130,7 @@ export function correlateFindings(input: CorrelateInput): CorrelatedFinding[] {
       if (workItems.length > 0) notes.push(`Related Work Items: ${workItems.join(', ')} (${matchStrength} match).`)
       if (adrs.length > 0) notes.push(`Governing ADRs: ${adrs.join(', ')}.`)
       if (risks.length > 0) notes.push(`Documented risks: ${risks.join(', ')}.`)
-      if (resolvedOwners.length > 0) notes.push(`Owners: ${resolvedOwners.map((o) => `${o.domain} → ${o.owners.join('/')}`).join('; ')}.`)
+      if (resolvedOwners.length > 0) notes.push(`Owners: ${resolvedOwners.map((o) => ('' + (o.domain) + ' → ' + (o.owners.join('/')))).join('; ')}.`)
     }
 
     // Merge with any references the finding already carried; never mutate the original.

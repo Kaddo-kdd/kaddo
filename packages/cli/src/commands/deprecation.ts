@@ -111,7 +111,7 @@ export function runDeprecationAnalyze(id: string, dir: string = cwd(), opts: { j
     if (t.blockedBy.length > 0) console.log(`      blocked by: ${t.blockedBy.join(', ')}`)
     if (t.observation.declared) {
       const o = t.observation
-      console.log(`      observation: ${o.eligibleForRemovalReview ? 'eligible for removal REVIEW' : 'pending'} — criteria ${o.criteriaMet}/${o.criteriaTotal}${o.windowEndsAt ? `, window ends ${o.windowEndsAt}` : ''}`)
+      console.log(`      observation: ${o.eligibleForRemovalReview ? 'eligible for removal REVIEW' : 'pending'} — criteria ${o.criteriaMet}/${o.criteriaTotal}${o.windowEndsAt ? (', window ends ' + (o.windowEndsAt)) : ''}`)
     }
   }
   console.log('')
@@ -125,7 +125,7 @@ export function runDeprecationCandidates(id: string, dir: string = cwd(), opts: 
   console.log(`\n${plan!.id} — proposed Work Item candidates (one WI per wave/module; references targets, not copies)`)
   if (candidates.length === 0) { console.log('  (no targets yet)\n'); return }
   for (const c of candidates) {
-    console.log(`  Wave ${c.wave}${c.module ? ` · ${c.module}` : ''}: ${c.deprecationTargets.join(', ')}`)
+    console.log(`  Wave ${c.wave}${c.module ? (' · ' + (c.module)) : ''}: ${c.deprecationTargets.join(', ')}`)
     if (c.resources.length > 0) console.log(`      resources: ${c.resources.join(', ')}`)
   }
   console.log('\n  Materialize each as a Work Item with deprecation_targets referencing these ids.\n')

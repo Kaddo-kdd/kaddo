@@ -732,12 +732,12 @@ function explainImplementationEvidenceSection(exp: ProjectExplanation): string[]
     const pendingGates = ev.releaseGates.filter((g) => g.status === 'blocked' || g.status === 'pending')
     if (pendingGates.length > 0) {
       lines.push('Pending release gates:')
-      for (const g of pendingGates) lines.push(`- ${g.id}${g.reason ? ` — ${g.reason}` : ''}`)
+      for (const g of pendingGates) lines.push(`- ${g.id}${g.reason ? (' — ' + (g.reason)) : ''}`)
     }
     const acceptedExceptions = ev.completionExceptions.filter((e) => e.status === 'accepted' || e.status === 'deferred')
     if (acceptedExceptions.length > 0) {
       lines.push('Completion exceptions:')
-      for (const e of acceptedExceptions) lines.push(`- ${e.id}: ${e.status}${e.reason ? ` — ${e.reason}` : ''}`)
+      for (const e of acceptedExceptions) lines.push(`- ${e.id}: ${e.status}${e.reason ? (' — ' + (e.reason)) : ''}`)
     }
   }
   lines.push('')
@@ -993,7 +993,7 @@ function explainInstalledAssetsSection(exp: ProjectExplanation): string[] {
       .filter(Boolean)
       .join(', ')
   const lines: string[] = ['## Installed Assets']
-  lines.push(`- CLI version: ${ia.version}`, `- Agents: ${agentsInstalled} installed${issues(ia.agents) ? ` (${issues(ia.agents)})` : ''}`, `- Skills: ${skillsInstalled} installed${issues(ia.skills) ? ` (${issues(ia.skills)})` : ''}`)
+  lines.push(`- CLI version: ${ia.version}`, `- Agents: ${agentsInstalled} installed${issues(ia.agents) ? (' (' + (issues(ia.agents)) + ')') : ''}`, `- Skills: ${skillsInstalled} installed${issues(ia.skills) ? (' (' + (issues(ia.skills)) + ')') : ''}`)
   if (ia.agents.outdated + ia.agents.unknown_version + ia.skills.outdated + ia.skills.unknown_version > 0) {
     lines.push('', 'Suggested: run `kaddo agents status` and `kaddo skills status`.')
   }

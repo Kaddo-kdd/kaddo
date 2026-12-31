@@ -200,7 +200,7 @@ function buildBody(
 
   // Definition of Done
   if (qualityGate.length > 0) {
-    sections.push(`## Definition of Done\n\n${qualityGate.map((g) => `- [ ] ${g}`).join('\n')}\n`)
+    sections.push(`## Definition of Done\n\n${qualityGate.map((g) => ('- [ ] ' + (g))).join('\n')}\n`)
   }
 
   // Learning section — always present
@@ -253,7 +253,7 @@ function buildModuleBody(modType: ModuleWorkItemType, title: string, answers: Re
   }
 
   if (modType.qualityGate.length > 0) {
-    sections.push(`## Definition of Done\n\n${modType.qualityGate.map((g) => `- [ ] ${g}`).join('\n')}\n`)
+    sections.push(`## Definition of Done\n\n${modType.qualityGate.map((g) => ('- [ ] ' + (g))).join('\n')}\n`)
   }
 
   sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`, `## Validation\n\n_How will this be validated?_\n`, `## Learning\n\n_What did we learn from this change? Update after completion._\n`)
@@ -449,7 +449,7 @@ export function buildRoadmapFrontMatter(
     `source_roadmap_initiative: ${candidate.initiative?.id ?? 'unknown'}`,
     `source_work_item_candidate: ${candidate.id}`,
     `source_title: "${q(candidate.title)}"`,
-    `source_context: "Materialized from roadmap candidate ${candidate.id}${candidate.initiative?.id ? ` under initiative ${candidate.initiative.id}` : ''}."`,
+    `source_context: "Materialized from roadmap candidate ${candidate.id}${candidate.initiative?.id ? (' under initiative ' + (candidate.initiative.id)) : ''}."`,
     ...(candidate.initiative?.title
       ? [`source_initiative_title: "${q(candidate.initiative.title)}"`]
       : []),
@@ -481,7 +481,7 @@ function buildRoadmapBody(
 
   // Source traceability (VS-078): show initiative + work item candidate + related domain/capabilities.
   const initiativeLabel = candidate.initiative
-    ? `${candidate.initiative.id ?? ''}${candidate.initiative.title ? ` — ${candidate.initiative.title}` : ''}`.trim()
+    ? `${candidate.initiative.id ?? ''}${candidate.initiative.title ? (' — ' + (candidate.initiative.title)) : ''}`.trim()
     : 'unknown'
   const relatedCapabilities = normalizeCapabilityList(candidate.relatedCapabilities)
   const sourceLines = [
@@ -543,7 +543,7 @@ function buildRoadmapBody(
   sections.push(`## Out of scope\n\n_Not included in this Work Item._\n`, `## Validation\n\n_How will this be validated?_\n`)
 
   if (qualityGate.length > 0)
-    sections.push(`## Definition of Done\n\n${qualityGate.map((g) => `- [ ] ${g}`).join('\n')}\n`)
+    sections.push(`## Definition of Done\n\n${qualityGate.map((g) => ('- [ ] ' + (g))).join('\n')}\n`)
 
   sections.push(`## Learning\n\n_What did we learn from this change? Update after completion._\n`)
 
@@ -651,7 +651,7 @@ async function runCreateFromRoadmap(dir: string, cliType?: string): Promise<void
   writeFile(join(dir, DRAFT_DIR, fileName), content)
 
   log.success(`Created ${DRAFT_DIR}/${fileName}`)
-  log.info(`Traced to roadmap candidate ${candidate.id}${candidate.initiative?.id ? ` (initiative ${candidate.initiative.id})` : ''}.`)
+  log.info(`Traced to roadmap candidate ${candidate.id}${candidate.initiative?.id ? (' (initiative ' + (candidate.initiative.id) + ')') : ''}.`)
   log.info(`Add code globs to the front matter \`code:\` field to enable Guard Lite.`)
   outro(`Work item ${id} created from roadmap.`)
 }

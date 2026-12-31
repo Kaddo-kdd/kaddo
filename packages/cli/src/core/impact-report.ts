@@ -547,7 +547,7 @@ export function renderImpactMarkdown(r: ImpactReport, opts: { details?: boolean 
   }
   L.push('', '## Delivery Evidence', '')
   const de = r.delivery_evidence
-  L.push(`- Completed Work Items: ${de.completed}`, `- Validation passed: ${de.validation_passed}`, `- Validation failed: ${de.validation_failed}`, `- Validation pending: ${de.validation_pending}`, `- Validation not recorded: ${de.validation_not_recorded}`, `- Completion with passed validation: ${de.completion_with_passed_validation_percent === null ? 'not available' : `${de.completion_with_passed_validation_percent}%`}`, '- “Not recorded” means persisted evidence is absent; it does not prove validation never happened.', '', '## Evidence and Applicability', '')
+  L.push(`- Completed Work Items: ${de.completed}`, `- Validation passed: ${de.validation_passed}`, `- Validation failed: ${de.validation_failed}`, `- Validation pending: ${de.validation_pending}`, `- Validation not recorded: ${de.validation_not_recorded}`, `- Completion with passed validation: ${de.completion_with_passed_validation_percent === null ? 'not available' : ('' + (de.completion_with_passed_validation_percent) + '%')}`, '- “Not recorded” means persisted evidence is absent; it does not prove validation never happened.', '', '## Evidence and Applicability', '')
   for (const item of r.evidence) L.push(`- ${item.label}: ${item.classification} — ${item.reason}`)
   L.push('', '## Knowledge Health', '')
   for (const [k, v] of Object.entries(r.knowledge_health)) L.push(`- ${k}: ${v}`)

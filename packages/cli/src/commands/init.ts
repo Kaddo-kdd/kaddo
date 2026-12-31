@@ -45,7 +45,7 @@ project:
   state: ${meta.state}
   mode: ${meta.mode}
   structure: ${meta.structure}
-  language: ${meta.language}${meta.role ? `\n  role: ${meta.role}` : ''}
+  language: ${meta.language}${meta.role ? ('\n  role: ' + (meta.role)) : ''}
   domains: []
 team:
   size: ${meta.teamSize}
@@ -59,7 +59,7 @@ guard:
     yml += `\nmultirepo:\n  role: core\n  modules_file: .kaddo/modules.yml\n  workspace_roots:\n    - ..\n`
   }
   if (meta.role === 'module') {
-    yml += `\nmultirepo:\n  role: module${meta.parentSystem ? `\n  parent_system: ${meta.parentSystem}` : ''}\n`
+    yml += `\nmultirepo:\n  role: module${meta.parentSystem ? ('\n  parent_system: ' + (meta.parentSystem)) : ''}\n`
     yml += `\nmodule:\n  id: ${meta.moduleId ?? meta.name}\n`
   }
   return yml

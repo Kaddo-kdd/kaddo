@@ -66,10 +66,10 @@ export function runInitiativeShow(id: string): void {
   if (ini.priority) log.info(`  Priority: ${ini.priority}`)
   if (ini.domains.length) log.info(`  Domains: ${ini.domains.join(', ')}`)
   if (ini.relatedCapabilities.length) log.info(`  Capabilities: ${ini.relatedCapabilities.join(', ')}`)
-  if (ini.source) log.info(`  Source: ${ini.source}${ini.sourceId ? ` (${ini.sourceId})` : ''}`)
+  if (ini.source) log.info(`  Source: ${ini.source}${ini.sourceId ? (' (' + (ini.sourceId) + ')') : ''}`)
   log.info(`  Candidates: ${ini.candidates.length}`)
   for (const c of ini.candidates) {
-    log.info(`    - ${c.id}: ${c.title}${c.materializedAs ? ` → ${c.materializedAs}` : ' (pending)'}`)
+    log.info(`    - ${c.id}: ${c.title}${c.materializedAs ? (' → ' + (c.materializedAs)) : ' (pending)'}`)
   }
   outro(`Initiative ${ini.id}.`)
 }
@@ -110,7 +110,7 @@ export function runInitiativeCandidates(id: string): void {
     return
   }
   for (const c of ini.candidates) {
-    log.info(`  ${c.id}: ${c.title}${c.materializedAs ? ` → ${c.materializedAs}` : ' (pending)'}`)
+    log.info(`  ${c.id}: ${c.title}${c.materializedAs ? (' → ' + (c.materializedAs)) : ' (pending)'}`)
     if (c.expectedValue) log.info(`    value: ${c.expectedValue}`)
   }
   outro(`${ini.candidates.length} candidate(s).`)

@@ -238,7 +238,7 @@ function mergeBody(existing: string, input: WorkItemInput): string {
       // body === null → section emptied → drop it
     } else {
       // Unknown section — preserve verbatim.
-      out.push(`## ${s.heading}${s.body ? `\n\n${s.body}` : ''}`)
+      out.push(`## ${s.heading}${s.body ? ('\n\n' + (s.body)) : ''}`)
     }
   }
   // Append known sections that were not already present, in canonical order.
