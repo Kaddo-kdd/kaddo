@@ -1,0 +1,37 @@
+# AWS Amplify Hosting build spec for the Kaddo docs site (@kaddo/docs).
+#
+# This is a pnpm workspace monorepo. Amplify treats the repo root as the app
+# root: we install the whole workspace, build only the docs package with a
+# filter, and publish its static Astro output.
+#
+# Parity with netlify.toml: Node 20, pnpm 9, `pnpm --filter @kaddo/docs build`,
+# output at apps/docs/dist.
+#
+# Remember to set PUBLIC_GA_MEASUREMENT_ID as an environment variable in the
+# Amplify app (build-time), or GA4 analytics stays disabled (see Analytics.astro).
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        # Pin the toolchain to match the lockfile (pnpm-lock.yaml lockfileVersion 9.0).
+        - nvm install 20 && nvm use 20
+        - corepack enable
+        - corepack prepare pnpm@9 --activate
+        # Keep the pnpm content-addressable store inside the workspace so Amplify can cache it.
+        - pnpm config set store-dir .pnpm-store
+        - pnpm install --frozen-lockfile
+    build:
+      commands:
+        - pnpm --filter @kaddo/docs build
+  artifacts:
+    # Static Astro/Starlight output.
+    baseDirectory: apps/docs/dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .pnpm-store/**/*
+      - node_modules/**/*
+      - apps/docs/node_modules/**/*
+      - packages/*/node_modules/**/*
