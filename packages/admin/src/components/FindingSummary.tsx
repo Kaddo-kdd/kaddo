@@ -71,6 +71,7 @@ export function FindingSummary({ blocking, warning, fyi, items }: Props) {
 
       {expanded && items.length > 0 && (
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
+          {/* Findings carry no stable id (level + free-text message); index key is intentional. */}
           {items.map((f, i) => (
             <div key={i} style={{ color: 'var(--foreground-muted)' }}>
               <span style={{ textTransform: 'capitalize', fontWeight: 600, color: `var(--finding-${f.level})` }}>{f.level}: </span>

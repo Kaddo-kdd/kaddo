@@ -81,7 +81,7 @@ function NodeDetails({ node, projection, nodeById, onSelectNode, router }: {
       {technical.length > 0 && (
         <Row label="Relationships">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {technical.map((n, i) => <LinkButton key={i} onClick={() => onSelectNode(n.id)}>{n.rel} {n.label}</LinkButton>)}
+            {technical.map((n) => <LinkButton key={`${n.rel}-${n.id}`} onClick={() => onSelectNode(n.id)}>{n.rel} {n.label}</LinkButton>)}
           </div>
         </Row>
       )}
@@ -89,7 +89,7 @@ function NodeDetails({ node, projection, nodeById, onSelectNode, router }: {
       {knowledge.length > 0 && (
         <Row label="Knowledge context">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {knowledge.map((n, i) => <LinkButton key={i} onClick={() => onSelectNode(n.id)}>{n.rel} {n.label}</LinkButton>)}
+            {knowledge.map((n) => <LinkButton key={`${n.rel}-${n.id}`} onClick={() => onSelectNode(n.id)}>{n.rel} {n.label}</LinkButton>)}
           </div>
         </Row>
       )}
@@ -97,7 +97,7 @@ function NodeDetails({ node, projection, nodeById, onSelectNode, router }: {
       {delivery.length > 0 && (
         <Row label="Delivery history">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {delivery.map((n, i) => <LinkButton key={i} onClick={() => onSelectNode(n.id)}>{n.rel} {n.label}</LinkButton>)}
+            {delivery.map((n) => <LinkButton key={`${n.rel}-${n.id}`} onClick={() => onSelectNode(n.id)}>{n.rel} {n.label}</LinkButton>)}
           </div>
         </Row>
       )}

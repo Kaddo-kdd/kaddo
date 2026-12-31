@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import type { EvidenceStatus, OutcomeVerification, InitiativeCompletionEvaluation } from '../lib/api'
 import { StatusBadge } from './StatusBadge'
+import { Drawer } from './Drawer'
 
 // Evidence-based Initiative completion UI (WI-079). Mirrors the Planning completion contract: it shows
 // the canonical evidence-based readiness (a Markdown checkbox is NOT evidence), per-criterion outcome
@@ -84,8 +85,8 @@ function OutcomeList({ title, outcome, terminal, onRecord }: { title: string; ou
     <div style={{ marginTop: 10 }}>
       <h4 style={h4}>{title}</h4>
       {outcome.total === 0 && <p style={muted}>No success criteria declared — completion cannot be judged by outcome.</p>}
-      {outcome.criteria.map((c, i) => (
-        <div key={i} style={critRow}>
+      {outcome.criteria.map((c) => (
+        <div key={c.criterion} style={critRow}>
           <div style={{ display: 'grid', gap: 2 }}>
             <span><StatusBadge variant={STATUS_TONE[c.status] ?? 'muted'}>{c.status}</StatusBadge>{c.waived ? ' · waived' : ''}{c.ambiguous ? ' · ambiguous' : ''} {c.criterion}</span>
             {c.evidence && <span style={muted}>{c.evidence}{c.reference ? ` · ${c.reference}` : ''}{c.verifiedBy ? ` · by ${c.verifiedBy}` : ''}</span>}
@@ -113,37 +114,35 @@ function EvidenceDrawer({ id, criterion, onClose, onSaved }: { id: string; crite
     onSuccess: onSaved,
   })
   return (
-    <div role="dialog" aria-modal="true" aria-label="Record evidence" style={overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div style={drawer}>
-        <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--border)' }}>
-          <h3 style={{ margin: 0, fontSize: 16 }}>Record evidence</h3>
-          <p style={{ ...muted, margin: '4px 0 0' }}>{criterion}</p>
-        </div>
-        <div style={{ padding: 18, display: 'grid', gap: 12 }}>
-          <label style={field}><span style={fieldLabel}>Status</span>
-            <select value={status} onChange={(e) => setStatus(e.target.value as EvidenceStatus)} style={input}>
-              <option value="passed">passed</option><option value="failed">failed</option>
-              <option value="not-verified">not-verified</option><option value="manual-review-required">manual-review-required</option>
+    <Drawer label="Record evidence" onClose={onClose} panelStyle={drawer}>
+      <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--border)' }}>
+        <h3 style={{ margin: 0, fontSize: 16 }}>Record evidence</h3>
+        <p style={{ ...muted, margin: '4px 0 0' }}>{criterion}</p>
+      </div>
+      <div style={{ padding: 18, display: 'grid', gap: 12 }}>
+        <label style={field}><span style={fieldLabel}>Status</span>
+          <select value={status} onChange={(e) => setStatus(e.target.value as EvidenceStatus)} style={input}>
+            <option value="passed">passed</option><option value="failed">failed</option>
+            <option value="not-verified">not-verified</option><option value="manual-review-required">manual-review-required</option>
+          </select>
+        </label>
+        <label style={field}><span style={fieldLabel}>Evidence</span><textarea value={evidence} onChange={(e) => setEvidence(e.target.value)} rows={3} placeholder="What the evidence shows (not just a checkbox)" style={{ ...input, resize: 'vertical', fontFamily: 'inherit' }} /></label>
+        <label style={field}><span style={fieldLabel}>Reference</span><input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="File, test, ADR or report" style={input} /></label>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <label style={{ ...field, flex: 1 }}><span style={fieldLabel}>Method</span>
+            <select value={method} onChange={(e) => setMethod(e.target.value as 'automated' | 'manual' | '')} style={input}>
+              <option value="">—</option><option value="automated">automated</option><option value="manual">manual</option>
             </select>
           </label>
-          <label style={field}><span style={fieldLabel}>Evidence</span><textarea value={evidence} onChange={(e) => setEvidence(e.target.value)} rows={3} placeholder="What the evidence shows (not just a checkbox)" style={{ ...input, resize: 'vertical', fontFamily: 'inherit' }} /></label>
-          <label style={field}><span style={fieldLabel}>Reference</span><input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="File, test, ADR or report" style={input} /></label>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <label style={{ ...field, flex: 1 }}><span style={fieldLabel}>Method</span>
-              <select value={method} onChange={(e) => setMethod(e.target.value as 'automated' | 'manual' | '')} style={input}>
-                <option value="">—</option><option value="automated">automated</option><option value="manual">manual</option>
-              </select>
-            </label>
-            <label style={{ ...field, flex: 1 }}><span style={fieldLabel}>Verified by</span><input value={by} onChange={(e) => setBy(e.target.value)} placeholder="optional" style={input} /></label>
-          </div>
-        </div>
-        <div style={footer}>
-          {m.error && <span style={{ color: 'var(--danger)', fontSize: 13, flex: 1 }}>{(m.error as Error).message}</span>}
-          <button style={ghost} onClick={onClose}>Cancel</button>
-          <button style={primary} disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Saving…' : 'Save evidence'}</button>
+          <label style={{ ...field, flex: 1 }}><span style={fieldLabel}>Verified by</span><input value={by} onChange={(e) => setBy(e.target.value)} placeholder="optional" style={input} /></label>
         </div>
       </div>
-    </div>
+      <div style={footer}>
+        {m.error && <span style={{ color: 'var(--danger)', fontSize: 13, flex: 1 }}>{(m.error as Error).message}</span>}
+        <button style={ghost} onClick={onClose}>Cancel</button>
+        <button style={primary} disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Saving…' : 'Save evidence'}</button>
+      </div>
+    </Drawer>
   )
 }
 
@@ -155,21 +154,19 @@ function CompleteDialog({ id, readiness, onClose, onDone }: { id: string; readin
     onSuccess: onDone,
   })
   return (
-    <div role="dialog" aria-modal="true" aria-label="Complete initiative" style={overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div style={{ ...drawer, maxWidth: 440 }}>
-        <div style={{ padding: 20, display: 'grid', gap: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 16 }}>Complete initiative {id}</h3>
-          <p style={{ ...muted, lineHeight: 1.5 }}>This records an explicit human completion decision ({readiness.replace(/_/g, ' ')}) and the evidence behind it. It cannot be undone automatically.</p>
-          <label style={field}><span style={fieldLabel}>Decided by</span><input value={by} onChange={(e) => setBy(e.target.value)} placeholder="your name (optional)" style={input} /></label>
-          <label style={field}><span style={fieldLabel}>Note</span><input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="optional" style={input} /></label>
-          {m.error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{(m.error as Error).message}</span>}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-            <button style={ghost} onClick={onClose}>Cancel</button>
-            <button style={primary} disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Completing…' : 'Complete initiative'}</button>
-          </div>
+    <Drawer label="Complete initiative" onClose={onClose} panelStyle={{ ...drawer, maxWidth: 440 }}>
+      <div style={{ padding: 20, display: 'grid', gap: 12 }}>
+        <h3 style={{ margin: 0, fontSize: 16 }}>Complete initiative {id}</h3>
+        <p style={{ ...muted, lineHeight: 1.5 }}>This records an explicit human completion decision ({readiness.replace(/_/g, ' ')}) and the evidence behind it. It cannot be undone automatically.</p>
+        <label style={field}><span style={fieldLabel}>Decided by</span><input value={by} onChange={(e) => setBy(e.target.value)} placeholder="your name (optional)" style={input} /></label>
+        <label style={field}><span style={fieldLabel}>Note</span><input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="optional" style={input} /></label>
+        {m.error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{(m.error as Error).message}</span>}
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button style={ghost} onClick={onClose}>Cancel</button>
+          <button style={primary} disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Completing…' : 'Complete initiative'}</button>
         </div>
       </div>
-    </div>
+    </Drawer>
   )
 }
 
@@ -193,7 +190,6 @@ const primary: CSSProperties = { ...btn, border: '1px solid var(--primary)', bac
 const primaryDisabled: CSSProperties = { ...primary, opacity: 0.5, cursor: 'not-allowed' }
 const ghost: CSSProperties = { ...btn, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--foreground)', fontWeight: 500 }
 const ghostSm: CSSProperties = { ...ghost, padding: '5px 10px', fontSize: 12, flex: '0 0 auto' }
-const overlay: CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }
 const drawer: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg, 12px)', width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto', color: 'var(--foreground)' }
 const field: CSSProperties = { display: 'grid', gap: 5 }
 const fieldLabel: CSSProperties = { fontSize: 13, fontWeight: 600 }

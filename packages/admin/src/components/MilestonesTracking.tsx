@@ -94,8 +94,8 @@ export function MilestonesTracking({ plan, onOpenEpic }: { plan: PlanDetail; onO
                       No readable exit criteria are declared for this milestone{unreadable > 0 ? ' that can be verified' : ''}. It is not counted as complete.
                     </p>
                   )}
-                  {o && o.criteria.map((c, i) => (
-                    <CriterionRow key={i} c={c} terminal={terminal} onRecord={(criterion) => setEvidenceFor({ criterion, milestone: m.id })} />
+                  {o && o.criteria.map((c) => (
+                    <CriterionRow key={c.criterion} c={c} terminal={terminal} onRecord={(criterion) => setEvidenceFor({ criterion, milestone: m.id })} />
                   ))}
                   {o && o.stale.length > 0 && (
                     <p style={{ ...muted, color: 'var(--warning)' }}>Stale evidence (criterion text changed): {o.stale.map((s) => s.criterion).join('; ')}</p>
@@ -110,11 +110,10 @@ export function MilestonesTracking({ plan, onOpenEpic }: { plan: PlanDetail; onO
                   )}
 
                   {!terminal && (
-                    <a role="button" tabIndex={0} style={reviewLink}
-                      onClick={() => { try { window.location.hash = '#evidence' } catch { /* ignore */ } }}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); try { window.location.hash = '#evidence' } catch { /* ignore */ } } }}>
+                    <button type="button" style={reviewLink}
+                      onClick={() => { try { window.location.hash = '#evidence' } catch { /* ignore */ } }}>
                       Review in Evidence &amp; completion →
-                    </a>
+                    </button>
                   )}
                 </div>
               )}
@@ -143,4 +142,4 @@ const panel: CSSProperties = { borderTop: '1px solid var(--border)', padding: '1
 const epicChip: CSSProperties = { padding: '3px 9px', border: '1px solid var(--border)', borderRadius: 999, background: 'var(--background)', color: 'var(--foreground)', cursor: 'pointer', fontSize: 12, fontFamily: 'inherit' }
 const warnRow: CSSProperties = { color: 'var(--warning)', fontSize: 12, margin: '8px 0 0', lineHeight: 1.5 }
 const code: CSSProperties = { fontFamily: 'var(--font-mono, monospace)', fontSize: 11 }
-const reviewLink: CSSProperties = { display: 'inline-block', marginTop: 10, color: 'var(--primary)', cursor: 'pointer', fontSize: 12 }
+const reviewLink: CSSProperties = { display: 'inline-block', marginTop: 10, color: 'var(--primary)', cursor: 'pointer', fontSize: 12, background: 'none', border: 'none', padding: 0, fontFamily: 'inherit' }

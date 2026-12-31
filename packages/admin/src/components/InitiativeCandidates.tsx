@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import type { InitiativeCandidate } from '../lib/api'
+import { Drawer } from './Drawer'
 
 // Candidate management UI (WI-079). Pending candidates can be edited (id, source signals and provenance
 // preserved), removed with a logged justification, or materialized into a draft Work Item. Materialized
@@ -72,24 +73,22 @@ function CandidateDialog({ mode, id, candidate, onClose, onSaved }: {
     onSuccess: onSaved,
   })
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${mode === 'add' ? 'Add' : 'Edit'} candidate`} style={overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div style={{ ...drawer, maxWidth: 440 }}>
-        <div style={{ padding: 20, display: 'grid', gap: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 16 }}>{mode === 'add' ? 'Add candidate' : `Edit ${candidate!.id}`}</h3>
-          <label style={field}><span style={fieldLabel}>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} style={input} /></label>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <label style={{ ...field, flex: 1 }}><span style={fieldLabel}>Type</span><input value={type} onChange={(e) => setType(e.target.value)} placeholder="feature, fix…" style={input} /></label>
-            <label style={{ ...field, flex: 1 }}><span style={fieldLabel}>Expected value</span><input value={expectedValue} onChange={(e) => setExpectedValue(e.target.value)} placeholder="high, medium…" style={input} /></label>
-          </div>
-          <label style={field}><span style={fieldLabel}>Notes</span><input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="optional" style={input} /></label>
-          {m.error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{(m.error as Error).message}</span>}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-            <button style={ghost} onClick={onClose}>Cancel</button>
-            <button style={primary} disabled={m.isPending || !title.trim()} onClick={() => m.mutate()}>{m.isPending ? 'Saving…' : 'Save'}</button>
-          </div>
+    <Drawer label={`${mode === 'add' ? 'Add' : 'Edit'} candidate`} onClose={onClose} panelStyle={{ ...drawer, maxWidth: 440 }}>
+      <div style={{ padding: 20, display: 'grid', gap: 12 }}>
+        <h3 style={{ margin: 0, fontSize: 16 }}>{mode === 'add' ? 'Add candidate' : `Edit ${candidate!.id}`}</h3>
+        <label style={field}><span style={fieldLabel}>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} style={input} /></label>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <label style={{ ...field, flex: 1 }}><span style={fieldLabel}>Type</span><input value={type} onChange={(e) => setType(e.target.value)} placeholder="feature, fix…" style={input} /></label>
+          <label style={{ ...field, flex: 1 }}><span style={fieldLabel}>Expected value</span><input value={expectedValue} onChange={(e) => setExpectedValue(e.target.value)} placeholder="high, medium…" style={input} /></label>
+        </div>
+        <label style={field}><span style={fieldLabel}>Notes</span><input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="optional" style={input} /></label>
+        {m.error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{(m.error as Error).message}</span>}
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button style={ghost} onClick={onClose}>Cancel</button>
+          <button style={primary} disabled={m.isPending || !title.trim()} onClick={() => m.mutate()}>{m.isPending ? 'Saving…' : 'Save'}</button>
         </div>
       </div>
-    </div>
+    </Drawer>
   )
 }
 
@@ -100,20 +99,18 @@ function RemoveDialog({ id, candidate, onClose, onRemoved }: { id: string; candi
     onSuccess: onRemoved,
   })
   return (
-    <div role="dialog" aria-modal="true" aria-label="Remove candidate" style={overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div style={{ ...drawer, maxWidth: 440 }}>
-        <div style={{ padding: 20, display: 'grid', gap: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 16 }}>Remove {candidate.id}</h3>
-          <p style={{ ...muted, lineHeight: 1.5 }}>Removing a committed candidate is a strategic decision. It is logged with your justification and its id is retired (never reused).</p>
-          <label style={field}><span style={fieldLabel}>Justification</span><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this candidate being dropped?" style={input} /></label>
-          {m.error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{(m.error as Error).message}</span>}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-            <button style={ghost} onClick={onClose}>Cancel</button>
-            <button style={{ ...primary, borderColor: 'var(--danger)', background: 'var(--danger)' }} disabled={m.isPending || !reason.trim()} onClick={() => m.mutate()}>{m.isPending ? 'Removing…' : 'Remove candidate'}</button>
-          </div>
+    <Drawer label="Remove candidate" onClose={onClose} panelStyle={{ ...drawer, maxWidth: 440 }}>
+      <div style={{ padding: 20, display: 'grid', gap: 12 }}>
+        <h3 style={{ margin: 0, fontSize: 16 }}>Remove {candidate.id}</h3>
+        <p style={{ ...muted, lineHeight: 1.5 }}>Removing a committed candidate is a strategic decision. It is logged with your justification and its id is retired (never reused).</p>
+        <label style={field}><span style={fieldLabel}>Justification</span><input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this candidate being dropped?" style={input} /></label>
+        {m.error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{(m.error as Error).message}</span>}
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button style={ghost} onClick={onClose}>Cancel</button>
+          <button style={{ ...primary, borderColor: 'var(--danger)', background: 'var(--danger)' }} disabled={m.isPending || !reason.trim()} onClick={() => m.mutate()}>{m.isPending ? 'Removing…' : 'Remove candidate'}</button>
         </div>
       </div>
-    </div>
+    </Drawer>
   )
 }
 
@@ -125,31 +122,29 @@ function MaterializeDialog({ id, candidate, onClose, onDone, onOpenWorkItem }: {
   const m = useMutation({ mutationFn: () => api.materializeInitiativeCandidate(id, candidate.id) })
   const result = m.data
   return (
-    <div role="dialog" aria-modal="true" aria-label="Materialize candidate" style={overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div style={{ ...drawer, maxWidth: 460 }}>
-        <div style={{ padding: 20, display: 'grid', gap: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 16 }}>Materialize {candidate.id}</h3>
-          {!result ? (
-            <>
-              <p style={{ ...muted, lineHeight: 1.5 }}>Preview: this creates <strong>one draft Work Item</strong> from “{candidate.title}”, associated to {id} via <code>initiative: {id}</code> and carrying the candidate id and source signals as provenance. It is idempotent — re-running returns the same Work Item.</p>
-              {m.error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{(m.error as Error).message}</span>}
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button style={ghost} onClick={onClose}>Cancel</button>
-                <button style={primary} disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Materializing…' : 'Confirm & materialize'}</button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p style={{ fontSize: 14 }}>{result.alreadyMaterialized ? 'Already materialized as' : 'Materialized as'} <strong>{result.workItemId}</strong>.</p>
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-                <button style={ghost} onClick={onDone}>Close</button>
-                <button style={primary} onClick={() => { onOpenWorkItem(result.workItemId) }}>Open {result.workItemId}</button>
-              </div>
-            </>
-          )}
-        </div>
+    <Drawer label="Materialize candidate" onClose={onClose} panelStyle={{ ...drawer, maxWidth: 460 }}>
+      <div style={{ padding: 20, display: 'grid', gap: 12 }}>
+        <h3 style={{ margin: 0, fontSize: 16 }}>Materialize {candidate.id}</h3>
+        {!result ? (
+          <>
+            <p style={{ ...muted, lineHeight: 1.5 }}>Preview: this creates <strong>one draft Work Item</strong> from “{candidate.title}”, associated to {id} via <code>initiative: {id}</code> and carrying the candidate id and source signals as provenance. It is idempotent — re-running returns the same Work Item.</p>
+            {m.error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{(m.error as Error).message}</span>}
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button style={ghost} onClick={onClose}>Cancel</button>
+              <button style={primary} disabled={m.isPending} onClick={() => m.mutate()}>{m.isPending ? 'Materializing…' : 'Confirm & materialize'}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p style={{ fontSize: 14 }}>{result.alreadyMaterialized ? 'Already materialized as' : 'Materialized as'} <strong>{result.workItemId}</strong>.</p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button style={ghost} onClick={onDone}>Close</button>
+              <button style={primary} onClick={() => { onOpenWorkItem(result.workItemId) }}>Open {result.workItemId}</button>
+            </div>
+          </>
+        )}
       </div>
-    </div>
+    </Drawer>
   )
 }
 
@@ -160,7 +155,6 @@ const primary: CSSProperties = { ...btn, border: '1px solid var(--primary)', bac
 const ghost: CSSProperties = { ...btn, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--foreground)', fontWeight: 500 }
 const ghostSm: CSSProperties = { ...ghost, padding: '5px 10px', fontSize: 12, flex: '0 0 auto' }
 const linkBtn: CSSProperties = { background: 'none', border: 'none', padding: 0, color: 'var(--primary)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 14 }
-const overlay: CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }
 const drawer: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg, 12px)', width: '100%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto', color: 'var(--foreground)' }
 const field: CSSProperties = { display: 'grid', gap: 5 }
 const fieldLabel: CSSProperties = { fontSize: 13, fontWeight: 600 }

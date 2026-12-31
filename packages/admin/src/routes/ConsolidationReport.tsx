@@ -261,7 +261,7 @@ export function ConsolidationReport() {
                   <div key={c} style={chartRow}>
                     <span style={chartLabel}>
                       {CATEGORY_LABEL[c]}
-                      <span tabIndex={0} role="img" aria-label={`${CATEGORY_LABEL[c]}: ${CATEGORY_DEFINITION[c]}`} title={CATEGORY_DEFINITION[c]} style={infoIcon}><Info size={13} /></span>
+                      <span role="img" aria-label={`${CATEGORY_LABEL[c]}: ${CATEGORY_DEFINITION[c]}`} title={CATEGORY_DEFINITION[c]} style={infoIcon}><Info size={13} /></span>
                     </span>
                     <div style={chartTrack}><div style={{ ...chartFill, width: `${(n / max) * 100}%`, background: CATEGORY_COLOR[c] }} /></div>
                     <strong style={chartValue}>{n}</strong>

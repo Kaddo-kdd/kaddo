@@ -70,13 +70,13 @@ export function AuditCompare() {
         <p style={{ fontSize: 14, color: 'var(--foreground-muted)' }}>At least two audits are needed to compare.</p>
       ) : (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
-          <label style={{ fontSize: 12, color: 'var(--foreground-muted)' }}>Before</label>
-          <select aria-label="Before audit" style={control} value={before} onChange={(e) => setBefore(e.target.value)}>
+          <label htmlFor="audit-compare-before" style={{ fontSize: 12, color: 'var(--foreground-muted)' }}>Before</label>
+          <select id="audit-compare-before" aria-label="Before audit" style={control} value={before} onChange={(e) => setBefore(e.target.value)}>
             <option value="">—</option>
             {runs.data?.map((r) => <option key={r.id} value={r.id}>{r.id} ({r.status})</option>)}
           </select>
-          <label style={{ fontSize: 12, color: 'var(--foreground-muted)' }}>After</label>
-          <select aria-label="After audit" style={control} value={after} onChange={(e) => setAfter(e.target.value)}>
+          <label htmlFor="audit-compare-after" style={{ fontSize: 12, color: 'var(--foreground-muted)' }}>After</label>
+          <select id="audit-compare-after" aria-label="After audit" style={control} value={after} onChange={(e) => setAfter(e.target.value)}>
             <option value="">—</option>
             {runs.data?.map((r) => <option key={r.id} value={r.id}>{r.id} ({r.status})</option>)}
           </select>

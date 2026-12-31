@@ -10,6 +10,7 @@ import { CollaborationOverview } from '../components/CollaborationOverview'
 import { AssignmentDialog } from '../components/AssignmentDialog'
 import { InitiativeCompletion } from '../components/InitiativeCompletion'
 import { InitiativeCandidates } from '../components/InitiativeCandidates'
+import { Drawer } from '../components/Drawer'
 import { SectionTabs, type Section as TabSection } from '../components/SectionTabs'
 
 const card = {
@@ -174,6 +175,7 @@ export function InitiativeDetail() {
             <Section title="Analysis">
               {data.analysis.findings.length === 0
                 ? <div style={{ fontSize: 14, color: 'var(--foreground-muted)' }}>No gaps detected.</div>
+                /* Findings carry no stable id (severity + free-text message); index key is intentional. */
                 : data.analysis.findings.map((f, i) => <FindingRow key={i} f={f} />)}
             </Section>
           </>
@@ -200,8 +202,8 @@ export function InitiativeDetail() {
             {data.externalLinks.length > 0 && (
               <Section title="External links">
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14 }}>
-                  {data.externalLinks.map((l, i) => (
-                    <li key={i} style={{ marginBottom: 4 }}>
+                  {data.externalLinks.map((l) => (
+                    <li key={`${l.integration}:${l.externalId}`} style={{ marginBottom: 4 }}>
                       {l.integration}:{l.externalId}{l.externalType ? ` (${l.externalType})` : ''}
                       {l.externalStatus ? <span style={{ color: 'var(--foreground-muted)' }}> — signal: {l.externalStatus}</span> : null}
                     </li>
@@ -276,24 +278,22 @@ function EditInitiativeDialog({ data, saving, error, onCancel, onSave }: {
   const btn = { padding: '8px 14px', borderRadius: 'var(--radius)', cursor: 'pointer', fontSize: 13, fontFamily: 'inherit', fontWeight: 600 } as const
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Edit initiative ${data.id}`} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }} onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}>
-      <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg, 12px)', width: '100%', maxWidth: 520, maxHeight: '90vh', overflowY: 'auto', color: 'var(--foreground)' }}>
-        <div style={{ padding: 20, display: 'grid', gap: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 16 }}>Edit initiative {data.id}</h3>
-          <label style={labelStyle}><span style={{ fontSize: 13, fontWeight: 600 }}>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} /></label>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <label style={{ ...labelStyle, flex: 1 }}><span style={{ fontSize: 13, fontWeight: 600 }}>Horizon</span><input value={horizon} onChange={(e) => setHorizon(e.target.value)} placeholder="now, next, later…" style={inputStyle} /></label>
-            <label style={{ ...labelStyle, flex: 1 }}><span style={{ fontSize: 13, fontWeight: 600 }}>Priority</span><input value={priority} onChange={(e) => setPriority(e.target.value)} placeholder="high, medium…" style={inputStyle} /></label>
-          </div>
-          <label style={labelStyle}><span style={{ fontSize: 13, fontWeight: 600 }}>Domains</span><input value={domains} onChange={(e) => setDomains(e.target.value)} placeholder="comma-separated" style={inputStyle} /></label>
-          <label style={labelStyle}><span style={{ fontSize: 13, fontWeight: 600 }}>Goal (intention)</span><textarea value={goal} onChange={(e) => setGoal(e.target.value)} rows={4} placeholder="Replaces the ## Goal section; other sections are preserved." style={{ ...inputStyle, resize: 'vertical' }} /></label>
-          {error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</span>}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-            <button onClick={onCancel} style={{ ...btn, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--foreground)', fontWeight: 500 }}>Cancel</button>
-            <button onClick={submit} disabled={saving || !title.trim()} style={{ ...btn, border: '1px solid var(--primary)', background: 'var(--primary)', color: 'var(--primary-foreground, #fff)' }}>{saving ? 'Saving…' : 'Save changes'}</button>
-          </div>
+    <Drawer label={`Edit initiative ${data.id}`} onClose={onCancel} panelStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg, 12px)', width: '100%', maxWidth: 520, maxHeight: '90vh', overflowY: 'auto' }}>
+      <div style={{ padding: 20, display: 'grid', gap: 12 }}>
+        <h3 style={{ margin: 0, fontSize: 16 }}>Edit initiative {data.id}</h3>
+        <label style={labelStyle}><span style={{ fontSize: 13, fontWeight: 600 }}>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} /></label>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <label style={{ ...labelStyle, flex: 1 }}><span style={{ fontSize: 13, fontWeight: 600 }}>Horizon</span><input value={horizon} onChange={(e) => setHorizon(e.target.value)} placeholder="now, next, later…" style={inputStyle} /></label>
+          <label style={{ ...labelStyle, flex: 1 }}><span style={{ fontSize: 13, fontWeight: 600 }}>Priority</span><input value={priority} onChange={(e) => setPriority(e.target.value)} placeholder="high, medium…" style={inputStyle} /></label>
+        </div>
+        <label style={labelStyle}><span style={{ fontSize: 13, fontWeight: 600 }}>Domains</span><input value={domains} onChange={(e) => setDomains(e.target.value)} placeholder="comma-separated" style={inputStyle} /></label>
+        <label style={labelStyle}><span style={{ fontSize: 13, fontWeight: 600 }}>Goal (intention)</span><textarea value={goal} onChange={(e) => setGoal(e.target.value)} rows={4} placeholder="Replaces the ## Goal section; other sections are preserved." style={{ ...inputStyle, resize: 'vertical' }} /></label>
+        {error && <span style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</span>}
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button onClick={onCancel} style={{ ...btn, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--foreground)', fontWeight: 500 }}>Cancel</button>
+          <button onClick={submit} disabled={saving || !title.trim()} style={{ ...btn, border: '1px solid var(--primary)', background: 'var(--primary)', color: 'var(--primary-foreground, #fff)' }}>{saving ? 'Saving…' : 'Save changes'}</button>
         </div>
       </div>
-    </div>
+    </Drawer>
   )
 }

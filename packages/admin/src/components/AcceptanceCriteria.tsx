@@ -30,13 +30,13 @@ export function AcceptanceCriteria({ criteria, completed = false }: Props) {
         </div>
       )}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {criteria.map((c, i) => {
+        {criteria.map((c) => {
           // When evidence is not recorded, render neutral markers — never a "pending" verdict.
           const showState = !evidenceNotRecorded && c.checked !== null
           const marker = evidenceNotRecorded ? '○' : c.checked === true ? '✓' : c.checked === false ? '○' : '•'
           const color = c.checked === true && !evidenceNotRecorded ? 'var(--success)' : 'var(--foreground-muted)'
           return (
-            <li key={i} style={{ display: 'flex', gap: 10, fontSize: 14, lineHeight: 1.5 }}>
+            <li key={c.text} style={{ display: 'flex', gap: 10, fontSize: 14, lineHeight: 1.5 }}>
               <span aria-hidden style={{ color, fontWeight: 700, flexShrink: 0 }}>{marker}</span>
               <span style={{ color: 'var(--foreground)' }}>
                 {c.text}

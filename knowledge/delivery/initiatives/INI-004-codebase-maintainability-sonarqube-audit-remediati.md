@@ -333,17 +333,65 @@ completa 2497 tests verde):
 **Diferido para su propio WI/PR revisado** (no apto para batch a ciegas antes de
 un publish a npm):
 
-- **MAINT-C5 (Admin a11y):** el lint del repo es `eslint packages --ext .ts` —
-  **no cubre `.tsx`**, así que el Admin nunca se ha lint-eado. Activar `jsx-a11y`
-  implica habilitar lint de `.tsx` por primera vez (puede exponer cientos de
-  hallazgos no-a11y), crear el `Drawer` compartido y migrar los drawers, y
-  reemplazar ~75 `key={i}` con juicio de id estable por lista. Es un esfuerzo de
-  UI grande con riesgo de regresión visual/funcional; debe ir como PR propio.
 - **MAINT-C7 (codemods ~1000 sitios):** la mayoría de reglas SonarJS
   (S7778/S3358/S6759/…) **no** tienen autofix fiable; aplicarlas a mano o con
   autofix parcial sobre ~1000 sitios no es verificable por lotes con seguridad en
   esta tanda de release. Requiere instalar `eslint-plugin-sonarjs` y validar
   batch por batch en su propio PR.
+
+### MAINT-C5 (Admin a11y) — Entregado (2026-12-31)
+
+Entregado en su propio PR (rama `feat/maint-c5-admin-a11y`), alcance **solo
+`packages/admin`**. Verificado con `pnpm --filter @kaddo/admin build`
+(`tsc -b && vite build`, typecheck incluido) + 97 tests unitarios de Admin verdes
++ el gate `jsx-a11y` limpio. Sin cambios de dependencias de runtime.
+
+**1. `Drawer` accesible compartido.** Nuevo `src/components/Drawer.tsx`:
+`role="dialog"` + `aria-modal` + nombre accesible (`aria-label`/`aria-labelledby`),
+focus-trap sobre los focusables del panel (foco al montar, restaurado al
+desmontar), cierre con Escape, y cierre por clic-fuera mediante un `<button>` de
+backdrop real (`tabIndex=-1`, fuera del orden de tabulación) en lugar de un
+`<div>` con `onClick`. Así ninguna interacción recae sobre un elemento no
+interactivo — resuelve S1082 (eventos de ratón sin teclado), S6847 (handlers en
+no interactivos) y mantiene un `role` de diálogo correcto y no redundante (S6819).
+Migrados a `Drawer`: `EvidenceDrawer`, `AssignmentDialog`, `ConfirmDialog`, los
+diálogos de `InitiativeCandidates` (3), `InitiativeCompletion` (2),
+`PlanningCompletion`, `PlanningInsights` (AttentionExplorer), `PlanningManage`
+(primitiva local `Drawer` + `ConfirmBox`), `MermaidDiagram` (overlay fullscreen,
+conservando su `createPortal`) y el diálogo de edición de `InitiativeDetail`
+(descubierto por grep, no estaba en la lista original). Se eliminaron los
+`overlay`/focus-trap/Escape duplicados en cada sitio.
+
+**2. Gate de lint `jsx-a11y` — decisión de alcance.** El lint raíz
+(`eslint packages --ext .ts`) nunca cubrió `.tsx`, así que el Admin jamás se había
+lint-eado; activar el config raíz sobre `.tsx` expondría cientos de hallazgos NO
+a11y de golpe. Decisión: **gate a11y-only y aislado**. Se añade
+`packages/admin/.eslintrc.a11y.cjs` que extiende **solo** `plugin:jsx-a11y/recommended`,
+y el script `pnpm --filter @kaddo/admin lint:a11y` lo corre con
+`--no-eslintrc --config` sobre `src/**/*.tsx`. Al estar aislado: (a) no hereda las
+reglas TypeScript del raíz, (b) no cambia cómo el lint raíz trata los `.ts` de
+Admin. `eslint-plugin-react-hooks` se registra con **todas sus reglas apagadas**,
+solo para que resuelvan las directivas `// eslint-disable-next-line
+react-hooks/exhaustive-deps` ya presentes en el árbol. Ampliar el lint de `.tsx`
+al conjunto completo de reglas es un esfuerzo aparte (junto a MAINT-C7). DevDeps
+de Admin añadidas: `eslint`, `eslint-plugin-jsx-a11y`, `eslint-plugin-react-hooks`,
+`@typescript-eslint/parser`. Hallazgos a11y fuera de los drawers también resueltos
+para dejar el gate verde: `<a onClick>`/`<div onClick>` → `<button>`
+(MilestonesTracking, Overview, Planning), `label` sin control asociado
+(`htmlFor`/`id` en AuditCompare, Integrations), `autoFocus` eliminado
+(PlanningManage, Deprecations, Initiatives), `tabIndex` no interactivo
+(ConsolidationReport).
+
+**3. Keys estables — solo donde hay id único claro.** Reemplazados `key={i}` por
+una identidad real donde existe: `c.criterion` (criterios de outcome en
+InitiativeCompletion, MilestonesTracking, PlanningCompletion), `c.text` (ACs),
+`${m.id}:${m.environment}` (migraciones), `${n.rel}-${n.id}` (nodos de
+SystemDetails), `${l.integration}:${l.externalId}` (external links). **No se
+forzaron keys inventadas:** los arrays de primitivos (reasons/warnings/blockers/
+changedPaths/evidence/notEvaluated/scopeUnknowns…), los hallazgos sin id
+(level + mensaje libre) y las filas reordenables con id editable de
+`PlanningManage` conservan `key={i}` — anotado inline en los casos de objetos y
+aquí para los de primitivos.
 
 ## Learning
 

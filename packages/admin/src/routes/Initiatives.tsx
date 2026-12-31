@@ -80,7 +80,6 @@ export function Initiatives() {
   const CreateForm = (
     <div style={{ display: 'flex', gap: 10, marginBottom: 24, alignItems: 'center' }}>
       <input
-        autoFocus
         type="text"
         placeholder="Initiative title"
         value={title}
