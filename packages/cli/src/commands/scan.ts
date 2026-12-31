@@ -6,7 +6,7 @@ import { buildBaseline, serializeBaseline, readProjectContext } from '../core/sc
 import { renderInventory } from '../templates/inventory-template.js'
 import { loadConfig, describeProject, nextStepsForState, ConfigError } from '../core/config.js'
 import { printCommandFooter } from '../core/command-help.js'
-import { signalCount, renderSignalsConsole } from '../core/scan-signals.js'
+import { renderSignalsConsole } from '../core/scan-signals.js'
 
 function formatList(items: string[]): string {
   return items.length > 0 ? items.map((i) => `  - ${i}`).join('\n') : '  (none detected)'

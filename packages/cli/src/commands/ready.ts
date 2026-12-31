@@ -6,7 +6,7 @@
 import fs from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
-import { exists, readFile, writeFile, join, ensureDir } from '../utils/fs.js'
+import { readFile, writeFile, ensureDir } from '../utils/fs.js'
 import { loadConfig } from '../core/config.js'
 import { discoverWorkItems, type KnowledgeArtifact } from '../services/knowledge-artifacts.js'
 import { parseWorkItemSource, renderSourceCompact } from '../core/work-item-source.js'

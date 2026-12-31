@@ -1,4 +1,3 @@
-import path from 'path'
 import { exists, readFile, readDir, isDir, isFile, join } from '../utils/fs.js'
 import { buildScanSignals, type ScanSignals } from '../core/scan-signals.js'
 

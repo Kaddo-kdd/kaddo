@@ -1,5 +1,5 @@
 import { cwd, exists, join, writeFile, readFile } from '../utils/fs.js'
-import { intro, outro, log, text, select } from '../utils/ui.js'
+import { intro, outro, log, text } from '../utils/ui.js'
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
 
 const DESCRIPTOR_PATH = 'knowledge/module.yml'

@@ -3,7 +3,7 @@ import { findWorkItemType } from '../modules/registry.js'
 import type { ModuleWorkItemType } from '../modules/types.js'
 import { exists, readFile, readDir, writeFile, join, cwd, isFile, ensureDir } from '../utils/fs.js'
 import { intro, outro, log, text, select, confirm } from '../utils/ui.js'
-import { loadConfig, createGuidanceForState, ConfigError, isCore } from '../core/config.js'
+import { loadConfig, createGuidanceForState, ConfigError } from '../core/config.js'
 import {
   parseRoadmapCandidates,
   normalizeCapabilityList,

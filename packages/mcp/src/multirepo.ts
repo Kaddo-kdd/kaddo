@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
-import { readYaml, readText, writeDerived, assertMcpDerivedWritePath } from './project.js'
+import { readYaml, readText, writeDerived } from './project.js'
 import { listWorkItems, type WorkItemSummary } from './workitems.js'
 import type { ToolResult } from './tools.js'
 

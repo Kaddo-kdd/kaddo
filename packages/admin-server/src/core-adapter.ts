@@ -15,7 +15,6 @@ import {
   loadConfig,
   projectMode,
   setProjectMode,
-  isModule,
   loadMappedModules,
   detectModuleStatus,
   readModuleContext,

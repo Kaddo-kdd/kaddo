@@ -9,7 +9,7 @@ import {
   ImportError,
 } from '../core/work-item-import.js'
 import { intro, outro, log, confirm, cancel, select } from '../utils/ui.js'
-import { exists, readFile, cwd } from '../utils/fs.js'
+import { exists, readFile } from '../utils/fs.js'
 
 function requireProject(dir: string): void {
   if (!loadConfig(dir)) {

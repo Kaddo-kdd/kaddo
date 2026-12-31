@@ -33,7 +33,7 @@ import {
 } from './lifecycle.js'
 import { buildProjectRoute, renderRouteMarkdown, type ProjectRoute } from './project-route.js'
 import { type ScanSignals, renderSignalsCompact, signalCount } from './scan-signals.js'
-import { parseWorkItemSource, summarizeWorkItemSources, renderSourcesSummary } from './work-item-source.js'
+import { parseWorkItemSource } from './work-item-source.js'
 import { analyzeMetadataHealth, type MetadataHealth } from './metadata-health.js'
 
 const ARCH_DIR = 'knowledge'

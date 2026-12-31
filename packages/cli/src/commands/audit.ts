@@ -12,14 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {
   discoverProject,
-  resolveAuditScope,
-  createDependencyAnalyzer,
-  createTypescriptAnalyzer,
   execaRunner,
-  runAudit,
-  correlateFindings,
-  renderAuditReport,
-  writeAuditArtifacts,
   serializeAuditRun,
   nextAuditRunId,
   readAuditRun,
@@ -44,7 +37,6 @@ import {
   type AuditRunSummary,
   type AuditFindingFilters,
   type CommandRunner,
-  type DiscoveredModuleRef,
   type FindingSeverity,
   type FindingConfidence,
 } from '../core.js'
@@ -62,8 +54,6 @@ export function runAuditLinkCommand(runId: string, findingId: string, workItemId
     process.exitCode = 2
   }
 }
-import { discoverKnowledge } from '../services/knowledge-artifacts.js'
-import { loadOwners } from '../services/owners.js'
 import { cwd } from '../utils/fs.js'
 import { confirm } from '../utils/ui.js'
 

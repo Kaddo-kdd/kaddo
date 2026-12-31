@@ -6,11 +6,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import matter from 'gray-matter'
-import { readFile, exists, join, cwd, ensureDir } from '../utils/fs.js'
+import { readFile, exists, join, ensureDir } from '../utils/fs.js'
 import { discoverKnowledge, discoverWorkItems } from '../services/knowledge-artifacts.js'
 import { loadMappedModules } from '../services/mapped-modules.js'
 import {
-  getResource,
   parseWorkItemResources,
   looksLikeSecretCoordinate,
   RESOURCE_ARTIFACT_TYPE,

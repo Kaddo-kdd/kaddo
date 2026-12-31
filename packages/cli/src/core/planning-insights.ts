@@ -20,7 +20,7 @@ import {
   type OutcomeVerification,
   type CompletionReadiness,
 } from './delivery-verification.js'
-import { discoverInitiatives, type Initiative } from './initiative.js'
+import { discoverInitiatives } from './initiative.js'
 import { evaluateInitiativeCompletion } from './initiative-verification.js'
 import { discoverWorkItems } from '../services/knowledge-artifacts.js'
 import type { KnowledgeArtifact } from '../services/knowledge-artifacts.js'

@@ -6,7 +6,7 @@
 // conservative and never recommends `create --from roadmap` with an empty roadmap.
 
 import { exists, readFile, join, isFile } from '../utils/fs.js'
-import { loadConfig, isModule, isCore, projectMode, systemName } from './config.js'
+import { loadConfig, isModule, isCore, projectMode } from './config.js'
 import { parse as parseYaml } from 'yaml'
 import { agentInstallPath, agentGroupOf } from '../agents/groups.js'
 import { analyzeKnowledgeArtifact } from './artifact-quality.js'

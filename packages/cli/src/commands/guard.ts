@@ -15,7 +15,7 @@ import { resolvePlugins, runPlugins, type PluginSignal } from '../plugins/regist
 import { loadOwners, resolveAffectedOwners, collectMatchedDomains } from '../services/owners.js'
 import { loadConfig as loadKaddoConfig } from '../core/config.js'
 import { recordGuardRun, type GuardWarning } from '../core/guard-history.js'
-import { analyzeLegacyRiskIntersections, type LegacyRiskIntersection } from '../core/legacy-guard.js'
+import { analyzeLegacyRiskIntersections } from '../core/legacy-guard.js'
 
 const ARCH_DIR = 'knowledge'
 const CONFIG_PATH = '.kaddo/config.yml'

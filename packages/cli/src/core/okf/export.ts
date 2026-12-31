@@ -8,7 +8,6 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import matter from 'gray-matter'
 import { discoverKnowledge } from '../../services/knowledge-artifacts.js'
 import { buildConcept, isAgentInstruction } from './mapping.js'
 import { reportConcepts, externalCapsuleConcepts } from './extras.js'
