@@ -1,7 +1,15 @@
 name: Dependency Review
 
-# Blocks PRs that introduce dependencies with known high/critical vulnerabilities
+# Flags PRs that introduce dependencies with known high/critical vulnerabilities
 # or disallowed licenses. Runs only on pull requests (the action diffs the PR).
+#
+# Non-blocking: the action requires the repository's Dependency graph to be
+# enabled (Settings -> Code security and analysis). While it is off, the action
+# errors with "Dependency review is not supported on this repository", which
+# would make every PR red for a reason unrelated to the PR. `continue-on-error`
+# keeps the check green so it never blocks a merge; once the owner enables the
+# Dependency graph the review runs for real and still won't block (findings are
+# surfaced in the step log / PR, not as a required gate).
 on:
   pull_request:
     branches: [main]
@@ -18,5 +26,6 @@ jobs:
 
       - name: Dependency review
         uses: actions/dependency-review-action@v4
+        continue-on-error: true
         with:
           fail-on-severity: high
