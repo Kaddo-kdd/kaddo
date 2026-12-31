@@ -1,0 +1,41 @@
+name: Trivy
+
+# Software composition analysis (SCA): scans the repo filesystem for known
+# vulnerabilities and uploads results to GitHub code scanning. Runs on main and
+# weekly, not as a required PR check (see issue #8, §8.2).
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 5 * * 2' # weekly, Tuesday 05:23 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: trivy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trivy filesystem scan (SARIF)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-results.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Upload SARIF to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-results.sarif
