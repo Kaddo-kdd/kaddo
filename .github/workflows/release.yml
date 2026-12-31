@@ -20,17 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - uses: ./.github/actions/setup
         with:
-          version: 11
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
           registry-url: 'https://registry.npmjs.org'
-
-      - run: pnpm install --frozen-lockfile
 
       # Guard: the README that will be packed into @kaddo/cli must match the canonical root README
       # of the tag being published. Fails the release on drift (WI-026).

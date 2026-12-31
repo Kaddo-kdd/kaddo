@@ -1,0 +1,33 @@
+name: Setup pnpm + Node
+description: >-
+  Install pnpm, set up Node.js with the pnpm cache, and install the workspace
+  dependencies with a frozen lockfile. Shared by the CI, audit-sandbox,
+  telemetry-integration and release workflows to avoid duplicating the setup
+  block (issue #8, Ola 1). Checkout is intentionally left to the caller so jobs
+  that need multiple/custom checkouts keep control.
+inputs:
+  node-version:
+    description: Node.js version to set up.
+    required: false
+    default: '22'
+  registry-url:
+    description: >-
+      Optional npm registry URL for publishing. When empty (the default),
+      setup-node configures no registry auth — safe for non-publishing jobs.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 11
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: pnpm
+        registry-url: ${{ inputs.registry-url }}
+
+    - run: pnpm install --frozen-lockfile
+      shell: bash

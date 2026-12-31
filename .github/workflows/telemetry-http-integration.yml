@@ -42,19 +42,10 @@ jobs:
           path: telemetry
           token: ${{ secrets.TELEMETRY_READ_TOKEN }}
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup pnpm + Node and install Kaddo dependencies
+        uses: ./.github/actions/setup
         with:
           node-version: "24"
-          cache: pnpm
-
-      - name: Install Kaddo dependencies
-        run: pnpm install --frozen-lockfile
 
       - name: Install telemetry harness dependencies
         working-directory: telemetry
