@@ -420,7 +420,6 @@ export async function runModulesDiscover(opts: { apply?: boolean } = {}): Promis
       d.status === 'not_configured' ? '○' :
       d.status === 'foreign_system' ? '!' :
       d.status === 'duplicate' ? '!' :
-      d.status === 'missing' ? '✗' :
       '✗'
     console.log(`${icon} ${d.id}`)
     console.log(`  ${d.path}`)
