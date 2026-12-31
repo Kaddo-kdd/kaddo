@@ -187,41 +187,7 @@ export function resolveNextStep(dir: string, now: Date = new Date()): NextStepRe
 
   // POC is an operating mode, not a lifecycle state. Its route deliberately avoids the
   // standard roadmap/capability flow and keeps work focused on an evidence-backed experiment.
-  if (projectMode(config) === 'poc') {
-    const poc = readPocSummary(dir)
-    if (!poc.exists) {
-      return { id: 'poc-artifact', phase: 'POC Definition', label: 'Create or restore the POC artifact.', command: 'kaddo project mode poc', target: POC_ARTIFACT_PATH, reason: `Missing ${POC_ARTIFACT_PATH}.` }
-    }
-    if (!poc.hypothesisDefined) {
-      return { id: 'poc-hypothesis', phase: 'POC Definition', label: 'Define the POC hypothesis.', target: POC_ARTIFACT_PATH, reason: 'The POC needs a testable hypothesis before work begins.' }
-    }
-    if (poc.successCriteriaCount === 0) {
-      return { id: 'poc-success-criteria', phase: 'POC Definition', label: 'Define observable POC success criteria.', target: POC_ARTIFACT_PATH, reason: 'No success criteria are defined for the hypothesis.' }
-    }
-    const qCurrentState = analyzeKnowledgeArtifact(dir, CS)
-    const qCodebase = analyzeKnowledgeArtifact(dir, CB)
-    if (exists(join(dir, '.kaddo', 'scan.json')) && (qCurrentState !== 'useful' || qCodebase !== 'useful')) {
-      return { id: 'poc-technical-context', phase: 'POC Discovery', label: 'Document the minimal technical context for the experiment.', target: qCurrentState !== 'useful' ? CS : CB, agent: 'architecture-agent', reason: 'The experiment surface and constraints are not yet sufficiently documented.' }
-    }
-    const delivery = buildDeliveryState(dir)
-    if (delivery.total_work_items === 0) {
-      return { id: 'poc-create-experiment', phase: 'Experiment', label: 'Create the first experiment Work Item (prefer `spike`).', command: 'kaddo create spike', reason: 'The POC has no Work Item to produce evidence.' }
-    }
-    if (delivery.in_progress_work_items > 0) {
-      return { id: 'guard', phase: 'Experiment', label: 'Run `kaddo guard` and capture evidence from the experiment.', command: 'kaddo guard', reason: `${delivery.in_progress_work_items} experiment Work Item(s) are in progress.` }
-    }
-    if (delivery.ready_work_items > 0 || delivery.draft_work_items > 0 || delivery.blocked_work_items > 0) {
-      return { id: delivery.ready_work_items > 0 ? 'implement-work-item' : 'refine-work-item', phase: 'Experiment', label: delivery.ready_work_items > 0 ? 'Implement the ready experiment Work Item and collect evidence.' : 'Refine the experiment Work Item before running it.', agent: 'work-item-agent', reason: 'The POC evidence Work Item is not complete yet.' }
-    }
-    if (poc.conclusion === 'pending') {
-      return { id: 'poc-evaluate', phase: 'Evaluation', label: 'Evaluate the experiment evidence and record the POC conclusion.', target: POC_ARTIFACT_PATH, reason: 'Experiment Work Items are complete but the POC conclusion is pending.' }
-    }
-    const report = buildPocReportContext(dir)
-    if (report.status !== 'current') {
-      return { id: 'poc-final-report', phase: 'Conclusion', label: `POC concluded: ${poc.conclusion}. Generate a final report if it would help communicate the result.`, command: 'kaddo poc report', target: POC_ARTIFACT_PATH, reason: report.status === 'stale' ? 'The latest final report is stale after source changes.' : 'A final report is optional and has not been generated.' }
-    }
-    return { id: 'poc-complete', phase: 'Conclusion', label: `POC concluded: ${poc.conclusion}. Decide whether to graduate it to standard delivery.`, target: POC_ARTIFACT_PATH, reason: 'The POC conclusion and final report are current.' }
-  }
+  if (projectMode(config) === 'poc') return resolvePocNextStep(dir)
 
   const q = (rel: string) => analyzeKnowledgeArtifact(dir, rel)
   const resolveAgent = (agent: string) => {
@@ -233,70 +199,9 @@ export function resolveNextStep(dir: string, now: Date = new Date()): NextStepRe
   }
   const moduleRepo = isModule(config)
   const coreRepo = isCore(config)
-  // VS-093: module-context.md moved to knowledge/tech/module/; support legacy path.
-  const MC = exists(join(dir, 'knowledge/tech/module/module-context.md'))
-    ? 'knowledge/tech/module/module-context.md'
-    : 'knowledge/module/module-context.md'
 
   // VS-091: module repos skip business/product and agents/skills checks.
-  if (moduleRepo) {
-    const qMC = q(MC)
-    if (qMC === 'missing') {
-      return { id: 'init-module-context', phase: 'Setup', label: 'Create `knowledge/tech/module/module-context.md` for this module.', command: 'kaddo init', reason: 'Module context file is missing. Re-run `kaddo init` as a multirepo module.' }
-    }
-
-    if ((state === 'pre-ai' || state === 'legacy') && !exists(join(dir, '.kaddo', 'scan.json'))) {
-      return { id: 'scan', phase: 'Discovery', label: 'Run `kaddo scan` to capture deterministic signals from the existing code.', command: 'kaddo scan', reason: 'No scan baseline exists for this existing project yet.' }
-    }
-    if (!exists(join(dir, '.kaddo', 'context-pack.md'))) {
-      return { id: 'context', phase: 'Discovery', label: 'Run `kaddo context` to prepare the LLM context pack.', command: 'kaddo context', reason: 'No context pack has been generated yet.' }
-    }
-
-    if (qMC !== 'useful') {
-      const ar = resolveAgent('module-context-agent')
-      return {
-        id: 'refine-module-context', phase: 'Knowledge Refinement',
-        label: 'Use module-context-agent to refine `knowledge/tech/module/module-context.md`.',
-        agent: 'module-context-agent', skill: 'module-context-refinement', target: MC,
-        agentPath: ar.agentPath, agentInstalled: ar.agentInstalled, installCommand: ar.installCommand,
-        reason: 'Module context is still a placeholder.',
-        instructions: [
-          'Refine the module context using evidence from this repository.',
-          'Use the parent system context when available.',
-          'Do not create business, product, roadmap or Work Items in this module.',
-          'Do not install agents or skills in this module.',
-          'Do not write application code.',
-          'Preserve frontmatter and record unknowns as open questions.',
-        ],
-      }
-    }
-
-    const qCurrentState = q(CS), qCodebase = q(CB)
-    if (qCurrentState !== 'useful') {
-      return {
-        id: 'refine-current-state', phase: 'Knowledge Refinement',
-        label: 'Use architecture-agent to complete `knowledge/tech/current-state.md`.',
-        agent: 'architecture-agent', target: CS,
-        reason: `${CS} is still a bootstrap placeholder or too thin.`,
-        instructions: ['Describe the module\'s local architecture.', 'Do not write code.'],
-      }
-    }
-    if (qCodebase !== 'useful') {
-      return {
-        id: 'refine-codebase', phase: 'Knowledge Refinement',
-        label: 'Use architecture-agent to complete `knowledge/tech/codebase.md`.',
-        agent: 'architecture-agent', target: CB,
-        reason: `${CB} is still a bootstrap placeholder or too thin.`,
-        instructions: ['Map the module\'s local codebase structure.', 'Do not write code.'],
-      }
-    }
-
-    if (!exists(join(dir, '.kaddo', 'understand.md'))) {
-      return { id: 'understand', phase: 'Discovery', label: 'Run `kaddo understand` to summarize the project context.', command: 'kaddo understand', reason: 'No understand handoff has been generated yet.' }
-    }
-
-    return { id: 'module-ready', phase: 'Ready for Core Orchestration', label: 'Module knowledge is complete. Create and manage Work Items from the core repository.', reason: 'This module\'s knowledge is ready for core orchestration. Work Items are created and tracked in the core.' }
-  }
+  if (moduleRepo) return resolveModuleNextStep(dir, state)
 
   // Non-module (core or single repo) flow.
   const qBusiness = q(B), qProduct = q(P), qCap = q(CAP), qCurrentState = q(CS), qCodebase = q(CB)
@@ -378,6 +283,126 @@ export function resolveNextStep(dir: string, now: Date = new Date()): NextStepRe
 
   const roadmap = roadmapSignal(dir)
 
+  // VS-090 onward: the active-delivery / roadmap / maintenance decision tree.
+  return resolveDeliveryNextStep(st, secondary, roadmap)
+}
+
+/** POC operating mode route (VS): evidence-backed experiment flow. */
+function resolvePocNextStep(dir: string): NextStepRecommendation {
+  const poc = readPocSummary(dir)
+  if (!poc.exists) {
+    return { id: 'poc-artifact', phase: 'POC Definition', label: 'Create or restore the POC artifact.', command: 'kaddo project mode poc', target: POC_ARTIFACT_PATH, reason: `Missing ${POC_ARTIFACT_PATH}.` }
+  }
+  if (!poc.hypothesisDefined) {
+    return { id: 'poc-hypothesis', phase: 'POC Definition', label: 'Define the POC hypothesis.', target: POC_ARTIFACT_PATH, reason: 'The POC needs a testable hypothesis before work begins.' }
+  }
+  if (poc.successCriteriaCount === 0) {
+    return { id: 'poc-success-criteria', phase: 'POC Definition', label: 'Define observable POC success criteria.', target: POC_ARTIFACT_PATH, reason: 'No success criteria are defined for the hypothesis.' }
+  }
+  const qCurrentState = analyzeKnowledgeArtifact(dir, CS)
+  const qCodebase = analyzeKnowledgeArtifact(dir, CB)
+  if (exists(join(dir, '.kaddo', 'scan.json')) && (qCurrentState !== 'useful' || qCodebase !== 'useful')) {
+    return { id: 'poc-technical-context', phase: 'POC Discovery', label: 'Document the minimal technical context for the experiment.', target: qCurrentState !== 'useful' ? CS : CB, agent: 'architecture-agent', reason: 'The experiment surface and constraints are not yet sufficiently documented.' }
+  }
+  const delivery = buildDeliveryState(dir)
+  if (delivery.total_work_items === 0) {
+    return { id: 'poc-create-experiment', phase: 'Experiment', label: 'Create the first experiment Work Item (prefer `spike`).', command: 'kaddo create spike', reason: 'The POC has no Work Item to produce evidence.' }
+  }
+  if (delivery.in_progress_work_items > 0) {
+    return { id: 'guard', phase: 'Experiment', label: 'Run `kaddo guard` and capture evidence from the experiment.', command: 'kaddo guard', reason: `${delivery.in_progress_work_items} experiment Work Item(s) are in progress.` }
+  }
+  if (delivery.ready_work_items > 0 || delivery.draft_work_items > 0 || delivery.blocked_work_items > 0) {
+    return { id: delivery.ready_work_items > 0 ? 'implement-work-item' : 'refine-work-item', phase: 'Experiment', label: delivery.ready_work_items > 0 ? 'Implement the ready experiment Work Item and collect evidence.' : 'Refine the experiment Work Item before running it.', agent: 'work-item-agent', reason: 'The POC evidence Work Item is not complete yet.' }
+  }
+  if (poc.conclusion === 'pending') {
+    return { id: 'poc-evaluate', phase: 'Evaluation', label: 'Evaluate the experiment evidence and record the POC conclusion.', target: POC_ARTIFACT_PATH, reason: 'Experiment Work Items are complete but the POC conclusion is pending.' }
+  }
+  const report = buildPocReportContext(dir)
+  if (report.status !== 'current') {
+    return { id: 'poc-final-report', phase: 'Conclusion', label: `POC concluded: ${poc.conclusion}. Generate a final report if it would help communicate the result.`, command: 'kaddo poc report', target: POC_ARTIFACT_PATH, reason: report.status === 'stale' ? 'The latest final report is stale after source changes.' : 'A final report is optional and has not been generated.' }
+  }
+  return { id: 'poc-complete', phase: 'Conclusion', label: `POC concluded: ${poc.conclusion}. Decide whether to graduate it to standard delivery.`, target: POC_ARTIFACT_PATH, reason: 'The POC conclusion and final report are current.' }
+}
+
+/** VS-091: module-repo route — skips business/product and agents/skills checks. */
+function resolveModuleNextStep(dir: string, state: string): NextStepRecommendation {
+  const q = (rel: string) => analyzeKnowledgeArtifact(dir, rel)
+  const resolveAgent = (agent: string) => {
+    const file = agent.endsWith('.md') ? agent : `${agent}.md`
+    const path = agentInstallPath(file)
+    const installed = isFile(join(dir, path))
+    const group = agentGroupOf(file)
+    return { agentPath: path, agentInstalled: installed, installCommand: installed ? undefined : `kaddo add agents --group ${group}` }
+  }
+  // VS-093: module-context.md moved to knowledge/tech/module/; support legacy path.
+  const MC = exists(join(dir, 'knowledge/tech/module/module-context.md'))
+    ? 'knowledge/tech/module/module-context.md'
+    : 'knowledge/module/module-context.md'
+
+  const qMC = q(MC)
+  if (qMC === 'missing') {
+    return { id: 'init-module-context', phase: 'Setup', label: 'Create `knowledge/tech/module/module-context.md` for this module.', command: 'kaddo init', reason: 'Module context file is missing. Re-run `kaddo init` as a multirepo module.' }
+  }
+
+  if ((state === 'pre-ai' || state === 'legacy') && !exists(join(dir, '.kaddo', 'scan.json'))) {
+    return { id: 'scan', phase: 'Discovery', label: 'Run `kaddo scan` to capture deterministic signals from the existing code.', command: 'kaddo scan', reason: 'No scan baseline exists for this existing project yet.' }
+  }
+  if (!exists(join(dir, '.kaddo', 'context-pack.md'))) {
+    return { id: 'context', phase: 'Discovery', label: 'Run `kaddo context` to prepare the LLM context pack.', command: 'kaddo context', reason: 'No context pack has been generated yet.' }
+  }
+
+  if (qMC !== 'useful') {
+    const ar = resolveAgent('module-context-agent')
+    return {
+      id: 'refine-module-context', phase: 'Knowledge Refinement',
+      label: 'Use module-context-agent to refine `knowledge/tech/module/module-context.md`.',
+      agent: 'module-context-agent', skill: 'module-context-refinement', target: MC,
+      agentPath: ar.agentPath, agentInstalled: ar.agentInstalled, installCommand: ar.installCommand,
+      reason: 'Module context is still a placeholder.',
+      instructions: [
+        'Refine the module context using evidence from this repository.',
+        'Use the parent system context when available.',
+        'Do not create business, product, roadmap or Work Items in this module.',
+        'Do not install agents or skills in this module.',
+        'Do not write application code.',
+        'Preserve frontmatter and record unknowns as open questions.',
+      ],
+    }
+  }
+
+  const qCurrentState = q(CS), qCodebase = q(CB)
+  if (qCurrentState !== 'useful') {
+    return {
+      id: 'refine-current-state', phase: 'Knowledge Refinement',
+      label: 'Use architecture-agent to complete `knowledge/tech/current-state.md`.',
+      agent: 'architecture-agent', target: CS,
+      reason: `${CS} is still a bootstrap placeholder or too thin.`,
+      instructions: ['Describe the module\'s local architecture.', 'Do not write code.'],
+    }
+  }
+  if (qCodebase !== 'useful') {
+    return {
+      id: 'refine-codebase', phase: 'Knowledge Refinement',
+      label: 'Use architecture-agent to complete `knowledge/tech/codebase.md`.',
+      agent: 'architecture-agent', target: CB,
+      reason: `${CB} is still a bootstrap placeholder or too thin.`,
+      instructions: ['Map the module\'s local codebase structure.', 'Do not write code.'],
+    }
+  }
+
+  if (!exists(join(dir, '.kaddo', 'understand.md'))) {
+    return { id: 'understand', phase: 'Discovery', label: 'Run `kaddo understand` to summarize the project context.', command: 'kaddo understand', reason: 'No understand handoff has been generated yet.' }
+  }
+
+  return { id: 'module-ready', phase: 'Ready for Core Orchestration', label: 'Module knowledge is complete. Create and manage Work Items from the core repository.', reason: 'This module\'s knowledge is ready for core orchestration. Work Items are created and tracked in the core.' }
+}
+
+/** VS-090 onward: active-delivery, roadmap and maintenance recommendations. */
+function resolveDeliveryNextStep(
+  st: DeliveryState,
+  secondary: SecondaryRecommendation[],
+  roadmap: RoadmapSignal
+): NextStepRecommendation {
   // VS-090: ready Work Items beat everything except blocked/in-progress. Check early.
   const adapters = st.adapters_installed
   if (st.ready_work_items > 0) {
