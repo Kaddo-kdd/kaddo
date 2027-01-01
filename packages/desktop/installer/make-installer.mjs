@@ -13,23 +13,41 @@
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readFileSync, rmSync } from 'node:fs'
 
 const require = createRequire(import.meta.url)
 const electronInstaller = require('electron-winstaller')
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const pkgRoot = resolve(__dirname, '..')
+const outputDir = resolve(pkgRoot, 'out', 'installer')
+
+// Start clean so RELEASES / nupkgs from previous builds (e.g. a stale full
+// package at an older version) don't leak into this one. Each build then emits
+// a single full package at its own version — a clean upgrade story.
+rmSync(outputDir, { recursive: true, force: true })
+
+// Use the per-build version stamped by package.mjs so the installer is strictly
+// newer than the previous one (Squirrel upgrade, no manual uninstall). If the
+// file is missing, winstaller falls back to the packaged app's package.json.
+let version
+try {
+  version = readFileSync(resolve(pkgRoot, 'out', 'build-version.txt'), 'utf8').trim() || undefined
+} catch {
+  version = undefined
+}
 
 await electronInstaller.createWindowsInstaller({
   appDirectory: resolve(pkgRoot, 'out', 'KaddoDesktop-win32-x64'),
-  outputDirectory: resolve(pkgRoot, 'out', 'installer'),
+  outputDirectory: outputDir,
   exe: 'KaddoDesktop.exe',
   setupExe: 'KaddoDesktop-Setup.exe',
   title: 'Kaddo Desktop',
   name: 'KaddoDesktop',
   authors: 'Kaddo',
+  version,
   noMsi: true,
   // No certificateFile / signWithParams: unsigned by design.
 })
 
-console.log('[installer] created out/installer/KaddoDesktop-Setup.exe (unsigned)')
+console.log(`[installer] created out/installer/KaddoDesktop-Setup.exe (unsigned)${version ? ' v' + version : ''}`)

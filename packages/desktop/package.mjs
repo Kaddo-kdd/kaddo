@@ -4,10 +4,17 @@
 // blocked by the workspace pnpm supply-chain policy. The Windows .exe installer
 // is produced from this output by installer/make-installer.mjs (electron-winstaller).
 import packager from '@electron/packager'
-import { resolve, dirname } from 'node:path'
+import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readFileSync, writeFileSync } from 'node:fs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
+
+// Build version: strictly increasing per build (seconds since epoch) so each
+// regenerated installer is seen as NEWER than the installed one — Squirrel then
+// treats a re-run as an upgrade instead of requiring a manual uninstall. The
+// source package.json stays 0.0.0 (no git churn); we only stamp the packaged app.
+const buildVersion = `0.0.${Math.floor(Date.now() / 1000)}`
 
 const appPaths = await packager({
   dir: __dirname,
@@ -18,6 +25,22 @@ const appPaths = await packager({
   name: 'KaddoDesktop',
   appBundleId: 'org.kaddo.desktop',
   appCopyright: 'Kaddo',
+  appVersion: buildVersion,
+  // Stamp the copied app package.json so app.getVersion() and the installer's
+  // version (read from the asar package.json) reflect this build.
+  afterCopy: [
+    (buildPath, _electronVersion, _platform, _arch, callback) => {
+      try {
+        const pj = join(buildPath, 'package.json')
+        const json = JSON.parse(readFileSync(pj, 'utf8'))
+        json.version = buildVersion
+        writeFileSync(pj, JSON.stringify(json, null, 2))
+      } catch {
+        /* non-fatal: installer also receives version explicitly */
+      }
+      callback()
+    },
+  ],
   // Everything is bundled into build/; never ship node_modules or sources.
   prune: false,
   derefSymlinks: true,
@@ -35,4 +58,7 @@ const appPaths = await packager({
   ],
 })
 
-console.log('[package] packaged app at:', appPaths.join(', '))
+// Persist the version so make-installer.mjs stamps the installer identically.
+writeFileSync(resolve(__dirname, 'out', 'build-version.txt'), buildVersion)
+
+console.log(`[package] packaged app v${buildVersion} at:`, appPaths.join(', '))
