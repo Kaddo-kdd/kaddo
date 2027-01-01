@@ -50,6 +50,9 @@ await build({
 // Renderer (welcome screen) is static — copy as-is.
 cpSync(join(__dirname, 'src/renderer'), join(outDir, 'renderer'), { recursive: true })
 
+// App icon, for the runtime BrowserWindow (the exe icon is set by the packager).
+cpSync(join(__dirname, 'assets', 'icon.ico'), join(outDir, 'icon.ico'))
+
 // Kaddo Admin SPA build output.
 function resolveAdminDist() {
   const candidates = []

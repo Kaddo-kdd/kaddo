@@ -46,6 +46,7 @@ await electronInstaller.createWindowsInstaller({
   name: 'KaddoDesktop',
   authors: 'Kaddo',
   version,
+  setupIcon: resolve(pkgRoot, 'assets', 'icon.ico'),
   noMsi: true,
   // No certificateFile / signWithParams: unsigned by design.
 })

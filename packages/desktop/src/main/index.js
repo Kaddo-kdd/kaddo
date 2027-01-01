@@ -71,6 +71,7 @@ function createWindow() {
     show: false,
     backgroundColor: '#0f1115',
     title: 'Kaddo Desktop',
+    icon: path.join(__dirname, 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true, // AC-11: renderer cannot reach Node/Electron internals

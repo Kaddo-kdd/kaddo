@@ -34,6 +34,7 @@ const appPaths = await packager({
   appBundleId: 'org.kaddo.desktop',
   appCopyright: 'Kaddo',
   appVersion: buildVersion,
+  icon: resolve(__dirname, 'assets', 'icon.ico'),
   // Stamp the copied app package.json so app.getVersion() and the installer's
   // version (read from the asar package.json) reflect this build.
   afterCopy: [
@@ -62,6 +63,10 @@ const appPaths = await packager({
     /^\/node_modules($|\/)/,
     /^\/out($|\/)/,
     /^\/installer($|\/)/,
+    /^\/scripts($|\/)/,
+    /^\/assets($|\/)/,
+    /^\/docs($|\/)/,
+    /^\/tests($|\/)/,
     /^\/\.gitignore$/,
     /^\/README\.md$/,
     /^\/build\.mjs$/,
