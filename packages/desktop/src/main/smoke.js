@@ -26,7 +26,7 @@ function get(url, cookie) {
  *  - clean shutdown, assert no leftover listener on the port
  * Writes result.json next to the app and exits with code 0 (pass) or 1 (fail).
  */
-async function runSmoke({ projectDir, openProject, stopBackend, getBackend, getWindow, app }) {
+async function runSmoke({ projectDir, openProject, stopBackend, getBackend, getWebContents, getChromeWebContents, app }) {
   const result = {
     runtime: { electron: process.versions.electron, node: process.versions.node, platform: process.platform },
     projectDir,
@@ -38,13 +38,24 @@ async function runSmoke({ projectDir, openProject, stopBackend, getBackend, getW
     // preload must expose window.kaddo with the openProject functions. A broken
     // preload (e.g. pulling in a Node builtin it cannot require) leaves the
     // "Open project" button inert, so assert it before navigating away.
-    const win = getWindow && getWindow()
-    if (win) {
-      if (win.webContents.isLoading()) {
-        await new Promise((r) => win.webContents.once('did-finish-load', r))
+    const wc = getWebContents && getWebContents()
+    if (wc) {
+      if (wc.isLoading()) {
+        await new Promise((r) => wc.once('did-finish-load', r))
       }
-      result.steps.bridge = await win.webContents.executeJavaScript(
+      result.steps.bridge = await wc.executeJavaScript(
         '({ kaddo: typeof window.kaddo, openDialog: window.kaddo && typeof window.kaddo.openProjectDialog, openPath: window.kaddo && typeof window.kaddo.openProjectPath })',
+      )
+    }
+
+    // The in-app top bar is a separate WebContentsView with its own bridge.
+    const cwc = getChromeWebContents && getChromeWebContents()
+    if (cwc) {
+      if (cwc.isLoading()) {
+        await new Promise((r) => cwc.once('did-finish-load', r))
+      }
+      result.steps.chromeBridge = await cwc.executeJavaScript(
+        '({ chrome: typeof window.kaddoChrome, goToStart: window.kaddoChrome && typeof window.kaddoChrome.goToStart, openDialog: window.kaddoChrome && typeof window.kaddoChrome.openDialog })',
       )
     }
 
@@ -79,10 +90,14 @@ async function runSmoke({ projectDir, openProject, stopBackend, getBackend, getW
     result.steps.afterStop = { portBefore, healthAfterStop: afterHealth.status }
 
     const bridgeOk =
-      !result.steps.bridge ||
-      (result.steps.bridge.kaddo === 'object' &&
-        result.steps.bridge.openDialog === 'function' &&
-        result.steps.bridge.openPath === 'function')
+      (!result.steps.bridge ||
+        (result.steps.bridge.kaddo === 'object' &&
+          result.steps.bridge.openDialog === 'function' &&
+          result.steps.bridge.openPath === 'function')) &&
+      (!result.steps.chromeBridge ||
+        (result.steps.chromeBridge.chrome === 'object' &&
+          result.steps.chromeBridge.goToStart === 'function' &&
+          result.steps.chromeBridge.openDialog === 'function'))
 
     result.pass =
       bridgeOk &&

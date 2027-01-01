@@ -12,18 +12,30 @@
   </head>
   <body>
     <main class="card">
-      <h1>Kaddo Desktop</h1>
+      <header class="head">
+        <img class="logo" src="logo.svg" alt="" />
+        <div>
+          <h1>Kaddo Desktop</h1>
+          <p class="tagline">Local-first · Reuses Kaddo Admin</p>
+        </div>
+      </header>
+
       <p class="sub">
         Browse and administer a Kaddo project's knowledge — Work Items, Planning, Reports, Audit and
         more — without a terminal. Open an existing local Kaddo project to get started.
       </p>
-      <button id="open" class="primary">Open existing Kaddo project…</button>
-      <p id="error" class="err"></p>
 
-      <h2>Recent projects</h2>
-      <ul id="recent" class="recent"></ul>
+      <button id="open" class="primary">
+        <span class="ico" aria-hidden="true">📂</span> Open existing Kaddo project…
+      </button>
+      <p id="error" class="err" role="alert"></p>
 
-      <footer>Kaddo Desktop <span id="version"></span> · Local-first · Reuses Kaddo Admin</footer>
+      <section class="recent-wrap">
+        <h2>Recent projects</h2>
+        <ul id="recent" class="recent"></ul>
+      </section>
+
+      <footer>Kaddo Desktop <span id="version"></span></footer>
     </main>
     <script src="welcome.js"></script>
   </body>

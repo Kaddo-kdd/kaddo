@@ -1,0 +1,84 @@
+:root {
+  color-scheme: dark;
+  --bg: #12151c;
+  --line: #262b3a;
+  --text: #e6e8ee;
+  --muted: #9aa3b2;
+  --faint: #6b7281;
+  --brand: #863bff;
+  --brand-2: #7e14ff;
+  --panel: #1d212b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: system-ui, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: linear-gradient(180deg, #161a22, var(--bg));
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  user-select: none;
+}
+.bar { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; }
+.logo { width: 22px; height: 22px; flex: 0 0 auto; }
+.project { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.project .label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); }
+.project .name {
+  font-size: 13.5px; font-weight: 600; max-width: 42vw;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.spacer { flex: 1 1 auto; }
+
+.btn {
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 12px;
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.04s ease;
+}
+.btn:hover { border-color: var(--brand); background: #20242f; }
+.btn:active { transform: translateY(1px); }
+.btn.primary {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--brand), var(--brand-2));
+}
+.btn.primary:hover { filter: brightness(1.08); }
+
+.menu {
+  position: absolute;
+  right: 12px;
+  top: 46px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #171a21;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  max-width: 70vw;
+  max-height: 60vh;
+  overflow: auto;
+  z-index: 10;
+}
+.menu[hidden] { display: none; }
+.menu li { margin: 0; }
+.menu button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px 11px;
+  font: inherit;
+  cursor: pointer;
+}
+.menu button:hover { background: #20242f; border-color: var(--brand); }
+.menu .m-name { font-weight: 600; font-size: 13px; }
+.menu .m-path { display: block; color: var(--faint); font-size: 11px; margin-top: 1px; word-break: break-all; }
+.menu .m-empty { color: var(--faint); font-size: 12px; padding: 8px 11px; }

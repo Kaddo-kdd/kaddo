@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:;"
+    />
+    <title>Kaddo</title>
+    <link rel="stylesheet" href="chrome.css" />
+  </head>
+  <body>
+    <div class="bar">
+      <img class="logo" src="logo.svg" alt="" />
+      <div class="project">
+        <span class="label">Project</span>
+        <span id="name" class="name">—</span>
+      </div>
+      <div class="spacer"></div>
+      <button id="recent" class="btn" title="Switch to a recent project">Recent ▾</button>
+      <button id="open" class="btn">Open…</button>
+      <button id="back" class="btn primary" title="Close project and return to start">← Start</button>
+    </div>
+    <ul id="recentMenu" class="menu" hidden></ul>
+    <script src="chrome.js"></script>
+  </body>
+</html>

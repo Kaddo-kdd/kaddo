@@ -47,6 +47,13 @@ await build({
   outfile: join(outDir, 'preload.cjs'),
 })
 
+// Top-bar preload (also sandboxed, electron-only).
+await build({
+  ...common,
+  entryPoints: [join(__dirname, 'src/preload/chrome.js')],
+  outfile: join(outDir, 'chrome-preload.cjs'),
+})
+
 // Renderer (welcome screen) is static — copy as-is.
 cpSync(join(__dirname, 'src/renderer'), join(outDir, 'renderer'), { recursive: true })
 
