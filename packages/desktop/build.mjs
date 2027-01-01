@@ -25,19 +25,22 @@ const common = {
   logLevel: 'info',
   // Electron provides these at runtime; never bundle them.
   external: ['electron', 'node:sqlite'],
-  // Shim import.meta.url for the CJS output. The only consumer in the reused
-  // server graph is the Dockerized audit-discovery sandbox (out of MVP scope);
-  // this keeps it well-formed instead of empty.
-  define: { 'import.meta.url': 'import_meta_url' },
-  banner: { js: "const import_meta_url = require('url').pathToFileURL(__filename).href;" },
 }
 
 await build({
   ...common,
   entryPoints: [join(__dirname, 'src/main/index.js')],
   outfile: join(outDir, 'main.cjs'),
+  // Shim import.meta.url for the CJS output. The only consumer in the reused
+  // server graph is the Dockerized audit-discovery sandbox (out of MVP scope);
+  // this keeps it well-formed instead of empty. Main-only: a sandboxed preload
+  // cannot require('url'), so this shim must never reach the preload bundle.
+  define: { 'import.meta.url': 'import_meta_url' },
+  banner: { js: "const import_meta_url = require('url').pathToFileURL(__filename).href;" },
 })
 
+// Preload runs sandboxed (sandbox:true): it may require only 'electron'. Build it
+// with no url shim / define so nothing pulls in a Node builtin at load time.
 await build({
   ...common,
   entryPoints: [join(__dirname, 'src/preload/index.js')],

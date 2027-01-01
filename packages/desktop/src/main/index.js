@@ -48,7 +48,7 @@ async function main() {
   // normal use; only when KADDO_DESKTOP_SMOKE points at a project folder.
   if (process.env.KADDO_DESKTOP_SMOKE) {
     const { runSmoke } = require('./smoke.js')
-    await runSmoke({ projectDir: process.env.KADDO_DESKTOP_SMOKE, openProject, stopBackend, getBackend: () => backend, app })
+    await runSmoke({ projectDir: process.env.KADDO_DESKTOP_SMOKE, openProject, stopBackend, getBackend: () => backend, getWindow: () => mainWindow, app })
   }
 }
 

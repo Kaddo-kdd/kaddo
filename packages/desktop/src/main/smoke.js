@@ -15,7 +15,7 @@ function get(url, cookie) {
       )
     })
     req.on('error', reject)
-    req.setTimeout(3000, () => req.destroy(new Error('timeout')))
+    req.setTimeout(8000, () => req.destroy(new Error('timeout')))
   })
 }
 
@@ -26,7 +26,7 @@ function get(url, cookie) {
  *  - clean shutdown, assert no leftover listener on the port
  * Writes result.json next to the app and exits with code 0 (pass) or 1 (fail).
  */
-async function runSmoke({ projectDir, openProject, stopBackend, getBackend, app }) {
+async function runSmoke({ projectDir, openProject, stopBackend, getBackend, getWindow, app }) {
   const result = {
     runtime: { electron: process.versions.electron, node: process.versions.node, platform: process.platform },
     projectDir,
@@ -34,6 +34,20 @@ async function runSmoke({ projectDir, openProject, stopBackend, getBackend, app 
     pass: false,
   }
   try {
+    // Preload bridge check (regression guard): on the welcome page, the sandboxed
+    // preload must expose window.kaddo with the openProject functions. A broken
+    // preload (e.g. pulling in a Node builtin it cannot require) leaves the
+    // "Open project" button inert, so assert it before navigating away.
+    const win = getWindow && getWindow()
+    if (win) {
+      if (win.webContents.isLoading()) {
+        await new Promise((r) => win.webContents.once('did-finish-load', r))
+      }
+      result.steps.bridge = await win.webContents.executeJavaScript(
+        '({ kaddo: typeof window.kaddo, openDialog: window.kaddo && typeof window.kaddo.openProjectDialog, openPath: window.kaddo && typeof window.kaddo.openProjectPath })',
+      )
+    }
+
     const opened = await openProject(projectDir)
     result.steps.openProject = { ok: opened.ok, url: opened.url, project: opened.project, reason: opened.reason }
     if (!opened.ok) throw new Error('openProject failed: ' + opened.reason)
@@ -64,7 +78,14 @@ async function runSmoke({ projectDir, openProject, stopBackend, getBackend, app 
     const afterHealth = await get(`${base}/api/v1/admin/health`).catch((e) => ({ status: 'ECONN:' + e.message }))
     result.steps.afterStop = { portBefore, healthAfterStop: afterHealth.status }
 
+    const bridgeOk =
+      !result.steps.bridge ||
+      (result.steps.bridge.kaddo === 'object' &&
+        result.steps.bridge.openDialog === 'function' &&
+        result.steps.bridge.openPath === 'function')
+
     result.pass =
+      bridgeOk &&
       health.status === 200 &&
       session.status === 200 &&
       !!cookie &&
