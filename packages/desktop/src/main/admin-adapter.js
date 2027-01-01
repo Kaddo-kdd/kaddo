@@ -69,10 +69,12 @@ function waitForHealth(url, timeoutMs = 10000) {
 /**
  * Start an Admin Server bound to loopback for the given project.
  * @param {string} projectDir absolute path to a validated Kaddo project
+ * @param {{ staticDir?: string }} [options] staticDir override (used by tests); defaults to the
+ *   bundled Admin build.
  * @returns {Promise<{ url: string, port: number, stop: () => Promise<void> }>}
  */
-async function startAdminServer(projectDir) {
-  const staticDir = resolveStaticDir()
+async function startAdminServer(projectDir, options = {}) {
+  const staticDir = options.staticDir || resolveStaticDir()
   if (!staticDir) {
     throw new Error('The Kaddo Admin frontend build was not found. Build @kaddo/admin first.')
   }

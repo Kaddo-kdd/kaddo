@@ -126,12 +126,29 @@ async function openProject(dir) {
   // SQLite never overlap between projects (WI-123 AC-09, scenario E).
   await stopBackend()
 
-  backend = await startAdminServer(dir)
+  // AC-14: a backend that fails to start (port, SQLite, missing build) must
+  // surface a clear, recoverable message instead of an unhandled rejection.
+  let started
+  try {
+    started = await startAdminServer(dir)
+  } catch (err) {
+    return { ok: false, reason: 'The local Kaddo backend could not start: ' + errMessage(err) }
+  }
+  backend = started
   currentProject = dir
   config.rememberProject(dir)
 
-  if (mainWindow) await mainWindow.loadURL(backend.url)
+  try {
+    if (mainWindow) await mainWindow.loadURL(backend.url)
+  } catch (err) {
+    await stopBackend()
+    return { ok: false, reason: 'The Admin interface could not be loaded: ' + errMessage(err) }
+  }
   return { ok: true, url: backend.url, project: projectInfo() }
+}
+
+function errMessage(err) {
+  return err && err.message ? err.message : String(err)
 }
 
 async function stopBackend() {

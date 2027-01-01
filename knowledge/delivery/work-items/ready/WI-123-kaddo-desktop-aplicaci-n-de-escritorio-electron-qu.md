@@ -271,17 +271,18 @@ backend en puerto loopback libre, `health` 200, sesión SQLite (cookie) 200, `/o
 | AC-06 Core compartido | ✅ | Mismo `createAdminServer`/Core; `/work-items`=114 coincide con el proyecto |
 | AC-07 SQLite empaquetado | ✅ | Sesión SQLite en `.exe` empaquetado e instalado |
 | AC-08 Ciclo de vida backend | ✅ | `stop` → puerto rechazado; sin huérfanos |
-| AC-09 Cambio de proyecto | ✅ (diseño) | `stopBackend()` antes de abrir; single-instance lock (verificado). Test multi-proyecto automatizado: futuro |
+| AC-09 Cambio de proyecto | ✅ | `stopBackend()` antes de abrir + single-instance lock; **test de integración** `tests/switch-projects.test.ts` (aísla datos/sesiones, SQLite propio por proyecto, cookie de A rechazada por B = 401, puertos liberados) |
 | AC-10 Proyecto reciente | ✅ | `ConfigStore` + `tests/config-store.test.ts` (6); indisponibilidad vía validación al abrir |
 | AC-11 Seguridad | ✅ | `docs/security-review.es.md` |
 | AC-12 Integridad del proyecto | ✅ | La validación no modifica nada; Desktop no ejecuta Git |
 | AC-13 Instalador Windows | ✅ | Setup.exe instala/ejecuta/desinstala (quirk de carpeta residual documentado) |
-| AC-14 Manejo de errores | ◻ parcial | Bienvenida muestra errores de proyecto; `dialog.showErrorBox` en fallo de arranque. Escenarios ampliables |
+| AC-14 Manejo de errores | ✅ | `openProject` envuelve fallos de arranque del backend y de carga de UI en mensajes claros y recuperables; `dialog.showErrorBox` en fallo de init; bienvenida muestra errores de proyecto; `tests/adapter-errors.test.ts` |
 | AC-15 Regresión | ✅ | Paquetes existentes sin tocar; suite completa verde salvo 1 flaky no relacionado (admin/audit-explorer timeout) |
-| AC-16 Tests automatizados | ✅ | 14 tests unitarios + seam de smoke E2E (3 niveles) |
-| AC-17 Validación Windows real | ✅ (con nota) | Validado en Windows 11; app autocontenida. Nota: no probado en VM 100% limpia sin Node instalado |
-| AC-18 Documentación EN+ES | ✅ | `docs/user-guide.en.md`, `docs/user-guide.es.md`, `README.md` |
+| AC-16 Tests automatizados | ✅ | 16 tests (`project`, `config-store`, `find-port`, `adapter-errors`, `switch-projects`) + seam de smoke E2E (3 niveles) |
+| AC-17 Validación Windows real | ✅ (con nota) | Validado en Windows 11 (app instalada). Procedimiento para VM 100% limpia documentado en `docs/windows-validation.es.md`; firma final pendiente de ejecución en VM pristina |
+| AC-18 Documentación EN+ES | ✅ | `docs/user-guide.en.md`, `docs/user-guide.es.md`, `docs/windows-validation.es.md`, `docs/security-review.es.md`, `README.md` |
 
-**Pendientes para DoD pleno:** ampliar AC-14 (más escenarios de error) y AC-09 (test automatizado de
-cambio entre dos proyectos); validar AC-17 en una VM Windows limpia. Firma de código (AC/§4.8): sin
-certificado → instalador sin firmar, documentado (SmartScreen).
+**Pendiente para DoD pleno:** ejecutar el procedimiento de `docs/windows-validation.es.md` en una VM
+Windows pristina (firma final de AC-17). Firma de código (§4.8): sin certificado → instalador sin
+firmar, documentado (SmartScreen). 17/18 ACs con evidencia plena; AC-17 con validación en Windows 11
+y procedimiento documentado para VM limpia.
