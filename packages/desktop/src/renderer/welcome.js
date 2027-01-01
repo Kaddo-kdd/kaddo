@@ -53,8 +53,8 @@ async function openPath(dir) {
 function handleResult(res) {
   if (!res || res.canceled) return
   if (!res.ok) {
-    // The main process loads the Admin UI on success, so we only land here on failure.
-    showError(res.reason || 'Could not open the project.')
+    // On success the main process swaps this view for the Admin UI; on failure it
+    // shows a native error dialog. Just refresh the recent list here.
     refresh()
   }
 }

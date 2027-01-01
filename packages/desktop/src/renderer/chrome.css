@@ -1,20 +1,22 @@
 :root {
   color-scheme: dark;
-  --bg: #12151c;
-  --line: #262b3a;
-  --text: #e6e8ee;
-  --muted: #9aa3b2;
-  --faint: #6b7281;
-  --brand: #863bff;
-  --brand-2: #7e14ff;
-  --panel: #1d212b;
+  /* Kaddo brand palette */
+  --bg: #141b2d;        /* Azul noche */
+  --bg-2: #1b2336;
+  --panel: #232c42;
+  --line: #2d3650;
+  --text: #f8f6f0;      /* Blanco cálido */
+  --muted: #a7b0c4;
+  --faint: #6b7280;     /* Gris técnico */
+  --amber: #f4b942;     /* Ámbar */
+  --amber-2: #e0a92f;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
-  font-family: system-ui, "Segoe UI", sans-serif;
+  font-family: "Inter", system-ui, "Segoe UI", sans-serif;
   color: var(--text);
-  background: linear-gradient(180deg, #161a22, var(--bg));
+  background: linear-gradient(180deg, #1b2336, var(--bg));
   border-bottom: 1px solid var(--line);
   overflow: hidden;
   user-select: none;
@@ -38,16 +40,18 @@ body {
   border: 1px solid var(--line);
   border-radius: 9px;
   padding: 7px 12px;
-  transition: background 0.12s ease, border-color 0.12s ease, transform 0.04s ease;
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.04s ease, filter 0.12s ease;
 }
-.btn:hover { border-color: var(--brand); background: #20242f; }
+.btn:hover { border-color: var(--amber); background: #28324b; }
 .btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.5; cursor: default; }
 .btn.primary {
-  color: #fff;
+  color: #141b2d;
+  font-weight: 700;
   border-color: transparent;
-  background: linear-gradient(180deg, var(--brand), var(--brand-2));
+  background: linear-gradient(180deg, var(--amber), var(--amber-2));
 }
-.btn.primary:hover { filter: brightness(1.08); }
+.btn.primary:hover { filter: brightness(1.05); }
 
 .menu {
   position: absolute;
@@ -56,10 +60,10 @@ body {
   margin: 0;
   padding: 6px;
   list-style: none;
-  background: #171a21;
+  background: var(--bg-2);
   border: 1px solid var(--line);
   border-radius: 11px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   max-width: 70vw;
   max-height: 60vh;
   overflow: auto;
@@ -78,7 +82,7 @@ body {
   font: inherit;
   cursor: pointer;
 }
-.menu button:hover { background: #20242f; border-color: var(--brand); }
+.menu button:hover { background: var(--panel); border-color: var(--amber); }
 .menu .m-name { font-weight: 600; font-size: 13px; }
 .menu .m-path { display: block; color: var(--faint); font-size: 11px; margin-top: 1px; word-break: break-all; }
 .menu .m-empty { color: var(--faint); font-size: 12px; padding: 8px 11px; }

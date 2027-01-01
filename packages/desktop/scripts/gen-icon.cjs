@@ -8,7 +8,8 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const SVG = path.resolve(__dirname, '..', '..', 'admin', 'public', 'favicon.svg')
+// Kaddo brand icon source (navy rounded square + white eye + amber pupil).
+const SVG = path.resolve(__dirname, '..', 'assets', 'icon-source.svg')
 const OUT_DIR = path.resolve(__dirname, '..', 'assets')
 const SIZES = [16, 24, 32, 48, 64, 128, 256]
 

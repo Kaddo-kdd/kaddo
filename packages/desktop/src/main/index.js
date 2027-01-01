@@ -4,7 +4,6 @@ const path = require('node:path')
 const { startAdminServer } = require('./admin-adapter.js')
 const { validateKaddoProject } = require('./project.js')
 const { ConfigStore } = require('./config-store.js')
-const { buildMenuTemplate } = require('./menu.js')
 const { handleSquirrelStartup } = require('./squirrel-startup.js')
 const { initAutoUpdate } = require('./updater.js')
 
@@ -52,8 +51,10 @@ else if (!app.requestSingleInstanceLock()) {
 
 async function main() {
   config = new ConfigStore(app.getPath('userData'))
+  // No native menu: navigation lives in the in-app top bar and the welcome
+  // screen (WI-123 — user requested removing Project/Edit/View/Window).
+  Menu.setApplicationMenu(null)
   registerIpc()
-  applyMenu()
   createWindow()
   // In-app auto-update (installed Windows builds with a configured feed only).
   const update = initAutoUpdate({ getWindow: () => mainWindow })
@@ -83,7 +84,7 @@ function createWindow() {
   mainWindow = new BaseWindow({
     ...bounds,
     show: false,
-    backgroundColor: '#0f1115',
+    backgroundColor: '#141b2d',
     title: 'Kaddo Desktop',
     icon: ICON,
   })
@@ -179,37 +180,20 @@ function openExternal(url) {
   }
 }
 
-// ---- Application menu ------------------------------------------------------
+// ---- Open / navigation helpers ---------------------------------------------
 
 /**
- * (Re)build the native menu (accelerators + a fallback to the in-app top bar).
- * Rebuilt whenever project state changes so "Back to Start" enablement and the
- * "Open Recent" list stay current (WI-123 AC-09).
+ * Open a project and make any failure visible. Every user-initiated open (welcome
+ * button, top-bar Open…, recent) goes through here, so an invalid folder or a
+ * backend that cannot start always surfaces a clear message instead of silently
+ * doing nothing (WI-123 AC-14).
  */
-function applyMenu() {
-  const template = buildMenuTemplate({
-    hasProject: !!currentProject,
-    recentProjects: config ? config.recentProjects : [],
-    handlers: { openDialog: openProjectViaDialog, goToStart, openRecent: openProjectFromMenu },
-  })
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
-}
-
-async function openProjectViaDialog() {
-  if (!mainWindow) return
-  const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Open an existing Kaddo project',
-    properties: ['openDirectory'],
-  })
-  if (result.canceled || result.filePaths.length === 0) return
-  await openProjectFromMenu(result.filePaths[0])
-}
-
-async function openProjectFromMenu(dir) {
+async function openAndReport(dir) {
   const res = await openProject(dir)
   if (!res.ok && !res.canceled) {
     dialog.showErrorBox('Could not open project', res.reason || 'Unknown error')
   }
+  return res
 }
 
 /** Tear down the backend and return to the welcome screen. */
@@ -217,7 +201,6 @@ async function goToStart() {
   await stopBackend()
   if (contentView) await contentView.webContents.loadFile(WELCOME)
   layout()
-  applyMenu()
   notifyChrome()
 }
 
@@ -248,12 +231,10 @@ async function openProject(dir) {
   } catch (err) {
     await stopBackend()
     layout()
-    applyMenu()
     notifyChrome()
     return { ok: false, reason: 'The Admin interface could not be loaded: ' + errMessage(err) }
   }
   layout() // reveal the top bar
-  applyMenu() // enable "Back to Start" and refresh "Open Recent"
   notifyChrome()
   return { ok: true, url: backend.url, project: projectInfo() }
 }
@@ -312,13 +293,13 @@ function registerIpc() {
       properties: ['openDirectory'],
     })
     if (result.canceled || result.filePaths.length === 0) return { ok: false, canceled: true }
-    return openProject(result.filePaths[0])
+    return openAndReport(result.filePaths[0])
   })
 
   ipcMain.handle('kaddo:openProjectPath', async (event, dir) => {
     if (!fromTrustedSender(event)) return { ok: false, reason: 'Untrusted sender.' }
     if (typeof dir !== 'string' || !dir) return { ok: false, reason: 'Invalid path.' }
-    return openProject(dir)
+    return openAndReport(dir)
   })
 
   ipcMain.handle('kaddo:closeProject', async (event) => {
