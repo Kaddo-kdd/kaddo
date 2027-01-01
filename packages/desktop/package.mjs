@@ -16,6 +16,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 // source package.json stays 0.0.0 (no git churn); we only stamp the packaged app.
 const buildVersion = `0.0.${Math.floor(Date.now() / 1000)}`
 
+// Bake the auto-update feed (folder path or URL holding RELEASES) into the
+// bundle so the installed app self-updates. Empty unless KADDO_DESKTOP_UPDATE_FEED
+// is set at package time; env KADDO_DESKTOP_UPDATE_URL can still override at runtime.
+writeFileSync(
+  join(__dirname, 'build', 'update-feed.txt'),
+  process.env.KADDO_DESKTOP_UPDATE_FEED || '',
+)
+
 const appPaths = await packager({
   dir: __dirname,
   out: resolve(__dirname, 'out'),

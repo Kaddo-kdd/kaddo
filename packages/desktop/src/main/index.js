@@ -5,6 +5,8 @@ const { startAdminServer } = require('./admin-adapter.js')
 const { validateKaddoProject } = require('./project.js')
 const { ConfigStore } = require('./config-store.js')
 const { buildMenuTemplate } = require('./menu.js')
+const { handleSquirrelStartup } = require('./squirrel-startup.js')
+const { initAutoUpdate } = require('./updater.js')
 
 const HOST = '127.0.0.1'
 // Paths are resolved against the bundled layout (build/main.cjs alongside
@@ -20,9 +22,14 @@ let currentProject = null
 /** @type {ConfigStore} */
 let config = null
 
+// Squirrel.Windows install/update/uninstall events relaunch us with a
+// --squirrel-* arg: handle shortcuts and quit before doing anything else.
+if (handleSquirrelStartup()) {
+  // A Squirrel lifecycle event was handled; the app quits. Skip normal startup.
+}
 // Single-instance lock: a second launch focuses the existing window instead of
 // starting a second backend that could race on the same project SQLite (WI-123 §4.3).
-if (!app.requestSingleInstanceLock()) {
+else if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
@@ -42,6 +49,9 @@ async function main() {
   registerIpc()
   applyMenu()
   createWindow()
+  // In-app auto-update (installed Windows builds with a configured feed only).
+  const update = initAutoUpdate({ getWindow: () => mainWindow })
+  if (!update.enabled) console.log('[autoUpdate] disabled:', update.reason)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
