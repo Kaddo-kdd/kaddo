@@ -1,9 +1,10 @@
 'use strict'
-const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron')
 const path = require('node:path')
 const { startAdminServer } = require('./admin-adapter.js')
 const { validateKaddoProject } = require('./project.js')
 const { ConfigStore } = require('./config-store.js')
+const { buildMenuTemplate } = require('./menu.js')
 
 const HOST = '127.0.0.1'
 // Paths are resolved against the bundled layout (build/main.cjs alongside
@@ -39,6 +40,7 @@ if (!app.requestSingleInstanceLock()) {
 async function main() {
   config = new ConfigStore(app.getPath('userData'))
   registerIpc()
+  applyMenu()
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -116,6 +118,47 @@ function openExternal(url) {
   }
 }
 
+// ---- Application menu ------------------------------------------------------
+
+/**
+ * (Re)build the native menu. It is the user's way back to the welcome screen
+ * and between projects once the full-window Admin UI is loaded (WI-123 AC-09).
+ * Rebuilt whenever project state changes so "Back to Start" enablement and the
+ * "Open Recent" list stay current.
+ */
+function applyMenu() {
+  const template = buildMenuTemplate({
+    hasProject: !!currentProject,
+    recentProjects: config ? config.recentProjects : [],
+    handlers: { openDialog: openProjectViaDialog, goToStart, openRecent: openProjectFromMenu },
+  })
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+async function openProjectViaDialog() {
+  if (!mainWindow) return
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Open an existing Kaddo project',
+    properties: ['openDirectory'],
+  })
+  if (result.canceled || result.filePaths.length === 0) return
+  await openProjectFromMenu(result.filePaths[0])
+}
+
+async function openProjectFromMenu(dir) {
+  const res = await openProject(dir)
+  if (!res.ok && !res.canceled) {
+    dialog.showErrorBox('Could not open project', res.reason || 'Unknown error')
+  }
+}
+
+/** Tear down the backend and return to the welcome screen. */
+async function goToStart() {
+  await stopBackend()
+  if (mainWindow) await mainWindow.loadFile(WELCOME)
+  applyMenu()
+}
+
 // ---- Backend lifecycle -----------------------------------------------------
 
 async function openProject(dir) {
@@ -142,8 +185,10 @@ async function openProject(dir) {
     if (mainWindow) await mainWindow.loadURL(backend.url)
   } catch (err) {
     await stopBackend()
+    applyMenu()
     return { ok: false, reason: 'The Admin interface could not be loaded: ' + errMessage(err) }
   }
+  applyMenu() // enable "Back to Start" and refresh "Open Recent"
   return { ok: true, url: backend.url, project: projectInfo() }
 }
 
@@ -191,8 +236,7 @@ function registerIpc() {
 
   ipcMain.handle('kaddo:closeProject', async (event) => {
     if (!fromTrustedSender(event)) return { ok: false, reason: 'Untrusted sender.' }
-    await stopBackend()
-    if (mainWindow) await mainWindow.loadFile(WELCOME)
+    await goToStart()
     return { ok: true }
   })
 
