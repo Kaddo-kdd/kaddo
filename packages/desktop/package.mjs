@@ -57,7 +57,9 @@ const appPaths = await packager({
   // Everything is bundled into build/; never ship node_modules or sources.
   prune: false,
   derefSymlinks: true,
-  asar: { unpack: '**/admin-dist/**' },
+  // Unpack the admin build (native node:sqlite / static files) and the window
+  // icon (Electron cannot load an .ico from inside app.asar).
+  asar: { unpack: '**/{admin-dist/**,icon.ico}' },
   ignore: [
     /^\/src($|\/)/,
     /^\/node_modules($|\/)/,

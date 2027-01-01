@@ -1,0 +1,60 @@
+:root {
+  color-scheme: dark;
+  --bg: #141b2d;       /* Azul noche */
+  --text: #f8f6f0;     /* Blanco cálido */
+  --muted: #a7b0c4;
+  --amber: #f4b942;    /* Ámbar */
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "Inter", system-ui, "Segoe UI", sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(900px 480px at 50% 42%, rgba(244, 185, 66, 0.12), transparent 62%),
+    var(--bg);
+  user-select: none;
+}
+.wrap {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+.spin {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(244, 185, 66, 0.18);
+  border-top-color: var(--amber);
+  animation: spin 0.9s linear infinite;
+}
+.logo {
+  width: 64px;
+  height: 64px;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+.txt {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring { animation-duration: 2.4s; }
+  .logo { animation: none; }
+}

@@ -12,7 +12,11 @@ const HOST = '127.0.0.1'
 // build/preload.cjs, build/chrome-preload.cjs and build/renderer/).
 const WELCOME = path.join(__dirname, 'renderer', 'welcome.html')
 const CHROME = path.join(__dirname, 'renderer', 'chrome.html')
-const ICON = path.join(__dirname, 'icon.ico')
+const LOADING = path.join(__dirname, 'renderer', 'loading.html')
+// The window/taskbar icon must be a real file on disk: Electron cannot load an
+// .ico from inside app.asar, so point at the asar-unpacked copy when packaged
+// (in dev this path has no app.asar and is used as-is).
+const ICON = path.join(__dirname, 'icon.ico').replace(/app\.asar([\\/])/, 'app.asar.unpacked$1')
 // Height of the in-app top bar shown once a project is open.
 const BAR_H = 48
 
@@ -20,6 +24,8 @@ const BAR_H = 48
 let mainWindow = null
 /** @type {WebContentsView | null} */ let chromeView = null // the top bar
 /** @type {WebContentsView | null} */ let contentView = null // welcome / Admin UI
+/** @type {WebContentsView | null} */ let loadingView = null // branded splash overlay
+let loading = false
 /** @type {{ url: string, port: number, stop: () => Promise<void> } | null} */
 let backend = null
 /** @type {string | null} */
@@ -50,6 +56,9 @@ else if (!app.requestSingleInstanceLock()) {
 }
 
 async function main() {
+  // Windows: a stable AppUserModelID so the taskbar groups the app under its own
+  // icon/identity (and matches the Squirrel shortcut) instead of a generic one.
+  if (process.platform === 'win32') app.setAppUserModelId('org.kaddo.desktop')
   config = new ConfigStore(app.getPath('userData'))
   // No native menu: navigation lives in the in-app top bar and the welcome
   // screen (WI-123 — user requested removing Project/Edit/View/Window).
@@ -112,11 +121,21 @@ function createWindow() {
     },
   })
 
+  // Loading splash: a Kaddo-branded overlay shown while a project's backend boots
+  // and the Admin UI makes its first paint, so the user never sees a blank/flash
+  // of the SPA's own loading state. Static page, no bridge needed.
+  loadingView = new WebContentsView({
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true },
+  })
+
   mainWindow.contentView.addChildView(contentView)
+  mainWindow.contentView.addChildView(loadingView)
   mainWindow.contentView.addChildView(chromeView)
 
   harden(contentView.webContents, true)
   harden(chromeView.webContents, false)
+  harden(loadingView.webContents, false)
+  loadingView.webContents.loadFile(LOADING)
 
   layout()
   mainWindow.on('resize', layout)
@@ -127,6 +146,7 @@ function createWindow() {
     mainWindow = null
     chromeView = null
     contentView = null
+    loadingView = null
   })
 
   chromeView.webContents.loadFile(CHROME)
@@ -136,13 +156,22 @@ function createWindow() {
   contentView.webContents.loadFile(WELCOME)
 }
 
-/** Position the two views: bar on top only when a project is open. */
+/** Position the views: bar on top only when a project is open; splash covers all. */
 function layout() {
   if (!mainWindow) return
   const { width, height } = mainWindow.getContentBounds()
   const barH = currentProject ? BAR_H : 0
   chromeView.setBounds({ x: 0, y: 0, width, height: barH })
   contentView.setBounds({ x: 0, y: barH, width, height: Math.max(0, height - barH) })
+  if (loadingView) {
+    loadingView.setBounds(loading ? { x: 0, y: 0, width, height } : { x: 0, y: 0, width: 0, height: 0 })
+  }
+}
+
+/** Show or hide the branded loading splash (z-order above content, below the bar). */
+function setLoading(on) {
+  loading = !!on
+  layout()
 }
 
 /**
@@ -210,34 +239,43 @@ async function openProject(dir) {
   const check = validateKaddoProject(dir)
   if (!check.valid) return { ok: false, reason: check.reason }
 
-  // Switching projects: tear the previous backend down first so sessions and
-  // SQLite never overlap between projects (WI-123 AC-09, scenario E).
-  await stopBackend()
-
-  // AC-14: a backend that fails to start (port, SQLite, missing build) must
-  // surface a clear, recoverable message instead of an unhandled rejection.
-  let started
+  // Show the branded splash while the backend boots and the Admin UI makes its
+  // first paint, so the user sees Kaddo's identity instead of a blank flash.
+  setLoading(true)
   try {
-    started = await startAdminServer(dir)
-  } catch (err) {
-    return { ok: false, reason: 'The local Kaddo backend could not start: ' + errMessage(err) }
-  }
-  backend = started
-  currentProject = dir
-  config.rememberProject(dir)
-
-  try {
-    if (contentView) await contentView.webContents.loadURL(backend.url)
-  } catch (err) {
+    // Switching projects: tear the previous backend down first so sessions and
+    // SQLite never overlap between projects (WI-123 AC-09, scenario E).
     await stopBackend()
-    layout()
+
+    // AC-14: a backend that fails to start (port, SQLite, missing build) must
+    // surface a clear, recoverable message instead of an unhandled rejection.
+    let started
+    try {
+      started = await startAdminServer(dir)
+    } catch (err) {
+      return { ok: false, reason: 'The local Kaddo backend could not start: ' + errMessage(err) }
+    }
+    backend = started
+    currentProject = dir
+    config.rememberProject(dir)
+
+    try {
+      if (contentView) await contentView.webContents.loadURL(backend.url)
+    } catch (err) {
+      await stopBackend()
+      notifyChrome()
+      return { ok: false, reason: 'The Admin interface could not be loaded: ' + errMessage(err) }
+    }
+    // Let the SPA paint its first screen under the splash before revealing it.
+    await delay(350)
     notifyChrome()
-    return { ok: false, reason: 'The Admin interface could not be loaded: ' + errMessage(err) }
+    return { ok: true, url: backend.url, project: projectInfo() }
+  } finally {
+    setLoading(false) // also lays out + reveals the top bar
   }
-  layout() // reveal the top bar
-  notifyChrome()
-  return { ok: true, url: backend.url, project: projectInfo() }
 }
+
+const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 
 function errMessage(err) {
   return err && err.message ? err.message : String(err)
@@ -311,6 +349,26 @@ function registerIpc() {
   ipcMain.handle('kaddo:getState', async (event) => {
     if (!fromTrustedSender(event)) return { ok: false, reason: 'Untrusted sender.' }
     return currentState()
+  })
+
+  // Recent projects use a native popup menu: an in-bar dropdown would be clipped
+  // by the 48px-tall top-bar view, so it would never be visible (WI-123).
+  ipcMain.handle('kaddo:recentMenu', async (event) => {
+    if (!fromTrustedSender(event)) return { ok: false, reason: 'Untrusted sender.' }
+    const recents = config ? config.recentProjects : []
+    const items = recents.map((p) => ({
+      label: path.basename(p),
+      sublabel: p,
+      click: () => {
+        openAndReport(p)
+      },
+    }))
+    const template = items.length
+      ? items
+      : [{ label: 'No recent projects', enabled: false }]
+    const menu = Menu.buildFromTemplate(template)
+    menu.popup({ window: mainWindow })
+    return { ok: true }
   })
 }
 
