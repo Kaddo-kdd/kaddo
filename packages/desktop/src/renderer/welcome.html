@@ -4,53 +4,11 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:;"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Kaddo Desktop</title>
-    <style>
-      :root { color-scheme: dark; }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        font-family: system-ui, "Segoe UI", sans-serif;
-        background: #0f1115;
-        color: #e6e8ee;
-        height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .card {
-        width: min(560px, 90vw);
-        padding: 40px;
-        background: #171a21;
-        border: 1px solid #242938;
-        border-radius: 14px;
-      }
-      h1 { margin: 0 0 4px; font-size: 26px; }
-      .sub { margin: 0 0 24px; color: #9aa3b2; font-size: 14px; line-height: 1.5; }
-      button {
-        font: inherit;
-        cursor: pointer;
-        border-radius: 9px;
-        border: 1px solid transparent;
-        padding: 11px 16px;
-      }
-      .primary { background: #4c7dff; color: #fff; width: 100%; font-weight: 600; }
-      .primary:hover { background: #3f6ff0; }
-      h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #9aa3b2; margin: 28px 0 10px; }
-      .recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-      .recent button {
-        background: #1d212b; color: #e6e8ee; border-color: #2a2f3d; width: 100%; text-align: left;
-      }
-      .recent button:hover { border-color: #4c7dff; }
-      .recent .name { font-weight: 600; }
-      .recent .path { display: block; color: #8b93a3; font-size: 12px; margin-top: 2px; word-break: break-all; }
-      .empty { color: #6b7281; font-size: 13px; }
-      .err { margin-top: 14px; color: #ff8a8a; font-size: 13px; min-height: 18px; }
-      footer { margin-top: 26px; color: #6b7281; font-size: 12px; }
-    </style>
+    <link rel="stylesheet" href="welcome.css" />
   </head>
   <body>
     <main class="card">

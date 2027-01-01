@@ -21,7 +21,7 @@ código. Fecha: 2027-01-01. Ámbito: MVP (Fase 5).
 | Solo loopback (no servidor accesible por red) | ✅ | `createAdminServer({ host: '127.0.0.1' })`; puerto efímero |
 | Auth + CSRF del Admin Server preservados | ✅ | La ventana carga la URL loopback; cookie `httpOnly`+`SameSite=strict` y guard de Origin del server intactos |
 | Elección explícita de proyecto por el usuario | ✅ | Solo se abre vía diálogo del SO o recientes confirmados |
-| CSP en pantallas propias | ✅ (con nota) | `src/renderer/welcome.html` (meta CSP) |
+| CSP en pantallas propias | ✅ | `src/renderer/welcome.html` (meta CSP estricta, sin `unsafe-inline`; estilos en `welcome.css`) |
 | Una sola instancia (evita corrupción de storage) | ✅ | `app.requestSingleInstanceLock()` |
 
 ## Detalle
@@ -54,9 +54,9 @@ siguen aplicando igual que en `kaddo admin`. No se inyectan credenciales ni se d
 
 ## Hallazgos / limitaciones
 
-1. **CSP del renderer propio:** la pantalla de bienvenida declara una CSP con `style-src 'unsafe-inline'`
-   (solo estilos). Electron emite un warning informativo en dev. Riesgo bajo (contenido local y
-   estático). Mejora futura: mover estilos a archivo y endurecer la CSP.
+1. **CSP del renderer propio:** ~~`style-src 'unsafe-inline'`~~ **Resuelto.** Los estilos se movieron a
+   `src/renderer/welcome.css` y la CSP se endureció a `style-src 'self'` (sin `unsafe-inline`); el
+   warning de Electron ya no aparece (verificado en smoke).
 2. **CSP de la UI Admin:** la define `@kaddo/admin`; queda fuera del alcance de este paquete.
 3. **Firma de código:** el instalador es **sin firmar** (no hay certificado). SmartScreen advertirá; no
    debe presentarse como firmado. No es una vulnerabilidad del runtime, sí una limitación de
