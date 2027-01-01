@@ -39,10 +39,14 @@ const appPaths = await packager({
   afterCopy: [
     (buildPath, _electronVersion, _platform, _arch, callback) => {
       try {
-        const pj = join(buildPath, 'package.json')
-        const json = JSON.parse(readFileSync(pj, 'utf8'))
-        json.version = buildVersion
-        writeFileSync(pj, JSON.stringify(json, null, 2))
+        // Guard: only stamp the packaged COPY, never the source tree (a
+        // misbehaving hook path must not rewrite our checked-in package.json).
+        if (resolve(buildPath) !== resolve(__dirname)) {
+          const pj = join(buildPath, 'package.json')
+          const json = JSON.parse(readFileSync(pj, 'utf8'))
+          json.version = buildVersion
+          writeFileSync(pj, JSON.stringify(json, null, 2) + '\n')
+        }
       } catch {
         /* non-fatal: installer also receives version explicitly */
       }
