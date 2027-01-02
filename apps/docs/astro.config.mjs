@@ -4,6 +4,18 @@ import mermaid from 'astro-mermaid'
 
 export default defineConfig({
   site: 'https://kaddo.org',
+  vite: {
+    ssr: {
+      // WI-126: postcss (the only nanoid dependent) does
+      // `require('nanoid/non-secure')`, whose ESM build exports only named
+      // members (no `default`). Left external, the SSR page bundle interops it
+      // as a default import, so Node's dynamic import of each route entry throws
+      // "does not provide an export named 'default'" and aborts static-route
+      // generation. Bundling nanoid into the SSR output resolves its real
+      // (named) exports and fixes the build.
+      noExternal: ['nanoid'],
+    },
+  },
   integrations: [
     mermaid({
       theme: 'dark',
