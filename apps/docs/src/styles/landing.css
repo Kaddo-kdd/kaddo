@@ -71,15 +71,17 @@
   color: var(--kaddo-amber);
 }
 
-/* Section rhythm on the splash page */
-.sl-markdown-content h2 {
+/* Section rhythm on the splash page only. Scoped to [data-has-hero] (set on
+   <html> for splash-template pages) so these centered, oversized headings do not
+   leak into regular documentation pages, where headings must stay left-aligned. */
+:root[data-has-hero] .sl-markdown-content h2 {
   text-align: center;
   font-family: var(--__kaddo-display);
   margin-top: 4rem;
   font-size: clamp(1.6rem, 3vw, 2.1rem);
 }
 
-.sl-markdown-content h2 + p {
+:root[data-has-hero] .sl-markdown-content h2 + p {
   text-align: center;
   max-width: 60ch;
   margin-inline: auto;

@@ -125,12 +125,9 @@ h1, h2, h3,
   color: var(--kaddo-navy);
 }
 
-/* Justify body paragraphs in documentation content (lists stay left-aligned) */
-.sl-markdown-content p {
-  text-align: justify;
-  text-justify: inter-word;
-  hyphens: auto;
-}
+/* Body paragraphs stay left-aligned (Starlight default). Justified text on the
+   web opens uneven inter-word "rivers" and hurts readability, so we do not force
+   it. */
 
 /* Click-to-zoom Mermaid diagrams (see public/mermaid-zoom.js) */
 .sl-markdown-content .mermaid svg[data-kaddo-zoom] {
