@@ -1,0 +1,27 @@
+{
+  "name": "@kaddo/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Kaddo Desktop — Electron shell that reuses the Kaddo Admin UI and Admin Server",
+  "productName": "Kaddo Desktop",
+  "license": "MIT",
+  "author": "JudLup Luna",
+  "main": "build/main.cjs",
+  "type": "commonjs",
+  "scripts": {
+    "bundle": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "package": "node build.mjs && node package.mjs"
+  },
+  "dependencies": {
+    "@kaddo/admin": "workspace:*",
+    "@kaddo/admin-server": "workspace:*",
+    "@kaddo/cli": "workspace:*"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^45.0.0",
+    "esbuild": "^0.25.0"
+  },
+  "comment": "Private, NOT co-versioned with the 5 published packages (never published to npm). See WI-123 / INI-005. The Windows .exe installer is built with electron-winstaller (see installer/ notes); Electron Forge's maker-squirrel is blocked by the workspace pnpm supply-chain policy (blockExoticSubdeps on @electron/node-gyp)."
+}

@@ -149,6 +149,13 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Kaddo Desktop',
+          translations: { es: 'Kaddo Desktop' },
+          items: [
+            { label: 'Overview', translations: { es: 'Resumen' }, slug: 'desktop' },
+          ],
+        },
+        {
           label: 'Templates',
           translations: { es: 'Plantillas' },
           items: [
