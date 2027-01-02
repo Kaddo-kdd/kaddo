@@ -1,0 +1,15 @@
+# Legacy domain redirect (WI-013).
+#
+# kaddo.trycatch.tv is still served by the old Netlify site; kaddo.org is the
+# canonical domain (AWS Amplify / CloudFront + S3). This permanently redirects
+# every request hitting the Netlify deploy to kaddo.org, preserving the path
+# (:splat) and the query string (kept automatically). The `!` forces the
+# redirect even when a matching static file exists.
+#
+# Netlify reads this file from the publish-dir root; Astro copies public/ into
+# dist/, so it lands at dist/_redirects. The kaddo.org deploy (S3/CloudFront)
+# ignores _redirects, so it is a no-op there.
+#
+# Re-added after the netlify.toml redirect was dropped in the Amplify migration
+# (commit 5841934).
+/*  https://kaddo.org/:splat  301!
