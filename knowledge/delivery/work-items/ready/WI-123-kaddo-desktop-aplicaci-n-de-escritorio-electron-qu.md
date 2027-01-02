@@ -259,7 +259,7 @@ Cada AC se respalda con evidencia concreta; la validación combina tests automat
 Runtime validado: **Electron 45.8.3 / Node 24.24.0 / Windows 11 x64**. Smoke E2E ejecutado en tres
 niveles (bundle en dev, `.exe` empaquetado, `.exe` instalado en `%LOCALAPPDATA%`), todos PASS:
 backend en puerto loopback libre, `health` 200, sesión SQLite (cookie) 200, `/overview` 200,
-`/work-items` = 114 (datos reales del proyecto), y puerto rechazado tras `stop` (apagado limpio).
+`/work-items` = 115 (datos reales del proyecto), y puerto rechazado tras `stop` (apagado limpio).
 
 | AC | Estado | Evidencia |
 |---|---|---|
@@ -268,7 +268,7 @@ backend en puerto loopback libre, `health` 200, sesión SQLite (cookie) 200, `/o
 | AC-03 Selección de proyecto | ✅ | `dialog.showOpenDialog` (`src/main/index.js`) |
 | AC-04 Validación de proyecto | ✅ | `validateKaddoProject` + `tests/project.test.ts` (6) |
 | AC-05 Reuso de Admin | ✅ | Carga `admin-dist`; endpoints Admin reales (smoke) |
-| AC-06 Core compartido | ✅ | Mismo `createAdminServer`/Core; `/work-items`=114 coincide con el proyecto |
+| AC-06 Core compartido | ✅ | Mismo `createAdminServer`/Core; `/work-items`=115 coincide con el proyecto |
 | AC-07 SQLite empaquetado | ✅ | Sesión SQLite en `.exe` empaquetado e instalado |
 | AC-08 Ciclo de vida backend | ✅ | `stop` → puerto rechazado; sin huérfanos |
 | AC-09 Cambio de proyecto | ✅ | `stopBackend()` antes de abrir + single-instance lock; **test de integración** `tests/switch-projects.test.ts` (aísla datos/sesiones, SQLite propio por proyecto, cookie de A rechazada por B = 401, puertos liberados) |
@@ -278,11 +278,30 @@ backend en puerto loopback libre, `health` 200, sesión SQLite (cookie) 200, `/o
 | AC-13 Instalador Windows | ✅ | Setup.exe instala/ejecuta/desinstala (quirk de carpeta residual documentado) |
 | AC-14 Manejo de errores | ✅ | `openProject` envuelve fallos de arranque del backend y de carga de UI en mensajes claros y recuperables; `dialog.showErrorBox` en fallo de init; bienvenida muestra errores de proyecto; `tests/adapter-errors.test.ts` |
 | AC-15 Regresión | ✅ | Paquetes existentes sin tocar; suite completa verde salvo 1 flaky no relacionado (admin/audit-explorer timeout) |
-| AC-16 Tests automatizados | ✅ | 16 tests (`project`, `config-store`, `find-port`, `adapter-errors`, `switch-projects`) + seam de smoke E2E (3 niveles) |
+| AC-16 Tests automatizados | ✅ | 18 tests (`project`, `config-store`, `find-port`, `adapter-errors`, `switch-projects`, `updater`) + seam de smoke E2E (3 niveles) |
 | AC-17 Validación Windows real | ✅ (con nota) | Validado en Windows 11 (app instalada). Procedimiento para VM 100% limpia documentado en `docs/windows-validation.es.md`; firma final pendiente de ejecución en VM pristina |
-| AC-18 Documentación EN+ES | ✅ | `docs/user-guide.en.md`, `docs/user-guide.es.md`, `docs/windows-validation.es.md`, `docs/security-review.es.md`, `README.md` |
+| AC-18 Documentación EN+ES | ✅ | `docs/user-guide.en.md`, `docs/user-guide.es.md`, `docs/windows-validation.es.md`, `docs/security-review.es.md`, `README.md`; apartado **Kaddo Desktop** en el sitio de docs (`apps/docs/src/content/docs/desktop.md` EN + `es/desktop.md`) enlazado en el sidebar |
+
+### Entregado adicional en PR #33 (identidad de marca + UX)
+
+Tras la cobertura inicial de ACs, en el mismo PR #33 se incorporó, a partir de feedback del owner:
+
+- **Identidad de marca Kaddo:** logo de ojo y paleta Azul noche `#141B2D` / Ámbar `#F4B942` / Blanco
+  cálido `#F8F6F0` en el icono de la app, la pantalla de bienvenida y la barra superior.
+- **Barra superior in-app:** Proyecto · **Recent** (menú **nativo**, no recortado) · **Open…** ·
+  **← Start**. Se eliminó el menú nativo Project/Edit/View/Window (innecesario con la barra).
+- **Splash de carga branded** (`renderer/loading.html`) mientras arranca el backend y pinta la UI.
+- **Icono de barra de tareas corregido:** `icon.ico` desempaquetado del asar + `AppUserModelId`.
+- **Animación del instalador con identidad Kaddo:** `loadingGif` (268×167) vía electron-winstaller,
+  generado por `scripts/gen-loading-gif.cjs` (canvas Electron) + ffmpeg, reemplaza el spinner verde.
+- **Auto-actualización in-app** (`updater.js`): mecanismo presente; su conexión al canal de releases
+  de distribución se lleva en **WI-125**.
+- **Documentación en el sitio** (`apps/docs`, Starlight): nuevo apartado **Kaddo Desktop** (EN + ES).
+
+**Estado Git:** PR #33 **fusionado** en `main` (squash, merge commit `88711c8`).
 
 **Pendiente para DoD pleno:** ejecutar el procedimiento de `docs/windows-validation.es.md` en una VM
-Windows pristina (firma final de AC-17). Firma de código (§4.8): sin certificado → instalador sin
-firmar, documentado (SmartScreen). 17/18 ACs con evidencia plena; AC-17 con validación en Windows 11
-y procedimiento documentado para VM limpia.
+Windows pristina (AC-17 — lo ejecuta el owner). Firma de código (§4.8): **decisión = firmar con
+certificado** (opción B); el release firmado, **construido en CI (Windows)** y publicado como GitHub
+Release, se lleva en **WI-125** (requiere el certificado del owner). 17/18 ACs con evidencia plena;
+AC-17 con validación en Windows 11 y procedimiento documentado para VM limpia.
