@@ -8,9 +8,22 @@ name: Desktop Release
 # publish. `@kaddo/desktop` is private and versioned independently from the five
 # npm packages (WI-123 / WI-125).
 #
-# The installer is UNSIGNED — no code-signing certificate is wired in yet (signing
-# is tracked in WI-125). Windows SmartScreen warns on first run. It must never be
-# presented as signed.
+# ── Signing layers ──────────────────────────────────────────────────────────
+# Layer A — INTEGRITY (minisign, this workflow): a SHA256SUMS catalog of the
+#   release artifacts is signed with the project's minisign key. Proves the
+#   artifacts came from Kaddo and were not altered. Does NOT remove SmartScreen.
+# Layer B — AUTHENTICODE (not wired yet): OS-trusted code signing that removes
+#   the SmartScreen warning. Requires a CA certificate. Tracked in WI-127.
+#
+# Job segregation (mirrors wasma AN-069):
+#   build     (windows) — build + package + installer, NO secrets → artifact.
+#   validate  (ubuntu)  — SHA256SUMS + ephemeral-key minisign dry-run, NO secrets.
+#   sign      (ubuntu)  — official minisign signature, secrets ISOLATED here,
+#                         behind the protected `release` Environment, fail-closed.
+#   publish   (ubuntu)  — GitHub Release with installer + SHA256SUMS + signature.
+#
+# The installer is still UNSIGNED for Authenticode (Layer B); SmartScreen warns.
+# It must never be presented as Authenticode-signed.
 
 on:
   push:
@@ -21,7 +34,8 @@ permissions:
   contents: write # create the GitHub Release
 
 jobs:
-  desktop-release:
+  # ── 1. Build & package the installer (Windows, no secrets) ──────────────────
+  build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,27 +62,204 @@ jobs:
       # (blockExoticSubdeps). Install it ISOLATED with plain npm, outside the
       # policy-guarded workspace, and make it resolvable via NODE_PATH. The global
       # pnpm policy is left untouched (WI-125 AC-04).
-      - name: Build installer (unsigned)
+      - name: Build installer (Authenticode-unsigned)
         shell: bash
         run: |
           WINSTALLER_DIR="$(pwd -W)/.ci-winstaller"
           npm install --prefix "$WINSTALLER_DIR" electron-winstaller@5.4.4
           NODE_PATH="$WINSTALLER_DIR/node_modules" node packages/desktop/installer/make-installer.mjs
 
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-installer
+          path: |
+            packages/desktop/out/installer/KaddoDesktop-Setup.exe
+            packages/desktop/out/installer/RELEASES
+            packages/desktop/out/installer/*.nupkg
+          if-no-files-found: error
+          retention-days: 7
+
+  # ── 2. Integrity catalog + ephemeral-key dry-run (no secrets) ───────────────
+  validate:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Download installer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: desktop-installer
+          path: dist
+
+      - name: Install minisign
+        run: sudo apt-get update && sudo apt-get install -y minisign
+
+      - name: Generate & verify SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd dist
+          ls -la
+          sha256sum KaddoDesktop-Setup.exe KaddoDesktop-*-full.nupkg RELEASES \
+            | LC_ALL=C sort -k 2 > SHA256SUMS
+          echo "=== SHA256SUMS ==="; cat SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Ephemeral minisign dry-run (no secrets)
+        run: |
+          set -euo pipefail
+          cd dist
+          echo "End-to-end minisign check with an EPHEMERAL key — official secrets are NOT used here."
+          D=$(mktemp -d); chmod 700 "$D"
+          trap 'shred -u "$D/test.key" 2>/dev/null || rm -f "$D/test.key"; rm -rf "$D"' EXIT
+          minisign -G -p "$D/test.pub" -s "$D/test.key" -W
+          minisign -S -s "$D/test.key" -m SHA256SUMS -x "$D/SHA256SUMS.test.minisig" \
+            -t "Kaddo Desktop DRY-RUN (ephemeral key, not for distribution)"
+          minisign -Vm SHA256SUMS -p "$D/test.pub" -x "$D/SHA256SUMS.test.minisig"
+          echo "✓ Integrity tooling verified (SHA256SUMS signs & verifies)."
+
+      - name: Upload validated bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-validated
+          path: dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  # ── 3. Official minisign signature (secrets isolated, fail-closed) ──────────
+  #
+  # Before this signs for real, a human maintainer must (see WI-127):
+  #   1. Generate a keypair offline:  minisign -G -p release-signing-key.pub -s kaddo-desktop.key
+  #   2. Add secrets to the `release` Environment:
+  #        RELEASE_MINISIGN_SECRET_KEY = contents of kaddo-desktop.key
+  #        RELEASE_MINISIGN_PASSWORD   = its passphrase
+  #   3. Replace the PLACEHOLDER in packages/desktop/release-signing-key.pub.
+  #   4. Configure Required Reviewers on the `release` Environment.
+  # Until the key is provisioned this job is a no-op (the release still ships the
+  # installer + SHA256SUMS); once the key is present it signs, or fails closed.
+  sign:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4 # for the committed public key
+
+      - name: Download validated bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: desktop-validated
+          path: dist
+
+      - name: Install minisign
+        run: sudo apt-get update && sudo apt-get install -y minisign
+
+      - name: Official signature
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.RELEASE_MINISIGN_SECRET_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.RELEASE_MINISIGN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          PUB="packages/desktop/release-signing-key.pub"
+
+          if [ -z "${MINISIGN_SECRET_KEY:-}" ]; then
+            echo "::notice::RELEASE_MINISIGN_SECRET_KEY not provisioned — skipping official signature."
+            echo "The release will still include SHA256SUMS (integrity). Provision the key to enable minisign signatures (WI-127)."
+            exit 0
+          fi
+
+          # Fail closed: a real key must verify against a real (non-placeholder) public key.
+          if grep -q 'PLACEHOLDER' "$PUB"; then
+            echo "::error::Signing key is provisioned but $PUB is still a PLACEHOLDER. Replace it with the real public key. Failing closed."
+            exit 1
+          fi
+
+          cd dist
+          # Key custody: materialize in RAM (tmpfs if available), shred on exit.
+          D=$(mktemp -d); chmod 700 "$D"
+          if sudo mount -t tmpfs -o "size=10M,mode=0700,uid=$(id -u),gid=$(id -g)" tmpfs "$D" 2>/dev/null; then
+            RAM=true; else RAM=false; fi
+          trap 'shred -u "$D/k" 2>/dev/null || rm -f "$D/k"; if [ "$RAM" = true ]; then sudo umount "$D" 2>/dev/null || true; fi; rm -rf "$D"' EXIT
+          set +x
+          printf '%s\n' "$MINISIGN_SECRET_KEY" | tr -d '\r' > "$D/k"; chmod 600 "$D/k"
+
+          if [ -n "${MINISIGN_PASSWORD:-}" ]; then
+            printf '%s\n' "$(printf '%s' "$MINISIGN_PASSWORD" | tr -d '\r\n')" \
+              | minisign -S -s "$D/k" -m SHA256SUMS -t "Kaddo Desktop ${GITHUB_REF_NAME}"
+          else
+            minisign -S -s "$D/k" -m SHA256SUMS -t "Kaddo Desktop ${GITHUB_REF_NAME}" -W
+          fi
+
+          echo "Verifying official signature against repository public key..."
+          minisign -Vm SHA256SUMS -p "../$PUB"
+          echo "✓ Official minisign signature verified."
+
+      - name: Upload signature (if produced)
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-signature
+          path: dist/SHA256SUMS.minisig
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ── 4. Publish the GitHub Release ───────────────────────────────────────────
+  publish:
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4 # for the committed public key
+
+      - name: Download installer
+        uses: actions/download-artifact@v4
+        with:
+          name: desktop-installer
+          path: dist
+
+      - name: Download validated bundle (SHA256SUMS)
+        uses: actions/download-artifact@v4
+        with:
+          name: desktop-validated
+          path: dist
+
+      - name: Download signature (if any)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: desktop-signature
+          path: dist
+
+      - name: Stage public key
+        run: cp packages/desktop/release-signing-key.pub dist/release-signing-key.pub
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: Kaddo Desktop ${{ github.ref_name }}
+          fail_on_unmatched_files: false
           body: |
             **Kaddo Desktop** — Windows installer.
 
             Download **`KaddoDesktop-Setup.exe`** below and run it. The app installs
             for the current user and opens.
 
-            > ⚠️ **Unsigned build.** Windows SmartScreen will warn on first run —
-            > choose *More info → Run anyway* if you trust the source. The installer
-            > is not presented as signed. Code signing is tracked in WI-125.
+            **Verify integrity (optional).** `SHA256SUMS` lists the SHA-256 of each
+            artifact. On Windows: `certutil -hashfile KaddoDesktop-Setup.exe SHA256`
+            and compare. If `SHA256SUMS.minisig` and `release-signing-key.pub` are
+            attached, verify authenticity too:
+            `minisign -Vm SHA256SUMS -p release-signing-key.pub`.
+
+            > ⚠️ **Not Authenticode-signed.** Windows SmartScreen will warn on first
+            > run — choose *More info → Run anyway* if you trust the source. The
+            > minisign signature proves integrity/authenticity, not OS trust; OS code
+            > signing is tracked in WI-127.
           files: |
-            packages/desktop/out/installer/KaddoDesktop-Setup.exe
-            packages/desktop/out/installer/RELEASES
-            packages/desktop/out/installer/*.nupkg
+            dist/KaddoDesktop-Setup.exe
+            dist/RELEASES
+            dist/*.nupkg
+            dist/SHA256SUMS
+            dist/SHA256SUMS.minisig
+            dist/release-signing-key.pub
