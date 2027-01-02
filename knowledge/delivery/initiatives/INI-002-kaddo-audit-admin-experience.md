@@ -89,7 +89,8 @@ candidates:
 
       **Priority:** High  
 
-      **Status:** Desaparcado y re-acotado (2026-12-29) al **carril determinista**.
+      **Status:** Desaparcado y re-acotado (2026-12-29) al **carril
+      determinista**.
 
       **Dependencies:** AUD-ADMIN-C1, AUD-ADMIN-C2, AUD-ADMIN-C10
 
@@ -103,17 +104,18 @@ candidates:
       ya los soporta (`selectAnalyzers`, Ruff/cargo-audit).
 
 
-      Reutilizar la ejecución de Core y el sandbox aislado existentes, con manejo
-      explícito de errores, estados, recuperación y confirmaciones; conservar las
-      garantías de aislamiento. El handoff AI-assisted desde Admin queda **fuera
-      de alcance** (es CLI/MCP, AUD-AI-C5).
+      Reutilizar la ejecución de Core y el sandbox aislado existentes, con
+      manejo explícito de errores, estados, recuperación y confirmaciones;
+      conservar las garantías de aislamiento. El handoff AI-assisted desde Admin
+      queda **fuera de alcance** (es CLI/MCP, AUD-AI-C5).
 
 
       **Expected value:** Ejecutar auditorías deterministas (Node/Python/Rust)
       desde Admin sin utilizar manualmente el CLI.
 
 
-      **Source signals:** EP-001 AC-1, AC-3, AC-9, AC-10; validación real WI-116.
+      **Source signals:** EP-001 AC-1, AC-3, AC-9, AC-10; validación real
+      WI-116.
     source_signals:
       - EP-001 AC-1
       - EP-001 AC-3
@@ -123,6 +125,7 @@ candidates:
       - AUD-ADMIN-C1
       - AUD-ADMIN-C2
       - AUD-ADMIN-C10
+    materialized_as: WI-130
   - id: AUD-ADMIN-C4
     title: Findings & Evidence Explorer
     type: feature
@@ -246,20 +249,21 @@ candidates:
 
       **Priority:** High  
 
-      **Status:** Desaparcado y reconciliado (2026-12-29) como **validación final
-      de cierre de EP-001**.
+      **Status:** Desaparcado y reconciliado (2026-12-29) como **validación
+      final de cierre de EP-001**.
 
       **Dependencies:** AUD-ADMIN-C3, C8, C9, C10, C11, C12
 
 
-      Validación end-to-end de cierre de EP-001, **sin duplicar** lo ya verificado:
-      WI-115 (E2E consultivo determinista sobre TS/Python/pre-AI/legacy) y WI-116
-      (validación real Rust/Wasma). Cubre la matriz completa: TypeScript, Python y
-      Rust; auditorías deterministas y asistidas; reportes y recomendaciones;
-      comparación de ejecuciones; experiencia consultiva de decisión en Admin;
-      integración con Planning; coherencia CLI/MCP; pruebas, build y CI;
-      documentación EN/ES. Diferencia explícitamente verificaciones ya realizadas
-      (Wasma) de pruebas pendientes (Serde JSON y las superficies nuevas C8–C12).
+      Validación end-to-end de cierre de EP-001, **sin duplicar** lo ya
+      verificado: WI-115 (E2E consultivo determinista sobre
+      TS/Python/pre-AI/legacy) y WI-116 (validación real Rust/Wasma). Cubre la
+      matriz completa: TypeScript, Python y Rust; auditorías deterministas y
+      asistidas; reportes y recomendaciones; comparación de ejecuciones;
+      experiencia consultiva de decisión en Admin; integración con Planning;
+      coherencia CLI/MCP; pruebas, build y CI; documentación EN/ES. Diferencia
+      explícitamente verificaciones ya realizadas (Wasma) de pruebas pendientes
+      (Serde JSON y las superficies nuevas C8–C12).
 
 
       **Expected value:** Entregar una experiencia integrada, verificable y
@@ -277,6 +281,7 @@ candidates:
       - AUD-ADMIN-C10
       - AUD-ADMIN-C11
       - AUD-ADMIN-C12
+    materialized_as: WI-131
   - id: AUD-ADMIN-C8
     title: Finding Semantic Classification & Action-Needed (Core)
     type: feature
@@ -292,21 +297,24 @@ candidates:
 
       **Priority:** High  
 
-      **Dependencies:** INI-001 (contrato AuditFinding), INI-003 (hallazgos de agente)
+      **Dependencies:** INI-001 (contrato AuditFinding), INI-003 (hallazgos de
+      agente)
 
 
-      Extender el contrato `AuditFinding` de forma **compatible** con (1) un `kind`
-      semántico — `issue` | `risk` | `improvement` | `strength` | `observation` |
-      `unknown` — derivado de `category`/`severity`/`confidence`/`source` cuando no
-      venga explícito, y (2) una dimensión `actionNeeded` **independiente** de
-      severidad y confianza. `strength`/`observation` sin acción quedan **excluidos**
-      de `buildRemediationRecommendations` y `buildPlanningProposal`. Hoy `category`
-      es string libre y no existe `actionNeeded`; las "fortalezas" sólo se derivan
-      por cobertura en el reporte consultivo.
+      Extender el contrato `AuditFinding` de forma **compatible** con (1) un
+      `kind` semántico — `issue` | `risk` | `improvement` | `strength` |
+      `observation` | `unknown` — derivado de
+      `category`/`severity`/`confidence`/`source` cuando no venga explícito, y
+      (2) una dimensión `actionNeeded` **independiente** de severidad y
+      confianza. `strength`/`observation` sin acción quedan **excluidos** de
+      `buildRemediationRecommendations` y `buildPlanningProposal`. Hoy
+      `category` es string libre y no existe `actionNeeded`; las "fortalezas"
+      sólo se derivan por cobertura en el reporte consultivo.
 
 
-      **Expected value:** Base semántica compartida por CLI/MCP/Admin para responder
-      "¿qué necesita atención?" sin inflar la remediación con no-accionables.
+      **Expected value:** Base semántica compartida por CLI/MCP/Admin para
+      responder "¿qué necesita atención?" sin inflar la remediación con
+      no-accionables.
 
 
       **Source signals:** EP-001 AC-4, AC-5, AC-6; pendiente A.
@@ -317,13 +325,15 @@ candidates:
     dependencies:
       - INI-001
       - INI-003
+    materialized_as: WI-132
   - id: AUD-ADMIN-C9
     title: Assessment Coverage & Reporting Accuracy (Core)
     type: feature
     suggested_knowledge_level: K3
     expected_value: >-
       Ejecución exitosa y cobertura completa quedan separadas; se registran las
-      dimensiones realmente evaluadas y no se declara cobertura completa sin evidencia.
+      dimensiones realmente evaluadas y no se declara cobertura completa sin
+      evidencia.
     notes: >-
       **Type:** Feature (Core)  
 
@@ -338,15 +348,15 @@ candidates:
       ejecución exitosa de cobertura completa**; (2) **registrar las dimensiones
       efectivamente evaluadas** (hoy el reporte consultivo las *infiere* de
       `coverage.evaluated` + dimensiones con hallazgos, lo que puede marcar como
-      "evaluado, sin hallazgos" una dimensión no evaluada, o viceversa); (3) **no
-      declarar cobertura completa sin evidencia suficiente**; (4) preservar
-      compatibilidad con auditorías históricas; (5) mantener consistencia CLI/MCP/
-      Admin; (6) **mejorar las advertencias de comparabilidad** cuando las corridas
-      tienen metadatos diferentes (herramientas, alcance, estado).
+      "evaluado, sin hallazgos" una dimensión no evaluada, o viceversa); (3)
+      **no declarar cobertura completa sin evidencia suficiente**; (4) preservar
+      compatibilidad con auditorías históricas; (5) mantener consistencia
+      CLI/MCP/ Admin; (6) **mejorar las advertencias de comparabilidad** cuando
+      las corridas tienen metadatos diferentes (herramientas, alcance, estado).
 
 
-      **Expected value:** Reportes honestos que no sobre-afirmen cobertura y permiten
-      confiar en la comparación de auditorías.
+      **Expected value:** Reportes honestos que no sobre-afirmen cobertura y
+      permiten confiar en la comparación de auditorías.
 
 
       **Source signals:** EP-001 AC-4, AC-8; pendiente B.
@@ -356,13 +366,14 @@ candidates:
     dependencies:
       - INI-001
       - INI-003
+    materialized_as: WI-133
   - id: AUD-ADMIN-C10
     title: Ecosystem-Aware Baseline (Core)
     type: feature
     suggested_knowledge_level: K2
     expected_value: >-
-      El baseline no reporta ausencia de pruebas/config en proyectos cuyo ecosistema
-      usa otras convenciones (Rust/Cargo, Python).
+      El baseline no reporta ausencia de pruebas/config en proyectos cuyo
+      ecosistema usa otras convenciones (Rust/Cargo, Python).
     notes: >-
       **Type:** Feature (Core)  
 
@@ -376,13 +387,14 @@ candidates:
       `detectConfigs` (discovery.ts) detecta `test` **sólo** con config JS/TS
       (vitest/jest/playwright) y `lint`/`typescript` análogamente; un proyecto
       Rust/Cargo o Python cae como `test:false` y el baseline reporta "No test
-      configuration was detected" (falso negativo). Hacer la detección de tests y
-      config **consciente del ecosistema** (convenciones de Cargo, pytest, etc.) y
-      **distinguir** pruebas *detectadas* / *ejecutadas* / *no evaluadas*. **No**
-      ampliar el alcance con nuevos analizadores.
+      configuration was detected" (falso negativo). Hacer la detección de tests
+      y config **consciente del ecosistema** (convenciones de Cargo, pytest,
+      etc.) y **distinguir** pruebas *detectadas* / *ejecutadas* / *no
+      evaluadas*. **No** ampliar el alcance con nuevos analizadores.
 
 
-      **Expected value:** Baseline honesto por ecosistema; sin falsos "sin pruebas".
+      **Expected value:** Baseline honesto por ecosistema; sin falsos "sin
+      pruebas".
 
 
       **Source signals:** EP-001 AC-1, AC-2, AC-4; pendiente D.
@@ -392,6 +404,7 @@ candidates:
       - EP-001 AC-4
     dependencies:
       - INI-001
+    materialized_as: WI-134
   - id: AUD-ADMIN-C11
     title: Consultative Decision Experience (Admin)
     type: feature
@@ -406,25 +419,27 @@ candidates:
 
       **Priority:** High  
 
-      **Dependencies:** AUD-ADMIN-C8, AUD-ADMIN-C9, AUD-ADMIN-C12, WI-106 (compare)
+      **Dependencies:** AUD-ADMIN-C8, AUD-ADMIN-C9, AUD-ADMIN-C12, WI-106
+      (compare)
 
 
-      Hoy la capa consultiva en Admin (WI-115) vive como tres secciones colapsables
-      al pie del detalle de una corrida y el reporte se muestra como **Markdown
-      volcado**. Evolucionar a una experiencia de decisión: **overview consultivo del
-      proyecto**, **resumen ejecutivo estructurado respaldado por hallazgos**,
-      riesgos/oportunidades/fortalezas/observaciones como secciones de primer nivel
-      (usando el `kind` de C8), **recomendaciones priorizadas** por evidencia e
-      impacto, **exploración de evidencias y limitaciones**, y **comparación histórica
-      comprensible**. Excluir fortalezas/observaciones sin acción de las propuestas
-      automáticas de remediación. Integración con Planning **sin crear trabajo
-      automáticamente**. Sin puntuaciones globales arbitrarias ni un segundo motor.
-      Debe responder rápido: ¿qué se encontró? ¿qué está bien? ¿qué necesita atención?
-      ¿qué hacer primero?
+      Hoy la capa consultiva en Admin (WI-115) vive como tres secciones
+      colapsables al pie del detalle de una corrida y el reporte se muestra como
+      **Markdown volcado**. Evolucionar a una experiencia de decisión:
+      **overview consultivo del proyecto**, **resumen ejecutivo estructurado
+      respaldado por hallazgos**, riesgos/oportunidades/fortalezas/observaciones
+      como secciones de primer nivel (usando el `kind` de C8), **recomendaciones
+      priorizadas** por evidencia e impacto, **exploración de evidencias y
+      limitaciones**, y **comparación histórica comprensible**. Excluir
+      fortalezas/observaciones sin acción de las propuestas automáticas de
+      remediación. Integración con Planning **sin crear trabajo
+      automáticamente**. Sin puntuaciones globales arbitrarias ni un segundo
+      motor. Debe responder rápido: ¿qué se encontró? ¿qué está bien? ¿qué
+      necesita atención? ¿qué hacer primero?
 
 
-      **Expected value:** Un usuario entiende el estado del proyecto y decide, no sólo
-      navega ejecuciones.
+      **Expected value:** Un usuario entiende el estado del proyecto y decide,
+      no sólo navega ejecuciones.
 
 
       **Source signals:** EP-001 AC-4, AC-5, AC-7, AC-8, AC-9; pendiente A.
@@ -438,13 +453,14 @@ candidates:
       - AUD-ADMIN-C8
       - AUD-ADMIN-C9
       - AUD-ADMIN-C12
+    materialized_as: WI-135
   - id: AUD-ADMIN-C12
     title: Historical Audit Read Without Docker (Admin)
     type: feature
     suggested_knowledge_level: K3
     expected_value: >-
-      Consultar auditorías históricas (detalle/consultivo/comparación) sin exigir
-      Docker cuando no hace falta descubrimiento aislado.
+      Consultar auditorías históricas (detalle/consultivo/comparación) sin
+      exigir Docker cuando no hace falta descubrimiento aislado.
     notes: >-
       **Type:** Feature (Admin / disponibilidad)  
 
@@ -457,18 +473,19 @@ candidates:
 
       `listAuditsAdmin` ya lee sin Docker, pero `getAuditAdmin` (detalle),
       `previewAuditAdmin`, `compareAuditsAdmin`, `consultativeAuditAdmin`,
-      `recommendAuditAdmin` y `proposeAuditAdmin` invocan `discoverAuditIsolated`
-      (sandbox Docker) en **cada lectura**. Permitir la **consulta segura de
-      auditorías históricas sin exigir Docker** cuando no sea necesario ejecutar
-      descubrimiento aislado (p. ej. reutilizando datos persistidos/correlación ya
-      guardada, o una lectura host-side acotada), **conservando** las garantías de
-      aislamiento para la **ejecución** de analizadores y la lectura de código no
-      confiable, con estados de error y recuperación claros (se apoya en el 503
-      accionable `AUDIT_SANDBOX_UNAVAILABLE` de WI-116).
+      `recommendAuditAdmin` y `proposeAuditAdmin` invocan
+      `discoverAuditIsolated` (sandbox Docker) en **cada lectura**. Permitir la
+      **consulta segura de auditorías históricas sin exigir Docker** cuando no
+      sea necesario ejecutar descubrimiento aislado (p. ej. reutilizando datos
+      persistidos/correlación ya guardada, o una lectura host-side acotada),
+      **conservando** las garantías de aislamiento para la **ejecución** de
+      analizadores y la lectura de código no confiable, con estados de error y
+      recuperación claros (se apoya en el 503 accionable
+      `AUDIT_SANDBOX_UNAVAILABLE` de WI-116).
 
 
-      **Expected value:** La lectura consultiva no depende de Docker; el aislamiento
-      se reserva para lo que de verdad lo requiere.
+      **Expected value:** La lectura consultiva no depende de Docker; el
+      aislamiento se reserva para lo que de verdad lo requiere.
 
 
       **Source signals:** EP-001 AC-9, AC-10; pendiente C (lectura).
@@ -477,6 +494,7 @@ candidates:
       - EP-001 AC-10
     dependencies:
       - AUD-ADMIN-C1
+    materialized_as: WI-136
 priority: high
 source: manual
 epic: EP-001
