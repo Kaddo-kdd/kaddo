@@ -1,2 +1,2 @@
-untrusted comment: PLACEHOLDER - Kaddo Desktop minisign public key not yet provisioned (WI-127). A human maintainer replaces this by running: minisign -G -p release-signing-key.pub -s kaddo-desktop.key (store the .key + passphrase as the RELEASE_MINISIGN_SECRET_KEY / RELEASE_MINISIGN_PASSWORD secrets in the protected 'release' Environment). Until then, the desktop-release workflow skips the official signature and ships SHA256SUMS only.
-RWQPLACEHOLDERPLACEHOLDERPLACEHOLDERPLACEHOLDERPLACEHOLDERPLACEHLDR=
+untrusted comment: minisign2 public key 97DCAA90B370DD20
+U0wg3XCzkKrclxKJXcglPfKfLdhqojI8aJZjmZUPjuBPThc6fxAn1pE2
