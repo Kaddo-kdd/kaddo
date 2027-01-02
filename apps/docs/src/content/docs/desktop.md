@@ -82,6 +82,14 @@ Once a project is open, an in-app top bar appears above Kaddo Admin:
 Close the window normally. The local backend shuts down cleanly (sessions invalidated, server and
 SQLite closed) — no background processes are left running.
 
+## Automatic updates
+
+When a build is published through the project's update channel, Kaddo Desktop checks for a newer
+version shortly after launch and downloads it in the background; when an update is ready it offers to
+restart (**Restart now** / **Later**). If a build has no update channel configured, the app simply
+never finds an update — you can always reinstall the latest from the
+[Releases page](https://github.com/Kaddo-kdd/kaddo/releases).
+
 ## What it does NOT do (v1 scope)
 
 - No Git operations (pull/push/commit), no publishing PRs.

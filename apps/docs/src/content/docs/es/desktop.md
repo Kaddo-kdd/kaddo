@@ -84,6 +84,14 @@ Con un proyecto abierto, aparece una barra superior dentro de la app, sobre Kadd
 Cierra la ventana normalmente. El backend local se apaga de forma limpia (sesiones invalidadas,
 servidor y SQLite cerrados) — no quedan procesos en segundo plano.
 
+## Actualizaciones automáticas
+
+Cuando un build se publica a través del canal de actualización del proyecto, Kaddo Desktop comprueba
+si hay una versión más reciente poco después de arrancar y la descarga en segundo plano; cuando hay
+una actualización lista, ofrece reiniciar (**Reiniciar ahora** / **Más tarde**). Si un build no tiene
+canal de actualización configurado, la app simplemente nunca encuentra actualizaciones — siempre
+puedes reinstalar la última desde la [página de Releases](https://github.com/Kaddo-kdd/kaddo/releases).
+
 ## Lo que NO hace (alcance v1)
 
 - Sin operaciones Git (pull/push/commit), sin publicar PRs.

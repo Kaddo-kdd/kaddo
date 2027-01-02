@@ -69,11 +69,21 @@ jobs:
       # Package the Electron app into packages/desktop/out/KaddoDesktop-win32-x64,
       # stamping the version from the tag (desktop-vX.Y.Z -> X.Y.Z) so the
       # installer and app.getVersion() report the released version.
+      #
+      # Auto-update (WI-127): KADDO_DESKTOP_UPDATE_FEED is baked into the bundle so
+      # the installed app self-updates from that feed. It is OPT-IN via the repo
+      # variable KADDO_DESKTOP_UPDATE_FEED — unset means no auto-update (the default,
+      # unchanged behavior). The recommended value is the rolling release base
+      #   https://github.com/Kaddo-kdd/kaddo/releases/download/desktop-latest
+      # which the publish job keeps pointing at the newest build (see below).
       - name: Package app
         shell: bash
+        env:
+          KADDO_DESKTOP_UPDATE_FEED: ${{ vars.KADDO_DESKTOP_UPDATE_FEED }}
         run: |
           VERSION="${GITHUB_REF_NAME#desktop-v}"
           echo "Packaging Kaddo Desktop v$VERSION"
+          echo "Auto-update feed: ${KADDO_DESKTOP_UPDATE_FEED:-<none — auto-update disabled>}"
           KADDO_DESKTOP_VERSION="$VERSION" pnpm --filter @kaddo/desktop package
 
       # Layer B — sign the app .exe BEFORE packaging, so the Squirrel nupkg (and
@@ -318,3 +328,30 @@ jobs:
             dist/SHA256SUMS
             dist/SHA256SUMS.minisig
             dist/release-signing-key.pub
+
+      # Auto-update channel (WI-127, opt-in). Squirrel.Windows reads <feed>/RELEASES
+      # then the nupkg it names. The installed app has the feed baked in (the repo
+      # variable KADDO_DESKTOP_UPDATE_FEED), so the feed base must be STABLE across
+      # versions — GitHub's per-repo "latest release" is ambiguous here because the
+      # repo also has v* library releases. So we keep a rolling `desktop-latest`
+      # release whose assets are always refreshed to the newest build, and point the
+      # feed at it. Runs only when the feed variable is set.
+      #
+      # ⚠️ Not yet validated end-to-end: classic Squirrel.Windows does not always
+      # follow GitHub's asset-download redirect. An upgrade test on a real install is
+      # required (WI-127 AC-04); if the redirect is the blocker, front this channel
+      # with a small proxy (or update.electronjs.org, which needs semver tags).
+      - name: Update rolling auto-update channel (desktop-latest)
+        if: ${{ vars.KADDO_DESKTOP_UPDATE_FEED != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view desktop-latest >/dev/null 2>&1; then
+            gh release create desktop-latest \
+              --title "Kaddo Desktop (auto-update channel)" \
+              --latest=false \
+              --notes "Rolling channel for in-app auto-update — always mirrors the newest desktop-v* build. Install from the versioned release, not here."
+          fi
+          gh release upload desktop-latest \
+            dist/RELEASES dist/*.nupkg dist/KaddoDesktop-Setup.exe --clobber

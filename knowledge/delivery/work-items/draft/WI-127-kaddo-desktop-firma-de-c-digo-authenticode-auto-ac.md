@@ -108,9 +108,23 @@ desde jun-2023 las CAs ya no emiten `.pfx` exportable para certificados nuevos.
    `Azure/artifact-signing-action`; fijar la release vigente.
 - Verificar tras un tag: `signtool verify /pa KaddoDesktop-Setup.exe` / `Get-AuthenticodeSignature`.
 
-### ⏳ Pendiente — Auto-actualización
-- Apuntar el feed de `updater.js` (`build/update-feed.txt` / `KADDO_DESKTOP_UPDATE_URL`) al canal
-  publicado (GitHub Releases `RELEASES`) y verificar un upgrade sobre una instalación previa.
+### ✅ Entregado en esta iteración — Auto-actualización (infraestructura, opt-in)
+`updater.js` ya resolvía un feed (env `KADDO_DESKTOP_UPDATE_URL` → `build/update-feed.txt` → vacío=off)
+y llama a `autoUpdater.setFeedURL` + `checkForUpdates`; `package.mjs` hornea `update-feed.txt` desde
+`KADDO_DESKTOP_UPDATE_FEED`. Esta iteración lo conecta al canal publicado:
+- El job `build` hornea el feed desde la **variable de repo** `KADDO_DESKTOP_UPDATE_FEED` (opt-in;
+  sin ella, sin auto-update — comportamiento actual intacto).
+- El job `publish` mantiene un **release rodante `desktop-latest`** cuyos assets se refrescan al build
+  más reciente, dando una base de feed **estable** (GitHub no tiene un "último release" fiable aquí
+  porque el repo mezcla tags `v*` de librerías con `desktop-v*`). Valor recomendado de la variable:
+  `https://github.com/Kaddo-kdd/kaddo/releases/download/desktop-latest`.
+- Doc (EN+ES): sección "Actualizaciones automáticas".
+
+### ⏳ Pendiente — Auto-actualización (activación + validación)
+- Definir la variable de repo `KADDO_DESKTOP_UPDATE_FEED` al valor del canal rodante.
+- **Validar un upgrade real** sobre una instalación previa (AC-04). ⚠️ Caveat conocido: Squirrel.Windows
+  clásico no siempre sigue el redirect de descarga de assets de GitHub; si ese es el bloqueo, anteponer
+  un pequeño proxy o `update.electronjs.org` (que exige tags semver — los nuestros son `desktop-v*`).
 
 ## Criterios de Aceptación
 
@@ -123,7 +137,8 @@ desde jun-2023 las CAs ya no emiten `.pfx` exportable para certificados nuevos.
   si el secret falta el paso se salta (instalador sin firmar, nunca presentado como firmado) y si la
   firma falla el job falla. ✅ infra (Azure Trusted Signing cableada; activación pendiente de provisión).
 - **AC-04 (Auto-update):** La auto-actualización in-app apunta al canal publicado y actualiza una
-  instalación previa.
+  instalación previa. ✅ infra (feed opt-in + canal rodante `desktop-latest`); falta activar la variable
+  y validar el upgrade en una instalación real.
 - **AC-05 (Docs):** Documentación (EN+ES) actualizada con verificación de integridad, firma y
   auto-actualización. ✅ parcial (verificación de integridad entregada).
 
