@@ -27,6 +27,29 @@ knowledge without installing Node.js, npm or the Kaddo CLI.
    isn't.
 3. Kaddo Desktop installs for the current user under `%LOCALAPPDATA%\KaddoDesktop` and opens.
 
+## Verify your download (optional)
+
+Each Kaddo Desktop release attaches a `SHA256SUMS` catalog, and — once signing is provisioned —
+a `SHA256SUMS.minisig` signature and the `release-signing-key.pub` public key.
+
+- **Integrity** — confirm the installer matches the published hash:
+
+  ```powershell
+  certutil -hashfile KaddoDesktop-Setup.exe SHA256
+  ```
+
+  Compare the output with the matching line in `SHA256SUMS`.
+
+- **Authenticity** — if a signature is attached, verify the catalog with
+  [minisign](https://jedisct1.github.io/minisign/):
+
+  ```sh
+  minisign -Vm SHA256SUMS -p release-signing-key.pub
+  ```
+
+> These checks prove the file came from Kaddo and was not altered. They are **separate** from
+> Authenticode / SmartScreen (OS trust), which is tracked in WI-127 — see *Install* step 2.
+
 ## Open a project
 
 1. On the welcome screen, click **Open existing Kaddo project…** and pick a folder in the Windows
