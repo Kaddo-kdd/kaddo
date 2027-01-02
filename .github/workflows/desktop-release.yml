@@ -12,18 +12,19 @@ name: Desktop Release
 # Layer A — INTEGRITY (minisign, this workflow): a SHA256SUMS catalog of the
 #   release artifacts is signed with the project's minisign key. Proves the
 #   artifacts came from Kaddo and were not altered. Does NOT remove SmartScreen.
-# Layer B — AUTHENTICODE (not wired yet): OS-trusted code signing that removes
-#   the SmartScreen warning. Requires a CA certificate. Tracked in WI-127.
+# Layer B — AUTHENTICODE (Azure Trusted Signing, in the build job): OS-trusted
+#   code signing that removes the SmartScreen warning. The key lives in Azure's
+#   HSM (never on the runner). Skipped until the Azure credential is provisioned;
+#   until then the installer is UNSIGNED for Authenticode and SmartScreen warns.
+#   It must never be presented as Authenticode-signed when it isn't. See WI-127.
 #
 # Job segregation (mirrors wasma AN-069):
-#   build     (windows) — build + package + installer, NO secrets → artifact.
+#   build     (windows) — build + package + installer, + Layer B Authenticode
+#                         signing (Azure key stays in its HSM) → artifact.
 #   validate  (ubuntu)  — SHA256SUMS + ephemeral-key minisign dry-run, NO secrets.
-#   sign      (ubuntu)  — official minisign signature, secrets ISOLATED here,
+#   sign      (ubuntu)  — official minisign signature, minisign key ISOLATED here,
 #                         behind the protected `release` Environment, fail-closed.
 #   publish   (ubuntu)  — GitHub Release with installer + SHA256SUMS + signature.
-#
-# The installer is still UNSIGNED for Authenticode (Layer B); SmartScreen warns.
-# It must never be presented as Authenticode-signed.
 
 on:
   push:
@@ -34,9 +35,27 @@ permissions:
   contents: write # create the GitHub Release
 
 jobs:
-  # ── 1. Build & package the installer (Windows, no secrets) ──────────────────
+  # ── 1. Build, package & (Layer B) Authenticode-sign the installer (Windows) ─
+  #
+  # Authenticode signing uses Azure Trusted Signing (Azure Artifact Signing): the
+  # signing key lives in Azure's HSM and NEVER touches the runner — CI only holds a
+  # service-principal credential scoped to the "Certificate Profile Signer" role.
+  # That is why signing runs here in the build job rather than in an isolated one:
+  # there is no private key to keep off the build host (unlike the minisign key,
+  # which stays isolated in the `sign` job's protected Environment).
+  #
+  # The signing steps are a NO-OP until AZURE_CLIENT_ID is provisioned, so the
+  # unsigned channel keeps working. When provisioned they sign the app .exe (before
+  # packaging, so the nupkg carries a signed app) and the Setup.exe (after), and
+  # fail the job if signing errors (fail-closed). See WI-127 for provisioning.
   build:
     runs-on: windows-latest
+    env:
+      # Service-principal credentials (DefaultAzureCredential). Leave unset to skip
+      # Authenticode signing. Scope the SP to the Certificate Profile Signer role.
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
 
@@ -57,17 +76,51 @@ jobs:
           echo "Packaging Kaddo Desktop v$VERSION"
           KADDO_DESKTOP_VERSION="$VERSION" pnpm --filter @kaddo/desktop package
 
+      # Layer B — sign the app .exe BEFORE packaging, so the Squirrel nupkg (and
+      # therefore auto-update deltas and the installed app) carries a signed binary.
+      # Skipped until the Azure credential is provisioned. NOTE: confirm the action
+      # version/name when provisioning — Microsoft renamed it to
+      # Azure/artifact-signing-action; pin the current release.
+      - name: Sign app (Authenticode · Azure Trusted Signing)
+        if: ${{ env.AZURE_CLIENT_ID != '' }}
+        uses: azure/trusted-signing-action@v0.5.9
+        with:
+          endpoint: ${{ secrets.AZURE_TS_ENDPOINT }}
+          trusted-signing-account-name: ${{ secrets.AZURE_TS_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_TS_PROFILE }}
+          files-folder: packages/desktop/out/KaddoDesktop-win32-x64
+          files-folder-filter: exe
+          files-folder-recurse: true
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
       # electron-winstaller (Squirrel.Windows) is NOT a workspace dependency: its
       # git subdep @electron/node-gyp is rejected by the pnpm supply-chain policy
       # (blockExoticSubdeps). Install it ISOLATED with plain npm, outside the
       # policy-guarded workspace, and make it resolvable via NODE_PATH. The global
       # pnpm policy is left untouched (WI-125 AC-04).
-      - name: Build installer (Authenticode-unsigned)
+      - name: Build installer (Squirrel)
         shell: bash
         run: |
           WINSTALLER_DIR="$(pwd -W)/.ci-winstaller"
           npm install --prefix "$WINSTALLER_DIR" electron-winstaller@5.4.4
           NODE_PATH="$WINSTALLER_DIR/node_modules" node packages/desktop/installer/make-installer.mjs
+
+      # Layer B — sign the final Setup.exe (what the user runs). This is the
+      # signature SmartScreen checks on first run. Skipped until provisioned.
+      - name: Sign installer (Authenticode · Azure Trusted Signing)
+        if: ${{ env.AZURE_CLIENT_ID != '' }}
+        uses: azure/trusted-signing-action@v0.5.9
+        with:
+          endpoint: ${{ secrets.AZURE_TS_ENDPOINT }}
+          trusted-signing-account-name: ${{ secrets.AZURE_TS_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_TS_PROFILE }}
+          files-folder: packages/desktop/out/installer
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
@@ -252,10 +305,12 @@ jobs:
             attached, verify authenticity too:
             `minisign -Vm SHA256SUMS -p release-signing-key.pub`.
 
-            > ⚠️ **Not Authenticode-signed.** Windows SmartScreen will warn on first
-            > run — choose *More info → Run anyway* if you trust the source. The
-            > minisign signature proves integrity/authenticity, not OS trust; OS code
-            > signing is tracked in WI-127.
+            > ℹ️ **SmartScreen.** If this build is Authenticode-signed (Azure Trusted
+            > Signing), Windows runs it without a warning. If it is not signed yet,
+            > SmartScreen warns on first run — choose *More info → Run anyway* if you
+            > trust the source. The build is never presented as signed when it isn't.
+            > The minisign signature above proves integrity/authenticity, which is
+            > separate from Authenticode (OS trust). Signing status: WI-127.
           files: |
             dist/KaddoDesktop-Setup.exe
             dist/RELEASES
