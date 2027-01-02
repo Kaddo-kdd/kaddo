@@ -19,7 +19,9 @@ conocimiento del proyecto sin instalar Node.js, npm ni el CLI de Kaddo.
 
 ## Instalación
 
-1. Descarga y ejecuta `KaddoDesktop-Setup.exe` desde la página de Releases del repositorio.
+1. Descarga y ejecuta `KaddoDesktop-Setup.exe` desde el release más reciente de **Kaddo Desktop** en la
+   [página de Releases del repositorio](https://github.com/Kaddo-kdd/kaddo/releases) (los builds de
+   escritorio se etiquetan `desktop-v*`, separados de los releases de librerías `v*`).
 2. Si el build **no está firmado**, **Windows SmartScreen** mostrará una advertencia en el primer
    arranque. Elige *Más información → Ejecutar de todas formas* si confías en el origen. La app nunca
    se presenta como firmada cuando no lo está.
