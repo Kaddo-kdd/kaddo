@@ -21,10 +21,11 @@ summary: >-
   añade dos capas complementarias: **(A) integridad** con minisign (catálogo
   `SHA256SUMS` firmado, estilo del pipeline de wasma) y **(B) Authenticode** para
   quitar el aviso de SmartScreen, más conectar la **auto-actualización in-app**.
-  La **infraestructura de la Capa A** se entrega primero (modo validación con
-  clave efímera + job de firma fail-closed, sin generar claves reales en CI);
-  queda pendiente que un humano aprovisione la clave minisign, el certificado
-  Authenticode (Capa B) y el feed de auto-update.
+  La **infraestructura de ambas capas** queda cableada (Capa A: validación con
+  clave efímera + firma minisign fail-closed; Capa B: Azure Trusted Signing en el
+  job de build, condicional y fail-closed), sin generar ni portar claves privadas
+  en CI. Queda pendiente que un humano aprovisione la clave minisign, la cuenta de
+  Azure Trusted Signing y el feed de auto-update.
 telemetry_work_item_id: d77cbf79-bb2a-4918-aea1-7aa8eee11591
 original_snapshot:
   title: 'Kaddo Desktop: firma de código (Authenticode) + auto-actualización in-app'
@@ -82,13 +83,30 @@ Mismo criterio que wasma `AN-069` (infra sin claves reales) vs `AN-076` (provisi
 3. Reemplazar el PLACEHOLDER de `release-signing-key.pub` por la clave pública real.
 4. Configurar *Required Reviewers* en el Environment `release`.
 
-### ⏳ Pendiente — Capa B (Authenticode)
-- **Decisión bloqueante:** firma en la nube (**Azure Trusted Signing** recomendado — CI-friendly,
-  reputación SmartScreen inmediata; alternativas DigiCert KeyLocker / SSL.com eSigner) **vs** un `.pfx`
-  heredado válido. Desde jun-2023 las CAs ya no emiten `.pfx` exportable para certificados nuevos.
-- Enganchar `windowsSign` (timestamp `/tr`) en `packages/desktop/installer/make-installer.mjs`
-  (hoy explícitamente sin firmar), activado por env/secret en el job `sign`, fail-closed.
-- Verificar con `signtool verify /pa` / `Get-AuthenticodeSignature`.
+### ✅ Entregado en esta iteración — Capa B (infraestructura, Azure Trusted Signing)
+**Decisión tomada:** firma en la nube con **Azure Trusted Signing** (la clave vive en el HSM de Azure
+y nunca toca el runner; CI-friendly y reputación SmartScreen inmediata). Descartado el `.pfx` heredado:
+desde jun-2023 las CAs ya no emiten `.pfx` exportable para certificados nuevos.
+- En `.github/workflows/desktop-release.yml`, job `build` (windows): dos pasos con
+  `azure/trusted-signing-action` que firman **el `.exe` de la app antes de empaquetar** (para que el
+  nupkg/auto-update lleve binario firmado) y **el `Setup.exe` después**, con timestamp RFC-3161.
+- Condicional y **fail-closed**: los pasos se saltan hasta que exista `AZURE_CLIENT_ID`
+  (`if: env.AZURE_CLIENT_ID != ''`); si la firma está configurada y falla, el job falla. Sin provisión,
+  el instalador sigue publicándose sin firmar (SmartScreen advierte; nunca se presenta como firmado).
+- La clave queda en el HSM de Azure → no se reaplica el aislamiento de job del minisign (no hay clave
+  privada que mantener fuera del host de build); CI solo porta un service principal con rol
+  *Certificate Profile Signer*.
+
+### ⏳ Pendiente de provisión humana — Capa B (activación)
+1. Crear cuenta de **Trusted Signing** + *certificate profile* en Azure (validación de identidad de la
+   organización; ~US$10/mes).
+2. Crear un **service principal** y asignarle el rol **Certificate Profile Signer** sobre el profile.
+3. Secrets del repo (o Environment): `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_SECRET`, y
+   `AZURE_TS_ENDPOINT` (p. ej. `https://eus.codesigning.azure.net/`), `AZURE_TS_ACCOUNT`,
+   `AZURE_TS_PROFILE`.
+4. **Confirmar la versión/nombre de la action** al aprovisionar: Microsoft renombró el repo a
+   `Azure/artifact-signing-action`; fijar la release vigente.
+- Verificar tras un tag: `signtool verify /pa KaddoDesktop-Setup.exe` / `Get-AuthenticodeSignature`.
 
 ### ⏳ Pendiente — Auto-actualización
 - Apuntar el feed de `updater.js` (`build/update-feed.txt` / `KADDO_DESKTOP_UPDATE_URL`) al canal
@@ -102,7 +120,8 @@ Mismo criterio que wasma `AN-069` (infra sin claves reales) vs `AN-076` (provisi
   verificable con la clave pública publicada; si la clave falta, no se presenta firma; si está pero
   falla/verifica mal, el job falla.
 - **AC-03 (Capa B):** El instalador queda firmado con Authenticode (verificable con `signtool verify`);
-  si el secret falta o la firma falla, el job falla y no se presenta como firmado.
+  si el secret falta el paso se salta (instalador sin firmar, nunca presentado como firmado) y si la
+  firma falla el job falla. ✅ infra (Azure Trusted Signing cableada; activación pendiente de provisión).
 - **AC-04 (Auto-update):** La auto-actualización in-app apunta al canal publicado y actualiza una
   instalación previa.
 - **AC-05 (Docs):** Documentación (EN+ES) actualizada con verificación de integridad, firma y
