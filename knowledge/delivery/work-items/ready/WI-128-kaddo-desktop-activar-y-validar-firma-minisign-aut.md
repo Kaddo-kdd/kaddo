@@ -4,7 +4,7 @@ id: WI-128
 title: >-
   Kaddo Desktop: activar y validar firma (minisign + Authenticode) y
   auto-actualización
-status: draft
+status: ready
 work_type: chore
 knowledge_level: K1
 created_at: '2027-01-02'
@@ -29,10 +29,10 @@ scope_confidence:
   level: medium
   reasons:
     - >-
-      Mayormente OPERATIVO (provisión humana): la infraestructura ya está en main
-      (WI-127). El cambio de código esperado es mínimo: reemplazar el PLACEHOLDER
-      de release-signing-key.pub y, si hiciera falta, ajustar la doc al estado
-      firmado.
+      Mayormente OPERATIVO (provisión humana): la infraestructura ya está en
+      main (WI-127). El cambio de código esperado es mínimo: reemplazar el
+      PLACEHOLDER de release-signing-key.pub y, si hiciera falta, ajustar la doc
+      al estado firmado.
     - >-
       Riesgo abierto que puede AMPLIAR el alcance: Squirrel.Windows clásico no
       siempre sigue el redirect de descarga de assets de GitHub. Si el upgrade
@@ -56,6 +56,7 @@ original_snapshot:
     de firma/distribución de Kaddo Desktop (Capa A integridad minisign, Capa B
     Authenticode vía Azure Trusted Signing, y auto-actualización in-app), pero
     todas están **opt-in y en no-op** hasta que un human…
+ready_at: '2027-01-02'
 ---
 
 # Kaddo Desktop: activar y validar firma (minisign + Authenticode) y auto-actualización
