@@ -84,3 +84,16 @@ modules:
       - documentation site
     code:
       - apps/docs/src/
+
+  - id: desktop
+    name: "@kaddo/desktop"
+    path: packages/desktop
+    type: desktop
+    mainTechnology: Electron
+    owner: judlup
+    capabilities:
+      - windows desktop shell
+      - reuses kaddo admin ui and server
+      - installer build and distribution
+    code:
+      - packages/desktop/src/
