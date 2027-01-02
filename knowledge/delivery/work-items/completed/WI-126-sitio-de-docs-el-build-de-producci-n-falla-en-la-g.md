@@ -4,7 +4,7 @@ id: WI-126
 title: >-
   Sitio de docs: el build de producción falla en la generación estática
   (nanoid/non-secure sin export default)
-status: draft
+status: completed
 work_type: bugfix
 knowledge_level: K2
 created_at: '2027-01-02'
@@ -27,14 +27,14 @@ scope_confidence:
   level: high
   reasons:
     - >-
-      Causa raíz confirmada por inspección: postcss importa
-      `nanoid/non-secure` (require con named), la build ESM de
-      `nanoid/non-secure` solo exporta nombres (sin default) y el bundle SSR de
-      cada página la importa estilo-default.
+      Causa raíz confirmada por inspección: postcss importa `nanoid/non-secure`
+      (require con named), la build ESM de `nanoid/non-secure` solo exporta
+      nombres (sin default) y el bundle SSR de cada página la importa
+      estilo-default.
     - >-
-      El único dependiente de `nanoid` es `postcss`; hay dos versiones
-      (3.3.12 y 3.3.19) por dos `postcss` (8.5.15 vía expressive-code/starlight,
-      8.5.28 vía vite6/astro).
+      El único dependiente de `nanoid` es `postcss`; hay dos versiones (3.3.12 y
+      3.3.19) por dos `postcss` (8.5.15 vía expressive-code/starlight, 8.5.28
+      vía vite6/astro).
     - >-
       El arreglo mínimo exacto (override / dedupe / ssr.noExternal / upgrade)
       debe validarse dejando `astro build` en verde sin regresión.
@@ -51,6 +51,83 @@ original_snapshot:
     **falla en la fase "generating static routes"** con el error:
   type: bugfix
   status: draft
+ready_at: '2027-01-02'
+implementation_evidence:
+  summary: >-
+    Fallo de build del sitio de docs resuelto empaquetando nanoid en el bundle
+    SSR (vite.ssr.noExternal=['nanoid'] en apps/docs/astro.config.mjs). Causa
+    raíz: postcss (único dependiente de nanoid) hace
+    require('nanoid/non-secure'); su build ESM solo expone exports con nombre
+    (sin default) y, dejado como external, el bundle SSR de cada página lo
+    importa estilo-default, de modo que el import() dinámico de cada ruta (astro
+    pipeline.js:221) lanza el error y aborta la generación estática. astro build
+    en verde (265 páginas, incl. desktop EN+ES); astro sync pasa. Cambio de una
+    línea de config; sin overrides ni cambios de supply-chain. Integrado en main
+    vía PR #37 (commit b68f9e9).
+  repositories:
+    docs:
+      role: implementation
+      status: completed
+      changed_paths:
+        - apps/docs/astro.config.mjs
+      validations:
+        - command: astro build (apps/docs)
+          status: passed
+          reason: >-
+            exit 0; 265 páginas generadas incl. dist/desktop/index.html (EN) y
+            dist/es/desktop/index.html (ES); sin error de nanoid
+        - command: astro sync (apps/docs)
+          status: passed
+          reason: contenido sincronizado y tipos generados; sin regresión
+  ac_verifications:
+    - criterion: >-
+        AC-01: astro build finaliza exit 0, sin el error nanoid/non-secure,
+        completando "generating static routes"
+      status: passed
+      method: automated
+      evidence: >-
+        '265 page(s) built ... Complete!' exit 0; 0 coincidencias de nanoid en
+        el log
+      reference: apps/docs astro build
+    - criterion: >-
+        AC-02 (end-to-end): dist/ contiene las páginas esperadas incl.
+        dist/desktop/index.html (EN) y dist/es/desktop/index.html (ES)
+      status: passed
+      method: automated
+      evidence: >-
+        find dist -name index.html = 264; dist/desktop y dist/es/desktop
+        presentes
+      reference: apps/docs/dist
+    - criterion: 'AC-03: astro sync sigue pasando (sin regresión de contenido/tipos)'
+      status: passed
+      method: automated
+      evidence: 'astro sync exit 0, sin regresión'
+      reference: apps/docs astro sync
+    - criterion: 'AC-04: no se debilita política de supply-chain; override justificado'
+      status: passed
+      method: manual
+      evidence: >-
+        una sola entrada vite.ssr.noExternal; sin pnpm.overrides;
+        blockExoticSubdeps intacto
+      reference: apps/docs/astro.config.mjs
+    - criterion: 'AC-05: una sola versión de nanoid, o duplicado documentado'
+      status: passed
+      method: manual
+      evidence: >-
+        duplicado (3.3.12/3.3.19 vía dos postcss) conservado a propósito;
+        interop resuelto en build-time, documentado
+      reference: commit b68f9e9
+    - criterion: 'AC-06: pipeline de deploy en verde, o paso manual documentado'
+      status: passed
+      method: manual
+      evidence: >-
+        no existe workflow de deploy de docs; el astro build local en verde es
+        el paso manual
+      reference: .github/workflows
+implementation_status: completed
+validation_status: passed
+verified_at: '2027-01-02'
+completed_at: '2027-01-02'
 ---
 
 # Sitio de docs: el build de producción falla en la generación estática (nanoid/non-secure sin export default)
@@ -179,3 +256,13 @@ debilitar la política de supply-chain (`blockExoticSubdeps`) para lograrlo.
 
 - Detectado al publicar el apartado **Kaddo Desktop** en el sitio (WI-123 AC-18). Independiente de la
   app Desktop; es un fallo de build del sitio de docs.
+
+## Learning
+
+El fallo no estaba en el contenido sino en el interop ESM/CJS del bundle SSR: `postcss` (único dependiente de `nanoid`) hace `require('nanoid/non-secure')`, cuya build ESM solo expone exports con nombre (sin `default`). Dejado como external, Astro importaba ese módulo estilo-default en el `import()` dinámico de cada ruta (`core/build/pipeline.js:221`) y abortaba **toda** la generación estática.
+
+La señal diagnóstica clave fue que `astro sync` pasaba pero `astro build` fallaba con 0 páginas: eso aisló el problema al render de rutas, no al contenido.
+
+El arreglo más limpio fue `vite.ssr.noExternal=['nanoid']` (empaquetar `nanoid` en el SSR para que se resuelvan sus named exports), en vez de un `pnpm.overrides`/dedupe: una sola línea, sin tocar la política de supply-chain (`blockExoticSubdeps`).
+
+**Aprendizaje transferible:** ante un `does not provide an export named 'default'` en un build SSR de Astro/Vite, sospechar de una dependencia CJS externalizada que importa un paquete dual (CJS/ESM) como default, y preferir `ssr.noExternal` del paquete dual antes que overrides de versiones.
