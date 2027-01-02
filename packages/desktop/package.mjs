@@ -10,11 +10,15 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-// Build version: strictly increasing per build (seconds since epoch) so each
+// Build version. In CI the desktop release workflow sets KADDO_DESKTOP_VERSION
+// from the pushed tag (desktop-vX.Y.Z -> X.Y.Z), so the installer and
+// app.getVersion() report the released version. For local builds (no env) it
+// falls back to a strictly increasing value (seconds since epoch) so each
 // regenerated installer is seen as NEWER than the installed one — Squirrel then
 // treats a re-run as an upgrade instead of requiring a manual uninstall. The
 // source package.json stays 0.0.0 (no git churn); we only stamp the packaged app.
-const buildVersion = `0.0.${Math.floor(Date.now() / 1000)}`
+const buildVersion =
+  process.env.KADDO_DESKTOP_VERSION?.trim() || `0.0.${Math.floor(Date.now() / 1000)}`
 
 // Bake the auto-update feed (folder path or URL holding RELEASES) into the
 // bundle so the installed app self-updates. Empty unless KADDO_DESKTOP_UPDATE_FEED

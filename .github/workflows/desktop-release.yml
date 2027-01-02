@@ -1,0 +1,74 @@
+name: Desktop Release
+
+# Builds the Kaddo Desktop Windows installer (.exe) on a Windows runner and
+# publishes it as a GitHub Release when a `desktop-v*` tag is pushed.
+#
+# Separate from release.yml (which builds the npm packages on `v*`): different tag
+# namespace (`desktop-v*` does not match `v*`), a Windows runner, and NO npm
+# publish. `@kaddo/desktop` is private and versioned independently from the five
+# npm packages (WI-123 / WI-125).
+#
+# The installer is UNSIGNED — no code-signing certificate is wired in yet (signing
+# is tracked in WI-125). Windows SmartScreen warns on first run. It must never be
+# presented as signed.
+
+on:
+  push:
+    tags:
+      - 'desktop-v*'
+
+permissions:
+  contents: write # create the GitHub Release
+
+jobs:
+  desktop-release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup
+
+      # Build the workspace so @kaddo/admin/dist (bundled into the app by
+      # build.mjs) exists before packaging.
+      - name: Build workspace
+        run: pnpm -r build
+
+      # Package the Electron app into packages/desktop/out/KaddoDesktop-win32-x64,
+      # stamping the version from the tag (desktop-vX.Y.Z -> X.Y.Z) so the
+      # installer and app.getVersion() report the released version.
+      - name: Package app
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#desktop-v}"
+          echo "Packaging Kaddo Desktop v$VERSION"
+          KADDO_DESKTOP_VERSION="$VERSION" pnpm --filter @kaddo/desktop package
+
+      # electron-winstaller (Squirrel.Windows) is NOT a workspace dependency: its
+      # git subdep @electron/node-gyp is rejected by the pnpm supply-chain policy
+      # (blockExoticSubdeps). Install it ISOLATED with plain npm, outside the
+      # policy-guarded workspace, and make it resolvable via NODE_PATH. The global
+      # pnpm policy is left untouched (WI-125 AC-04).
+      - name: Build installer (unsigned)
+        shell: bash
+        run: |
+          WINSTALLER_DIR="$(pwd -W)/.ci-winstaller"
+          npm install --prefix "$WINSTALLER_DIR" electron-winstaller@5.4.4
+          NODE_PATH="$WINSTALLER_DIR/node_modules" node packages/desktop/installer/make-installer.mjs
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Kaddo Desktop ${{ github.ref_name }}
+          body: |
+            **Kaddo Desktop** — Windows installer.
+
+            Download **`KaddoDesktop-Setup.exe`** below and run it. The app installs
+            for the current user and opens.
+
+            > ⚠️ **Unsigned build.** Windows SmartScreen will warn on first run —
+            > choose *More info → Run anyway* if you trust the source. The installer
+            > is not presented as signed. Code signing is tracked in WI-125.
+          files: |
+            packages/desktop/out/installer/KaddoDesktop-Setup.exe
+            packages/desktop/out/installer/RELEASES
+            packages/desktop/out/installer/*.nupkg

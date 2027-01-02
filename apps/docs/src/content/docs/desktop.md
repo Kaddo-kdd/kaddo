@@ -19,7 +19,9 @@ knowledge without installing Node.js, npm or the Kaddo CLI.
 
 ## Install
 
-1. Download and run `KaddoDesktop-Setup.exe` from the repository's Releases page.
+1. Download and run `KaddoDesktop-Setup.exe` from the latest **Kaddo Desktop** release on the
+   [repository's Releases page](https://github.com/Kaddo-kdd/kaddo/releases) (desktop builds are
+   tagged `desktop-v*`, separate from the `v*` library releases).
 2. If the build is **not code-signed**, Windows **SmartScreen** will warn on first run. Choose
    *More info → Run anyway* if you trust the source. The app is never presented as signed when it
    isn't.
